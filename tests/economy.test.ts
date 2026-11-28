@@ -243,16 +243,16 @@ const ch1: ModelLevel[] = LEVELS.slice(0, 90).map((l) => ({ num: l.num, chapter:
     for (const r of [base, extra, simulate3(ch1, weak, 0), simulate3(ch1, weak, 15)]) for (const c of r.chapters) expect(c.maxGapFirstHour, `${r.profile} +${r.extra}, глава ${c.chapter}`).toBeLessThanOrEqual(5);
   });
 
-  it('слабый без перепрохождений — не меньше 75% построек и улучшений в каждой главе', () => {
+  it('слабый без перепрохождений — не меньше 80% построек и улучшений в каждой главе', () => {
     const weak = simulate3(ch1, PROFILES.find((p) => p.id === 'weak')!, 0);
-    for (const c of weak.chapters) expect(c.share, `глава ${c.chapter}`).toBeGreaterThanOrEqual(0.75);
+    for (const c of weak.chapters) expect(c.share, `глава ${c.chapter}`).toBeGreaterThanOrEqual(0.8);
   });
 
-  it('гардероб покупается: 3–4 вещи к главе 1, 10–13 к главе 3 (две вещи — награды Горного города), с перепрохождениями — в 1,4–2,4 раза; первая — в первые 20 минут', () => {
+  it('гардероб покупается: 3–4 вещи к главе 1, 11–13 к главе 3 (зимняя коллекция), с перепрохождениями — в 1,4–2,4 раза; первая — в первые 20 минут', () => {
     const w = (c: (typeof base.chapters)[number]) => c.wardrobeBought + c.wardrobeRewards;
     expect(w(base.chapters[0])).toBeGreaterThanOrEqual(3);
     expect(w(base.chapters[0])).toBeLessThanOrEqual(4);
-    expect(w(base.chapters[2])).toBeGreaterThanOrEqual(10);
+    expect(w(base.chapters[2])).toBeGreaterThanOrEqual(11);
     expect(w(base.chapters[2])).toBeLessThanOrEqual(13);
     expect(w(extra.chapters[2])).toBeGreaterThanOrEqual(w(base.chapters[2]) * 1.4);
     expect(base.firstItemAt).not.toBeNull();

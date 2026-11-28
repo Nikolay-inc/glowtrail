@@ -79,7 +79,7 @@ export const DISTRICT_BUILDINGS: Record<DistrictId, readonly string[]> = {
 export const L1_LIGHT: Record<DistrictId, readonly number[]> = {
   valley: [8, 10, 10, 11, 12, 14, 15, 16, 17, 19],
   forest: [9, 10, 11, 12, 13, 14, 15, 16, 17, 19],
-  mountain: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+  mountain: [9, 10, 11, 12, 13, 13, 14, 15, 16, 17],
 };
 /** Уровень 2 «улучшить» — монеты (долина × 1,1; лес × 1,45; горы × 1,8 — бонусы построек растут с уровнями). */
 export const L2_MULT: Record<DistrictId, number> = { valley: 1, forest: 1.55, mountain: 2.3 };

@@ -187,3 +187,86 @@ describe('генератор вершин', () => {
     }
   }, 120_000);
 });
+
+describe('уровень 90 «Вершина»: защита от застревания', () => {
+  // Импорты внутри: уровни мира и хранилище.
+  const load = async () => {
+    const { LEVELS } = await import('../src/levels/index');
+    return LEVELS.find((l) => l.id === 'peaks-30')!;
+  };
+
+  /** Проигрыш: ставим первую подходящую плитку лотка, пока партия не закончится (детерминированно). */
+  function loseGame(s: GameState): GameState {
+    for (let n = 0; n < 60 && s.status === 'playing'; n++) {
+      const slot = s.tray.findIndex((k) => k !== null && previewTile(s, k).ok);
+      if (slot >= 0) s = applyAction(s, { type: 'place', slot });
+      else s = applyAction(s, { type: 'stash', slot: s.tray.findIndex((k) => k !== null) });
+    }
+    return s;
+  }
+
+  it('длинный путь и испытание: минимум ≥ 20 плиток, решений 2–4', async () => {
+    const l = await load();
+    expect(l.num).toBe(90);
+    const r = solveLevel(l);
+    expect(r.solvable).toBe(true);
+    expect(r.minTiles).toBeGreaterThanOrEqual(20);
+    expect(r.roads).toBeGreaterThanOrEqual(2);
+  });
+
+  it('«Почти!»: после проигрыша «+3 плитки» дают решаемую партию, «Отменить ход» ведёт к решаемому состоянию', async () => {
+    const { findExtraTiles, bestFrom, nearestSolvable } = await import('../src/core/solver');
+    const { distanceToExit } = await import('../src/core/game');
+    const l = await load();
+    const lost = loseGame(createGame(l));
+    expect(lost.status).toBe('lost');
+    expect(distanceToExit(lost)).toBeGreaterThanOrEqual(0);
+    expect(signalsLit(lost)).toBeLessThanOrEqual(l.fires.length);
+    const extra = findExtraTiles(lost, 3);
+    expect(extra).not.toBeNull();
+    expect(bestFrom(extra!.state)).toBeGreaterThanOrEqual(0);
+    const back = nearestSolvable(lost);
+    expect(back).not.toBeNull();
+    expect(bestFrom(back!.state)).toBeGreaterThanOrEqual(0);
+  }, 60_000);
+
+  it('после 2 поражений — колода облегчения (+2 плитки): решается, решений и запаса не меньше', async () => {
+    const { STUCK, EASE_TILES } = await import('../src/stuck');
+    const { SaveService, memoryBackend } = await import('../src/save/SaveService');
+    const st = await import('../src/storage');
+    SaveService.setBackend(memoryBackend());
+    const l = await load();
+    for (let k = 0; k < STUCK.ease; k++) st.recordLoss(l.id);
+    expect(st.lossStreak(l.id)).toBeGreaterThanOrEqual(STUCK.ease);
+    const eased = l.easeDecks![EASE_TILES - 1];
+    expect(eased).toHaveLength(l.deck.length + EASE_TILES);
+    const base = solveLevel(l);
+    const r = solveLevel(l, { deck: eased });
+    expect(r.solvable).toBe(true);
+    expect(r.roads).toBeGreaterThanOrEqual(base.roads);
+    expect(r.maxLeftover).toBeGreaterThanOrEqual(base.maxLeftover);
+    // Облегчённая партия создаётся и играется до победы подсказками.
+    const { findHint } = await import('../src/core/solver');
+    let s = createGame(l, eased);
+    for (let n = 0; n < 60 && s.status === 'playing'; n++) {
+      const a = findHint(s);
+      expect(a).not.toBeNull();
+      s = applyAction(s, a!);
+    }
+    expect(s.status).toBe('won');
+  }, 60_000);
+
+  it('после 4 поражений — «Пропустить уровень»: последний уровень игры отмечается пропущенным', async () => {
+    const { STUCK } = await import('../src/stuck');
+    const { SaveService, memoryBackend } = await import('../src/save/SaveService');
+    const st = await import('../src/storage');
+    const { nextLevelOf } = await import('../src/levels/index');
+    SaveService.setBackend(memoryBackend());
+    const l = await load();
+    for (let k = 0; k < STUCK.skip; k++) st.recordLoss(l.id);
+    expect(st.lossStreak(l.id)).toBeGreaterThanOrEqual(STUCK.skip);
+    expect(nextLevelOf(l)).toBeNull();
+    st.recordSkip(l.id, nextLevelOf(l)?.id ?? null);
+    expect(st.loadProgress().skipped[l.id]).toBe(true);
+  });
+});

@@ -80,6 +80,7 @@ import { C, FONT, H, W } from '../ui/theme';
 import { CARD, MiniCard, TileCard } from '../ui/TileCard';
 import { trayLayout, type TrayLayout } from '../ui/layout';
 import { irisIn } from '../ui/fx';
+import { EASE_TILES, STUCK } from '../stuck';
 import { stretchLayout } from '../ui/viewport';
 
 // Позиции панелей в раскладке 1080×1920; на высоком экране верх поднимается, низ опускается (stretchLayout).
@@ -90,10 +91,8 @@ const BOTTOM_Y = 1835;
 const BOARD_Y = 250;
 const BOARD_H = 1190;
 
-/** Сколько поражений подряд нужно для каждой меры защиты от застревания. */
-export const STUCK = { pulseHint: 2, ease: 2, skip: 4 } as const;
-/** Сколько лишних плиток незаметно добавляет облегчение. */
-export const EASE_TILES = 2;
+// Пороги защиты от застревания — в src/stuck.ts (чистый модуль, проверяется тестами).
+export { EASE_TILES, STUCK };
 
 type SlotId = number | 'stash' | 'stash2';
 

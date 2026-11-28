@@ -205,15 +205,15 @@ export const PEAKS_PLAN: Slot[] = [
   S(78, 'harder', 5, '6x8', ['wind', 'ice', 'water'], ['rock', 'lantern'], 'Ледяная река'),
   S(79, 'breather', 3, '5x6', ['wind'], ['rock', 'lantern'], 'Затишье'),
   S(80, 'challenge', 6, '6x8', ['wind', 'ice', 'drift', 'lantern'], ['rock', 'water'], 'Испытание ветра'),
-  // 81–83: цель «Сигнальные огни»; 84–88: огни + лёд, ветер, туман
+  // 81–83: цель «Сигнальные огни»; 84–88: огни + лёд, ветер, туман (в 84, 86, 88 — ещё и сугробы)
   S(81, 'easy', 2.5, '5x6', [], ['rock'], 'Сигнальные огни', { ...SIG, intro: true }),
   S(82, 'easy', 3, '5x7', ['rock'], ['lantern'], 'Цепочка костров', SIG),
   S(83, 'easy', 3, '5x7', ['ice'], ['rock'], 'Огни на льду', SIG),
-  S(84, 'medium', 4.5, '6x7', ['ice'], ['rock', 'lantern', 'water'], 'Ледяные маяки', SIG),
+  S(84, 'medium', 4.5, '6x7', ['ice', 'drift', 'lantern'], ['rock', 'water'], 'Ледяные маяки', SIG),
   S(85, 'medium', 4.5, '6x7', ['wind'], ['rock', 'lantern', 'ice'], 'Огни на ветру', SIG),
-  S(86, 'medium', 5, '6x7', ['fog'], ['rock', 'lantern'], 'Костры в тумане', SIG),
+  S(86, 'medium', 5, '6x7', ['fog', 'drift', 'lantern'], ['rock', 'ice'], 'Костры в тумане', SIG),
   S(87, 'medium', 5, '6x8', ['ice', 'wind'], ['rock', 'lantern'], 'Буран', SIG),
-  S(88, 'harder', 5.5, '6x8', ['fog', 'ice'], ['rock', 'lantern'], 'Белая мгла', SIG),
+  S(88, 'harder', 5.5, '6x8', ['fog', 'ice', 'drift', 'lantern'], ['rock'], 'Белая мгла', SIG),
   S(89, 'breather', 3, '5x6', [], ['rock', 'ice'], 'Звёздная ночь', SIG),
   // 90: испытание «Вершина» — огни, лёд и ветер
   S(90, 'challenge', 6, '6x8', ['ice', 'wind'], ['rock', 'lantern', 'drift', 'water'], 'Вершина', SIG),
