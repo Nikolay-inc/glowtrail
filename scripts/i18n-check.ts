@@ -219,7 +219,14 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
   };
   await Promise.all(
     pages.map(async (pg) => {
-      while (next < todo.length) await check(pg, todo[next++]);
+      while (next < todo.length) {
+        const name = todo[next++];
+        // Упал экран — пишем, какой именно (иначе в логе CI видно только «Cannot read properties of null»).
+        await check(pg, name).catch((e) => {
+          process.stdout.write(`  ${name}: ✗ ошибка — ${(e as Error).message.split('\n')[0]}\n`);
+          throw e;
+        });
+      }
     }),
   );
   // Касания: тап по рисунку и по подписи постройки открывает окно (на телефоне камера уменьшает раскладку —

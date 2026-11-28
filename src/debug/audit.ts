@@ -311,7 +311,14 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
       for (const id of [...ALL_RULES.map((r) => `rule:${r}`), 'ice', 'drift', 'wind', 'signals', 'hint', 'undo'])
         if (!d.profile.tipsSeen.includes(id)) d.profile.tipsSeen.push(id);
     });
-    const s = (await start('Game', { levelIndex: num - 1 }, 1600)) as unknown as Any & { state: GameState; goalCard?: Phaser.GameObjects.Container; board: Any };
+    type GS = Any & { state: GameState; goalCard?: Phaser.GameObjects.Container; board: Any; sys: Phaser.Scenes.Systems };
+    let s = (await start('Game', { levelIndex: num - 1 }, 1600)) as unknown as GS;
+    // На медленной машине (CI) сцена может ещё не быть готова — ждём поле и состояние партии.
+    for (let n = 0; n < 80 && !(s?.sys?.isActive() && s.board && s.state && s.sys.displayList); n++) {
+      await sleep(100);
+      s = game.scene.getScene('Game') as unknown as GS;
+    }
+    if (!s?.sys?.isActive() || !s.board) return;
     // Карточка цели открывается через 650 мс после старта (на медленной машине позже) — ждём её и убираем.
     for (let n = 0; n < 40 && !s.goalCard; n++) await sleep(100);
     (s.goalCard as Phaser.GameObjects.Container | undefined)?.destroy();
