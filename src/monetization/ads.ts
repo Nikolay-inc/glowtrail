@@ -106,7 +106,9 @@ type AdMobApi = AdMobModule['AdMob'] & {
 function admobAds(os: AdPlatform): AdsProvider {
   let mod: AdMobModule | null = null;
   const load = async () => (mod ??= await import('@capacitor-community/admob'));
-  const api = async () => (await load()).AdMob as AdMobApi;
+  // Прокси плагина нельзя возвращать из async-функции: await спросит у него .then, Capacitor ответит
+  // «AdMob.then() is not implemented» — и обещание не выполнится никогда (так висела ConsentScene). Поэтому в обёртке.
+  const api = async () => ({ a: (await load()).AdMob as AdMobApi });
   const units = adUnits(os);
   let started = false;
   let privacyRequired = false;
@@ -115,7 +117,7 @@ function admobAds(os: AdPlatform): AdsProvider {
 
   const tcf = async (): Promise<'yes' | 'no' | null> => {
     try {
-      const a = await api();
+      const { a } = await api();
       if (!a.getTcfConsent) return null;
       const r = await a.getTcfConsent();
       return analyticsFromTcf(r.purposeConsents, r.gdprApplies);
@@ -125,7 +127,7 @@ function admobAds(os: AdPlatform): AdsProvider {
   };
 
   const consentInfo = async () => {
-    const a = await api();
+    const { a } = await api();
     const m = await load();
     // Тестовый режим: форма как в ЕЭЗ — её видно и в симуляторе (боевой режим — по настоящей стране).
     const info = await a.requestConsentInfo(TEST_MODE ? { debugGeography: m.AdmobConsentDebugGeography.EEA } : {});
@@ -135,7 +137,7 @@ function admobAds(os: AdPlatform): AdsProvider {
 
   const prepareRewarded = () =>
     (rewardedReady ??= (async () => {
-      const a = await api();
+      const { a } = await api();
       await a.prepareRewardVideoAd({ adId: units.rewarded });
       return true;
     })().catch(() => {
@@ -144,7 +146,7 @@ function admobAds(os: AdPlatform): AdsProvider {
     }));
   const prepareInterstitial = () =>
     (interstitialReady ??= (async () => {
-      const a = await api();
+      const { a } = await api();
       await a.prepareInterstitial({ adId: units.interstitial });
       return true;
     })().catch(() => {
@@ -155,7 +157,7 @@ function admobAds(os: AdPlatform): AdsProvider {
   const status = async (): Promise<TrackingStatus> => {
     if (os !== 'ios') return 'unsupported';
     try {
-      return (await (await api()).trackingAuthorizationStatus()).status;
+      return (await (await api()).a.trackingAuthorizationStatus()).status;
     } catch {
       return 'unsupported';
     }
@@ -166,7 +168,7 @@ function admobAds(os: AdPlatform): AdsProvider {
     supported: !!units.rewarded && !!units.interstitial,
     async gatherConsent() {
       try {
-        const a = await api();
+        const { a } = await api();
         const m = await load();
         const info = await consentInfo();
         let formShown = false;
@@ -186,7 +188,7 @@ function admobAds(os: AdPlatform): AdsProvider {
     privacyOptionsAvailable: () => privacyRequired || TEST_MODE,
     async showPrivacyOptions() {
       try {
-        const a = await api();
+        const { a } = await api();
         if (!privacyRequired) await consentInfo();
         await a.showPrivacyOptionsForm();
         return { formShown: true, analytics: await tcf(), canRequestAds: true };
@@ -198,7 +200,7 @@ function admobAds(os: AdPlatform): AdsProvider {
     async requestTracking() {
       if (os !== 'ios') return 'unsupported';
       try {
-        await (await api()).requestTrackingAuthorization();
+        await (await api()).a.requestTrackingAuthorization();
       } catch {
         /* нет ATT — считаем как есть */
       }
@@ -208,7 +210,7 @@ function admobAds(os: AdPlatform): AdsProvider {
       if (started) return;
       started = true;
       try {
-        const a = await api();
+        const { a } = await api();
         const m = await load();
         await a.initialize({
           maxAdContentRating: m.MaxAdContentRating.ParentalGuidance,
@@ -226,7 +228,7 @@ function admobAds(os: AdPlatform): AdsProvider {
       await this.start();
       const ready = await Promise.race([prepareRewarded(), new Promise<boolean>((r) => setTimeout(() => r(false), AD_LOAD_TIMEOUT_MS))]);
       if (!ready) return 'failed';
-      const a = await api();
+      const { a } = await api();
       const m = await load();
       rewardedReady = null;
       // showRewardVideoAd выполняется только при награде; закрыл раньше — приходит лишь Dismissed.
@@ -251,7 +253,7 @@ function admobAds(os: AdPlatform): AdsProvider {
       if (!started) return false;
       const ready = await Promise.race([prepareInterstitial(), new Promise<boolean>((r) => setTimeout(() => r(false), 300))]);
       if (!ready) return false;
-      const a = await api();
+      const { a } = await api();
       const m = await load();
       interstitialReady = null;
       const shown = await new Promise<boolean>((resolve) => {

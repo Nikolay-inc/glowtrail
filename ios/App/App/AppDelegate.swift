@@ -1,49 +1,119 @@
 import UIKit
 import Capacitor
+import Sentry
+
+// Запуск приложения.
+//
+// UIScene: приложения, собранные с SDK iOS 27 (Xcode 27), без сценового жизненного цикла iOS 27 не запускает
+// («UIScene life cycle is required for apps built with this SDK» — приложение закрывается сразу после запуска;
+// так App Review отклонил сборку 41). Окно с CAPBridgeViewController (Main.storyboard) создаёт SceneDelegate
+// по UIApplicationSceneManifest в Info.plist; ссылки и Universal Links сцена передаёт в Capacitor, как раньше
+// делал AppDelegate.
+//
+// Sentry: нативный SDK стартует здесь, до веб-вью и плагинов, чтобы ловить и падения на запуске. DSN, версия
+// и номер сборки — из capacitor.config.json (plugins.GlowtrailNative, его пишет `cap sync` из VITE_SENTRY_DSN,
+// см. capacitor.config.ts). Нет DSN — Sentry не запускается. Позже JS (src/analytics/sentry.ts) инициализирует
+// Sentry ещё раз с полными настройками — нативный SDK перезапускается с тем же DSN.
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
+    // При сценовом жизненном цикле окно принадлежит сцене; SceneDelegate кладёт его и сюда — для плагинов,
+    // которые ищут окно через UIApplication.shared.delegate?.window.
     var window: UIWindow?
 
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+    func application(_ application: UIApplication, willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        NativeSentry.start()
         return true
     }
 
-    func applicationWillResignActive(_ application: UIApplication) {
-        // Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
-        // Use this method to pause ongoing tasks, disable timers, and invalidate graphics rendering callbacks. Games should use this method to pause the game.
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        return true
     }
 
-    func applicationDidEnterBackground(_ application: UIApplication) {
-        // Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
-        // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
+    // MARK: UIScene
+
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let config = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        config.delegateClass = SceneDelegate.self
+        config.storyboard = UIStoryboard(name: "Main", bundle: nil)
+        return config
     }
 
-    func applicationWillEnterForeground(_ application: UIApplication) {
-        // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
-    }
-
-    func applicationDidBecomeActive(_ application: UIApplication) {
-        // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
-    }
-
-    func applicationWillTerminate(_ application: UIApplication) {
-        // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
-    }
-
+    // Без сцен (на случай старого пути запуска) — ссылки приходят сюда.
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        // Called when the app was launched with a url. Feel free to add additional processing here,
-        // but if you want the App API to support tracking app url opens, make sure to keep this call
         return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
     }
 
     func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
-        // Called when the app was launched with an activity, including Universal Links.
-        // Feel free to add additional processing here, but if you want the App API to support
-        // tracking app url opens, make sure to keep this call
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
+}
 
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        // Окно из Main.storyboard UIKit создаёт сам (UISceneStoryboardFile); если нет — создаём вручную.
+        if window == nil {
+            let w = UIWindow(windowScene: windowScene)
+            w.rootViewController = UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController()
+            window = w
+        }
+        window?.makeKeyAndVisible()
+        (UIApplication.shared.delegate as? AppDelegate)?.window = window
+
+        // Приложение открыли ссылкой или Universal Link — передаём в Capacitor (App.getLaunchUrl, appUrlOpen).
+        if let context = connectionOptions.urlContexts.first {
+            open(context)
+        }
+        if let activity = connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb }) {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: activity) { _ in }
+        }
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        URLContexts.forEach(open)
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity) { _ in }
+    }
+
+    private func open(_ context: UIOpenURLContext) {
+        var options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+        options[.sourceApplication] = context.options.sourceApplication
+        options[.annotation] = context.options.annotation
+        options[.openInPlace] = context.options.openInPlace
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: context.url, options: options)
+    }
+}
+
+/// Ранний старт нативного Sentry (DSN из capacitor.config.json → plugins.GlowtrailNative.sentryDsn).
+enum NativeSentry {
+    static func start() {
+        guard let cfg = config(), let dsn = cfg["sentryDsn"] as? String, dsn.hasPrefix("https://") else { return }
+        SentrySDK.start { options in
+            options.dsn = dsn
+            if let release = cfg["release"] as? String, !release.isEmpty { options.releaseName = release }
+            if let dist = cfg["dist"] as? String, !dist.isEmpty { options.dist = dist }
+            options.environment = "app"
+            // Как в JS (src/analytics/sentry.ts): только ошибки и падения, без персональных данных.
+            options.sendDefaultPii = false
+            options.tracesSampleRate = 0
+            options.maxBreadcrumbs = 50
+            options.enableCrashHandler = true
+            options.enableWatchdogTerminationTracking = true
+        }
+    }
+
+    private static func config() -> [String: Any]? {
+        guard let url = Bundle.main.url(forResource: "capacitor.config", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let plugins = json["plugins"] as? [String: Any] else { return nil }
+        return plugins["GlowtrailNative"] as? [String: Any]
+    }
 }

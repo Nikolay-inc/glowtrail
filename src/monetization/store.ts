@@ -165,14 +165,15 @@ function revenueCat(apiKey: string): StoreProvider {
   const load = async () => (mod ??= await import('@revenuecat/purchases-capacitor'));
   let ready: Promise<boolean> | null = null;
   let cache: StoreProductRC[] = [];
-  const P = async () => (await load()).Purchases;
+  // Прокси плагина — не из async-функции напрямую (await спросит .then, и обещание повиснет навсегда), а через модуль.
+  const P = async () => ({ p: (await load()).Purchases });
   const ensure = () => ready ?? Promise.resolve(false);
   return {
     kind: 'revenuecat',
     supported: true,
     init(appUserId) {
       ready ??= (async () => {
-        const p = await P();
+        const { p } = await P();
         await p.configure({ apiKey, appUserID: appUserId || null });
         return true;
       })().catch(() => {
@@ -218,7 +219,7 @@ function revenueCat(apiKey: string): StoreProvider {
     async restore() {
       if (!(await ensure())) return null;
       try {
-        return ownedFromCustomerInfo((await (await P()).restorePurchases()).customerInfo);
+        return ownedFromCustomerInfo((await (await P()).p.restorePurchases()).customerInfo);
       } catch {
         return null;
       }
@@ -226,7 +227,7 @@ function revenueCat(apiKey: string): StoreProvider {
     async owned() {
       if (!(await ensure())) return null;
       try {
-        return ownedFromCustomerInfo((await (await P()).getCustomerInfo()).customerInfo);
+        return ownedFromCustomerInfo((await (await P()).p.getCustomerInfo()).customerInfo);
       } catch {
         return null;
       }
@@ -234,7 +235,7 @@ function revenueCat(apiKey: string): StoreProvider {
     async logIn(appUserId) {
       if (!(await ensure())) return null;
       try {
-        return ownedFromCustomerInfo((await (await P()).logIn({ appUserID: appUserId })).customerInfo);
+        return ownedFromCustomerInfo((await (await P()).p.logIn({ appUserID: appUserId })).customerInfo);
       } catch {
         return null;
       }
@@ -242,7 +243,7 @@ function revenueCat(apiKey: string): StoreProvider {
     async logOut() {
       if (!(await ensure())) return;
       try {
-        const p = await P();
+        const { p } = await P();
         if (!(await p.isAnonymous()).isAnonymous) await p.logOut();
       } catch {
         /* уже аноним */

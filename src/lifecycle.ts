@@ -33,6 +33,41 @@ export function resumeApp(game: Phaser.Game) {
   game.events.emit(APP_RESUME);
 }
 
+/**
+ * Приложение на переднем плане и активно. В вебе — сразу. Системный запрос ATT вне активного состояния iOS
+ * молча отклоняет, а SDK рекламы и покупок незачем будить, пока приложение запускается в фоне.
+ */
+export async function whenAppActive(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    if ((await App.getState()).isActive) return;
+  } catch {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    let handle: { remove: () => Promise<void> } | null = null;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      void handle?.remove().catch(() => undefined);
+      resolve();
+    };
+    App.addListener('appStateChange', ({ isActive }) => isActive && finish())
+      .then((h) => (done ? void h.remove().catch(() => undefined) : (handle = h)))
+      .catch(finish);
+  });
+}
+
+/** Первый кадр игры уже на экране (заставку спрятали, игрок видит игру). */
+export function firstFrameShown(game: Phaser.Game): Promise<void> {
+  if (game.getFrame() > 1) return Promise.resolve();
+  return new Promise((resolve) => game.events.once('postrender', () => resolve()));
+}
+
+/** Можно запускать рекламу, ATT и покупки: показан первый экран и приложение активно. */
+export const appReadyForSdks = (game: Phaser.Game) => firstFrameShown(game).then(whenAppActive);
+
 export function initLifecycle(game: Phaser.Game) {
   document.addEventListener('visibilitychange', () => (document.hidden ? pauseApp(game) : resumeApp(game)));
   if (!isNative()) return;

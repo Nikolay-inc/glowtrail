@@ -1,9 +1,12 @@
 // npm run ios:check — проверка iOS-проекта перед архивом для TestFlight: версия и номер сборки, команда и Bundle ID,
 // имя под иконкой,
 // автоматическая подпись, privacy manifest в ресурсах, ITSAppUsesNonExemptEncryption, иконка 1024×1024 без
-// прозрачности, адрес для отзывов задан, Firebase (GoogleService-Info.plist) и Sentry (DSN) подключены.
+// прозрачности, адрес для отзывов задан, Firebase (GoogleService-Info.plist) и Sentry (DSN) подключены,
+// сценовый жизненный цикл (UIScene) и запуск Release на чистых симуляторах iPad и iPhone (scripts/launch-check.ts;
+// пропустить — npm run ios:check -- --no-launch).
 
 import { existsSync, readFileSync } from 'node:fs';
+import { iosLaunchCheck } from './launch-check';
 
 const errors: string[] = [];
 const ok = (cond: boolean, msg: string) => (cond ? console.log(`✓ ${msg}`) : errors.push(msg));
@@ -46,6 +49,10 @@ const admobApp = /<key>GADApplicationIdentifier<\/key>\s*<string>([^<]+)<\/strin
 ok(!!admobApp && !admobApp.startsWith('ca-app-pub-3940256099942544'), 'боевой ID приложения AdMob (GADApplicationIdentifier; сейчас тестовый Google)');
 ok(/^VITE_ADMOB_TEST=0/m.test(appEnv) && /^VITE_ADMOB_IOS_REWARDED=ca-app-pub-.+/m.test(appEnv) && /^VITE_ADMOB_IOS_INTERSTITIAL=ca-app-pub-.+/m.test(appEnv), 'боевые блоки AdMob (VITE_ADMOB_TEST=0, VITE_ADMOB_IOS_* в .env.app)');
 ok(/^VITE_REVENUECAT_IOS_KEY=appl_.+/m.test(appEnv), 'ключ RevenueCat (VITE_REVENUECAT_IOS_KEY=appl_… в .env.app)');
+
+// Запуск: без сценового цикла UIScene сборка Xcode 27 на iOS 27 закрывается сразу (отказ App Review, сборка 41).
+ok(/<key>UIApplicationSceneManifest<\/key>/.test(plist) && /UISceneDelegateClassName/.test(plist), 'сценовый жизненный цикл (UIApplicationSceneManifest, SceneDelegate)');
+if (!process.argv.includes('--no-launch')) errors.push(...(await iosLaunchCheck()));
 
 if (errors.length) {
   console.error(`\n✗ Не готово:\n${errors.map((e) => `  - ${e}`).join('\n')}`);

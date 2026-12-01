@@ -13,6 +13,7 @@ import { sfx } from '../audio';
 import { openPrivacy } from '../feedback';
 import { adsProvider, gatherConsent, requestTracking, startAds, trackingStatus } from '../monetization/index';
 import type { ConsentResult } from '../monetization/ads';
+import { appReadyForSdks } from '../lifecycle';
 import { SaveService } from '../save/SaveService';
 import { addBackground, Button } from '../ui/draw';
 import { Modal } from '../ui/Modal';
@@ -40,7 +41,10 @@ export class ConsentScene extends Phaser.Scene {
 
   create(data: ConsentSceneData) {
     addBackground(this);
+    let gone = false;
     const go = () => {
+      if (gone) return;
+      gone = true;
       SaveService.update((d) => void (d.progress.privacyAsked = true));
       this.scene.start(data?.next ?? 'Menu', data?.data);
     };
@@ -52,6 +56,9 @@ export class ConsentScene extends Phaser.Scene {
       return;
     }
     void (async () => {
+      // Форма UMP и запрос ATT — только когда экран уже нарисован и приложение активно (ATT в неактивном
+      // приложении iOS отклоняет без показа).
+      await appReadyForSdks(this.game);
       // 1. Форма Google UMP (если нужна в этой стране). Без сети запрос может долго висеть — не держим игру дольше 10 с.
       const r = await Promise.race([gatherConsent(), new Promise<ConsentResult>((res) => setTimeout(() => res({ formShown: false, analytics: null, canRequestAds: true }), 10_000))]);
       applyConsentAnalytics(r.analytics);
@@ -61,10 +68,12 @@ export class ConsentScene extends Phaser.Scene {
         setAnalyticsChoice(choice, 'consent');
       }
       // 2. Запрос ATT (iOS): реклама с идентификатором — только если игрок разрешит.
-      if ((await trackingStatus()) === 'notDetermined') await requestTracking();
+      // Статус ATT — не дольше 5 с (зависший нативный вызов не должен держать игру на этом экране).
+      const att = await Promise.race([trackingStatus(), new Promise<'unsupported'>((res) => setTimeout(() => res('unsupported'), 5000))]);
+      if (att === 'notDetermined') await requestTracking();
       void startAds();
       go();
-    })();
+    })().catch(() => go()); // что бы ни случилось с SDK — игра идёт дальше
   }
 }
 

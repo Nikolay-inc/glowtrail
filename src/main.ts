@@ -27,7 +27,7 @@ import { C, H, W } from './ui/theme';
 import { Preferences } from '@capacitor/preferences';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { APP_PAUSE, APP_RESUME, initLifecycle } from './lifecycle';
+import { APP_PAUSE, APP_RESUME, appReadyForSdks, initLifecycle } from './lifecycle';
 import { rescheduleTrailReminder } from './notify';
 import { setModesClock } from './modes';
 import { isNative, platform } from './platform';
@@ -64,11 +64,15 @@ class BootScene extends Phaser.Scene {
     else {
       this.scene.start(next, data);
       // Уже спрашивали: форма UMP — только если согласие устарело (решает SDK), затем реклама.
+      // Только после первого кадра и когда приложение активно; ошибки SDK не должны мешать игре.
       if (adsProvider().kind === 'admob')
-        void gatherConsent().then((r) => {
-          applyConsentAnalytics(r.analytics);
-          return startAds();
-        });
+        void appReadyForSdks(this.game)
+          .then(() => gatherConsent())
+          .then((r) => {
+            applyConsentAnalytics(r.analytics);
+            return startAds();
+          })
+          .catch(() => undefined);
     }
   }
 }
@@ -88,21 +92,44 @@ async function loadFonts() {
   await Promise.race([all, new Promise((r) => setTimeout(r, 2500))]).catch(() => undefined);
 }
 
+/** Нативный вызов на старте: ошибка или зависание (дольше ms) не останавливают запуск — вернётся fallback. */
+async function safeNative<T>(what: string, run: () => Promise<T>, fallback: T, ms = 3000): Promise<T> {
+  try {
+    return await Promise.race([run(), new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+  } catch (e) {
+    console.warn(`[boot] ${what}:`, e);
+    return fallback;
+  }
+}
+
+/** Спрятать заставку (один раз). */
+let splashHidden = false;
+function hideSplash() {
+  if (splashHidden || !isNative()) return;
+  splashHidden = true;
+  void SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => undefined);
+}
+
 // Запуск: в приложении сначала читаем сохранение из Preferences (асинхронно), потом стартует игра.
 async function boot() {
+  // Страховка: заставка с launchAutoHide: false сама не уйдёт — если старт где-то застрял или упал, всё равно
+  // прячем её через 10 с, чтобы не висеть на картинке.
+  if (isNative()) setTimeout(hideSplash, 10_000);
   if (isNative()) {
-    SaveService.setBackend(await createPreferencesBackend(Preferences, { legacyLocalStorage: localStorage }));
+    // Preferences не ответил — играем на localStorage WebView (бэкенд по умолчанию), чем висеть на заставке.
+    const prefs = await safeNative('preferences', () => createPreferencesBackend(Preferences, { legacyLocalStorage: localStorage }), null, 5000);
+    if (prefs) SaveService.setBackend(prefs);
     // Светлые значки статус-бара на тёмном фоне.
-    await StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
+    await safeNative('status bar', () => StatusBar.setStyle({ style: Style.Dark }), undefined);
     if (platform() === 'android') {
-      await StatusBar.setOverlaysWebView({ overlay: false }).catch(() => undefined);
-      await StatusBar.setBackgroundColor({ color: '#0b0f27' }).catch(() => undefined);
+      await safeNative('status bar overlay', () => StatusBar.setOverlaysWebView({ overlay: false }), undefined);
+      await safeNative('status bar color', () => StatusBar.setBackgroundColor({ color: '#0b0f27' }), undefined);
     }
   }
 
   initLocale();
-  // Sentry, Firebase и Remote Config (таймаут 2 с) — параллельно со шрифтами.
-  await Promise.all([loadFonts(), initTelemetry()]);
+  // Sentry, Firebase и Remote Config (таймаут 2 с) — параллельно со шрифтами; сбой телеметрии игру не держит.
+  await Promise.all([loadFonts(), safeNative('telemetry', () => initTelemetry(), undefined, 4000)]);
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -141,7 +168,7 @@ async function boot() {
   // Ночная музыка — после первого касания (политика автозапуска iOS).
   initMusic();
   // Заставку прячем, когда первая сцена уже нарисовалась.
-  if (isNative()) game.events.once('poststep', () => void SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => undefined));
+  if (isNative()) game.events.once('poststep', hideSplash);
 
   // Новая сессия (для «тихих» первых минут без межуровневой рекламы) — после 30 минут в фоне.
   let pausedAt = 0;
@@ -158,8 +185,11 @@ async function boot() {
     storeUser = id;
     void onAccount(id);
   };
-  // Сессия Supabase читается асинхронно — даём ей секунду, чтобы не создавать лишнего анонимного покупателя.
-  setTimeout(() => (storeUser === undefined ? (storeUser = Account.user?.id ?? null, void startStore(storeUser)) : undefined), 1500);
+  // Сессия Supabase читается асинхронно — даём ей секунду, чтобы не создавать лишнего анонимного покупателя;
+  // RevenueCat — только когда первый экран уже показан и приложение активно.
+  void Promise.all([appReadyForSdks(game), new Promise((r) => setTimeout(r, 1500))])
+    .then(() => (storeUser === undefined ? ((storeUser = Account.user?.id ?? null), startStore(storeUser)) : undefined))
+    .catch(() => undefined);
   Account.on((e) => e.type === 'changed' && storeUser !== undefined && syncStoreUser());
   // Пришли по ссылке «сбросить пароль» — сразу просим новый пароль.
   Account.on((e) => {
@@ -173,4 +203,8 @@ async function boot() {
   if (new URLSearchParams(location.search).has('audit')) void import('./debug/audit').then((m) => m.install(game));
 }
 
-void boot();
+void boot().catch((e) => {
+  // Запуск упал — не оставляем игрока на заставке; ошибка уйдёт в Sentry (если он успел стартовать).
+  console.error('[boot]', e);
+  hideSplash();
+});

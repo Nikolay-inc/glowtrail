@@ -35,16 +35,18 @@ function setChoice(v: ReminderChoice) {
 
 type LN = typeof import('@capacitor/local-notifications').LocalNotifications;
 let plugin: LN | null = null;
-async function ln(): Promise<LN | null> {
+// Прокси плагина возвращаем в обёртке: из async-функции напрямую нельзя — await спросит у него .then,
+// Capacitor ответит «LocalNotifications.then() is not implemented», и обещание не выполнится никогда.
+async function ln(): Promise<{ p: LN } | null> {
   if (!isNative()) return null;
   if (!plugin) plugin = (await import('@capacitor/local-notifications')).LocalNotifications;
-  return plugin;
+  return { p: plugin };
 }
 
 /** Снять и заново поставить напоминание (или только снять, если выключено / тропа закрыта). */
 export async function rescheduleTrailReminder(): Promise<void> {
   try {
-    const p = await ln();
+    const p = (await ln())?.p;
     if (!p) return;
     await p.cancel({ notifications: [{ id: TRAIL_NOTIFICATION_ID }] });
     if (reminderChoice() !== 'on' || !trailUnlocked()) return;
@@ -68,7 +70,7 @@ export async function rescheduleTrailReminder(): Promise<void> {
 export async function requestReminderPermission(): Promise<boolean> {
   let granted = false;
   try {
-    const p = await ln();
+    const p = (await ln())?.p;
     if (p) {
       const cur = await p.checkPermissions();
       granted = cur.display === 'granted' || (await p.requestPermissions()).display === 'granted';
