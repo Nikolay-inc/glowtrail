@@ -2,61 +2,73 @@
   "id": "peaks-01",
   "name": "Первый лёд",
   "grid": [
-    "#..E#",
+    ".E...",
+    "#.#..",
+    "==.F.",
     ".....",
     ".....",
-    "S..F.",
-    ".=...",
-    ".=..."
+    "S...."
   ],
-  "startDir": "E",
+  "startDir": "N",
   "deck": [
+    "straight",
     "right",
-    "left",
-    "left",
-    "straight",
     "straight",
     "left",
+    "right",
     "straight",
-    "straight2",
-    "straight2"
+    "left",
+    "straight",
+    "left",
+    "right",
+    "straight",
+    "straight",
+    "straight"
   ],
   "stars": {
-    "two": 2,
-    "three": 3
+    "two": 3,
+    "three": 6
   },
   "easeDecks": [
     [
-      "right",
-      "left",
-      "left",
-      "straight",
       "straight",
       "right",
-      "left",
       "straight",
+      "left",
+      "right",
+      "straight",
+      "left",
       "straight2",
-      "straight2"
+      "straight",
+      "left",
+      "right",
+      "straight",
+      "straight",
+      "straight"
     ],
     [
-      "right",
-      "left",
-      "left",
-      "straight",
       "straight",
       "right",
-      "right",
-      "left",
       "straight",
+      "left",
+      "right",
+      "straight",
+      "left",
       "straight2",
-      "straight2"
+      "straight",
+      "left",
+      "straight",
+      "right",
+      "straight",
+      "straight",
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 2.5,
+    "rating": 2.3,
     "roads": 10,
-    "minTiles": 5,
-    "reserve": 4,
-    "trap": 0.205
+    "minTiles": 6,
+    "reserve": 7,
+    "trap": 0.182
   }
 }

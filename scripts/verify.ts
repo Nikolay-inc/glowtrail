@@ -27,7 +27,10 @@ import { DAILY_DAYS, DAILY_RULES, HIKE_RULES, HIKE_STAGES, HIKE_WEEKENDS, PACK_F
 const onlyWorld = process.argv.includes('--world') ? process.argv[process.argv.indexOf('--world') + 1] : null;
 const md = process.argv.includes('--md');
 
-/** Целевая кривая обучающих уровней 1–10. */
+/**
+ * Целевая кривая обучающих уровней 1–10. С поворотом «Г» (две клетки за плитку) поля 3–10 на столбец и/или строку
+ * больше прежних: на старых полях поворот почти негде поставить, и решений было бы по 1–3.
+ */
 interface Target {
   size: string;
   /** Бесконечная колода (без лимита плиток). */
@@ -52,14 +55,14 @@ const A = (turns: boolean, lanterns: number, rocks: boolean, water: boolean) => 
 const CURVE: Target[] = [
   { size: '3x4', infinite: true, maxTiles: lin(0), allows: A(false, 0, false, false), note: 'только «прямо»' },
   { size: '3x5', infinite: true, maxTiles: lin(1), allows: A(true, 0, false, false), note: 'повороты' },
-  { size: '4x5', infinite: true, minRoads: 10, maxTiles: lin(2), allows: A(true, 1, false, false), note: 'фонарь' },
-  { size: '4x5', infinite: true, minRoads: 10, maxTiles: lin(3), allows: A(true, 1, true, false), sideEntry: true, note: 'камни, вход в арку сбоку' },
-  { size: '4x6', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(4), allows: A(true, 1, true, false), note: 'первая колода' },
-  { size: '5x6', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(5), allows: A(true, 1, true, false), teachesStash: true, note: 'учим «отложить»' },
-  { size: '5x6', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(6), allows: A(true, 2, true, false), note: 'два фонаря' },
-  { size: '5x7', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(7), allows: A(true, 2, true, true), note: 'вода и мост' },
-  { size: '5x7', infinite: false, reserve: [4, 4], minRoads: 5, maxTiles: lin(8), allows: A(true, 2, true, true), note: 'всё вместе' },
-  { size: '6x7', infinite: false, reserve: [4, 4], minRoads: 5, maxTiles: lin(9), allows: A(true, 3, true, true), note: 'финал' },
+  { size: '5x6', infinite: true, minRoads: 10, maxTiles: lin(2), allows: A(true, 1, false, false), note: 'фонарь' },
+  { size: '5x6', infinite: true, minRoads: 9, maxTiles: lin(3), allows: A(true, 1, true, false), sideEntry: true, note: 'камни, вход в арку сбоку' },
+  { size: '5x7', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(4), allows: A(true, 1, true, false), note: 'первая колода' },
+  { size: '5x7', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(5), allows: A(true, 1, true, false), teachesStash: true, note: 'учим «отложить»' },
+  { size: '6x6', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(6), allows: A(true, 2, true, false), note: 'два фонаря' },
+  { size: '6x7', infinite: false, reserve: [5, 6], minRoads: 10, maxTiles: lin(7), allows: A(true, 2, true, true), note: 'вода и мост' },
+  { size: '6x7', infinite: false, reserve: [4, 4], minRoads: 5, maxTiles: lin(8), allows: A(true, 2, true, true), note: 'всё вместе' },
+  { size: '6x8', infinite: false, reserve: [4, 4], minRoads: 5, maxTiles: lin(9), allows: A(true, 3, true, true), note: 'финал' },
 ];
 
 const ROLE_RU: Record<Role, string> = { easy: 'лёгкий', medium: 'средний', breather: 'передышка', harder: 'сложнее', challenge: 'испытание' };

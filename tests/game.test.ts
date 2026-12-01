@@ -30,10 +30,41 @@ describe('размещение плиток', () => {
     expect(p.newDir).toBe(0);
   });
 
-  it('поворот занимает клетку впереди и разворачивает дорогу', () => {
+  it('поворот — буква «Г»: клетка вперёд (угол), разворот и клетка в новом направлении', () => {
     const g = createGame(level(['...', '.E.', '...', '.S.'], ['left', 'right']));
-    expect(previewTile(g, 'left')).toMatchObject({ ok: true, cells: [{ x: 1, y: 2 }], newDir: 3 });
-    expect(previewTile(g, 'right')).toMatchObject({ ok: true, cells: [{ x: 1, y: 2 }], newDir: 1 });
+    expect(previewTile(g, 'left')).toMatchObject({ ok: true, cells: [{ x: 1, y: 2, corner: true, din: 0 }, { x: 0, y: 2, din: 3 }], newDir: 3 });
+    expect(previewTile(g, 'right')).toMatchObject({ ok: true, cells: [{ x: 1, y: 2, corner: true }, { x: 2, y: 2, din: 1 }], newDir: 1 });
+    // В дороге: угол выходит в новом направлении — Lumo разворачивается на углу.
+    const s = place(g, 0);
+    expect(s.road.slice(1).map((r) => [r.x, r.y, r.dirIn, r.dirOut])).toEqual([[1, 2, 0, 3], [0, 2, 3, 3]]);
+    expect(s.head).toBe(2 * 3 + 0);
+    expect(s.dir).toBe(3);
+  });
+
+  it('поворот: обе клетки должны быть свободны — причина и подсветка на той, где упёрлось', () => {
+    // Вторая клетка — край поля, камень, вода, своя дорога.
+    expect(previewTile(createGame(level(['E..', '...', 'S..'], ['left'])), 'left')).toMatchObject({ ok: false, reason: 'edge', blocked: { x: -1, y: 1 }, cells: [{ x: 0, y: 1, corner: true }] });
+    expect(previewTile(createGame(level(['E..', '#..', '.S.'], ['left'])), 'left')).toMatchObject({ ok: false, reason: 'rock', blocked: { x: 0, y: 1 } });
+    expect(previewTile(createGame(level(['E..', '~..', '.S.'], ['left'])), 'left')).toMatchObject({ ok: false, reason: 'water', blocked: { x: 0, y: 1 } });
+    // Угловая клетка — камень: ход не ставится, клеток нет.
+    expect(previewTile(createGame(level(['E..', '.#.', '.S.'], ['left'])), 'left')).toMatchObject({ ok: false, reason: 'rock', blocked: { x: 1, y: 1 }, cells: [] });
+  });
+
+  it('угол поворота — обычная клетка дороги: фонарь на углу зажигается и открывает арку', () => {
+    const g = createGame(level(['...', 'EL.', '.S.'], ['left']));
+    const s = place(g, 0);
+    expect(s.status).toBe('won');
+  });
+
+  it('угол и первая клетка «прямо x2» — промежуточные: арка и кольцо только в конце хода', () => {
+    // Сквозь арку нельзя ни на углу, ни посредине «прямо x2».
+    expect(previewTile(createGame(level(['...', '.E.', '.S.'], ['left'])), 'left').reason).toBe('exitPassThrough');
+    expect(previewTile(createGame(level(['...', '.E.', '.S.'], ['straight2'])), 'straight2').reason).toBe('exitPassThrough');
+    // Грибное кольцо посреди хода не срабатывает и не пропускает — в кольцо можно только встать.
+    expect(previewTile(createGame(level(['E.a', '.a.', '.S.'], ['left'])), 'left').reason).toBe('ringPassThrough');
+    expect(previewTile(createGame(level(['E.a', '.a.', '.S.'], ['straight2'])), 'straight2').reason).toBe('ringPassThrough');
+    // А второй клеткой поворота — входим в кольцо и выходим из парного в новом направлении.
+    expect(previewTile(createGame(level(['E.a', 'a..', '.S.'], ['left'])), 'left')).toMatchObject({ ok: true, newDir: 3, cells: [{ x: 1, y: 1 }, { x: 0, y: 1, portal: 'in' }, { x: 2, y: 0, portal: 'out' }] });
   });
 
   it('прямо x2 занимает две клетки', () => {
@@ -42,11 +73,11 @@ describe('размещение плиток', () => {
   });
 
   it('нельзя уйти за край поля', () => {
-    const g = createGame(level(['E..', 'S..'], ['left']));
-    // Старт смотрит вверх, впереди выход — проверим поворот с края: сначала нужна клетка впереди.
     const g2 = createGame(level(['S..', '..E'], ['straight']));
     expect(previewTile(g2, 'straight')).toMatchObject({ ok: false, reason: 'edge' });
-    expect(previewTile(g, 'left').ok).toBe(true);
+    // Поворот у самого края: угол есть, а второй клетки нет.
+    expect(previewTile(createGame(level(['..E', '...', 'S..'], ['left'])), 'left')).toMatchObject({ ok: false, reason: 'edge' });
+    expect(previewTile(createGame(level(['..E', '...', 'S..'], ['right'])), 'right').ok).toBe(true);
   });
 
   it('нельзя ставить в камень', () => {
@@ -70,13 +101,13 @@ describe('размещение плиток', () => {
   });
 
   it('нельзя ставить на уже проложенную дорогу', () => {
-    // Петля: вправо, вправо, вправо — третий поворот упирается в старт.
+    // Петля: направо (1,1)→(2,1), направо (3,1)→(3,2), направо (3,3)→(2,3); «направо» дальше упирается в старт.
     const g = createGame(level(['E...', '....', '.S..', '....'], ['right', 'right', 'right', 'right']));
-    let s = place(g, 0); // (1,1) → вправо
-    s = place(s, 1); // (2,1) → вниз
-    s = place(s, 2); // (2,2) → влево
-    expect(s.road).toHaveLength(4);
-    expect(previewTile(s, 'straight')).toMatchObject({ ok: false, reason: 'road', blocked: { x: 1, y: 2 } });
+    let s = place(g, 0);
+    s = place(s, 1);
+    s = place(s, 2);
+    expect(s.road).toHaveLength(7);
+    expect(previewTile(s, 'right')).toMatchObject({ ok: false, reason: 'road', blocked: { x: 1, y: 2 } });
   });
 
   it('выход закрыт, пока не пройдены все фонари', () => {
@@ -118,7 +149,7 @@ describe('лоток, колода, отложить и отмена', () => {
   it('отмена без ограничений: можно отменить много ходов подряд, до старта', () => {
     const g = createGame(lvl);
     const s = place(place(place(g, 1), 2), 0);
-    expect(s.road).toHaveLength(4);
+    expect(s.road).toHaveLength(5); // прямо, прямо и поворот «Г» (две клетки)
     expect(canUndo(s)).toBe(true);
     const u1 = undo(s);
     const u2 = undo(u1);

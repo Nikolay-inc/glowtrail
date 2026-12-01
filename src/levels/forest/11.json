@@ -2,77 +2,62 @@
   "id": "forest-11",
   "name": "Тень за спиной",
   "grid": [
-    ".E...",
     ".....",
-    "#F#..",
+    ".#..E",
     ".....",
-    "...F.",
-    ".#..S"
+    ".F..F",
+    ".....",
+    "S...#"
   ],
   "startDir": "N",
   "deck": [
-    "left",
-    "straight",
-    "straight",
-    "straight",
-    "right",
-    "straight",
-    "right",
-    "left",
-    "straight",
-    "left",
-    "left",
     "straight",
     "straight2",
-    "straight2"
+    "right",
+    "left",
+    "straight",
+    "straight",
+    "right",
+    "right",
+    "straight"
   ],
   "stars": {
-    "two": 3,
-    "three": 5
+    "two": 2,
+    "three": 3
   },
-  "shadow": 4,
+  "shadow": 2,
   "easeDecks": [
     [
-      "left",
       "straight",
-      "straight",
-      "straight",
-      "right",
       "straight2",
-      "straight",
       "right",
       "left",
       "straight",
       "left",
-      "left",
       "straight",
-      "straight2",
-      "straight2"
+      "right",
+      "right",
+      "straight"
     ],
     [
-      "left",
       "straight",
-      "straight",
-      "straight",
-      "right",
       "straight2",
+      "right",
       "left",
       "straight",
       "right",
       "left",
       "straight",
-      "left",
-      "left",
-      "straight",
-      "straight2",
-      "straight2"
+      "right",
+      "right",
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 2.6,
-    "roads": 14,
-    "minTiles": 8,
-    "reserve": 6,
-    "trap": 0.167
+    "rating": 2.1,
+    "roads": 10,
+    "minTiles": 5,
+    "reserve": 4,
+    "trap": 0.155
   }
 }

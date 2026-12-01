@@ -2,72 +2,87 @@
   "id": "forest-07",
   "name": "Сырая низина",
   "grid": [
-    "....E.",
-    ".~~~~~",
-    "...#.F",
+    ".#.#E.",
+    "~~~~~~",
+    "#.....",
+    "S...F.",
     "......",
-    "..FL#.",
-    "......",
-    "..S..."
+    "..F#..",
+    "...L.."
   ],
-  "startDir": "N",
+  "startDir": "E",
   "deck": [
     "straight",
+    "straight",
     "right",
-    "right",
-    "straight",
     "left",
     "straight",
     "left",
     "straight",
     "left",
+    "straight",
+    "straight",
     "bridge",
+    "straight2",
+    "straight",
+    "straight",
     "left",
-    "right"
+    "straight",
+    "left"
   ],
   "stars": {
-    "two": 2,
-    "three": 3
+    "two": 3,
+    "three": 6
   },
   "fog": true,
   "easeDecks": [
     [
       "straight2",
       "straight",
+      "straight",
       "right",
-      "right",
-      "straight",
       "left",
       "straight",
       "left",
       "straight",
       "left",
+      "straight",
+      "straight",
       "bridge",
+      "straight2",
+      "straight",
+      "straight",
       "left",
-      "right"
+      "straight",
+      "left"
     ],
     [
       "straight2",
       "straight",
-      "right",
-      "right",
       "straight",
-      "left",
       "right",
-      "straight",
-      "left",
-      "straight",
-      "left",
       "bridge",
       "left",
-      "right"
+      "straight",
+      "left",
+      "straight",
+      "left",
+      "straight",
+      "straight",
+      "bridge",
+      "straight2",
+      "straight",
+      "straight",
+      "left",
+      "straight",
+      "left"
     ]
   ],
   "metrics": {
-    "rating": 4.2,
-    "roads": 6,
-    "minTiles": 8,
-    "reserve": 4,
-    "trap": 0.287
+    "rating": 4.1,
+    "roads": 4,
+    "minTiles": 10,
+    "reserve": 7,
+    "trap": 0.238
   }
 }

@@ -170,7 +170,8 @@ describe('сигнальные огни', () => {
 describe('генератор вершин', () => {
   const gen = (features: string[], goal?: 'signals', seed = 7) => {
     const r = mulberry32(seed);
-    for (let i = 0; i < 800; i++) {
+    // С поворотом «Г» решений на малом поле меньше — попыток нужно больше.
+    for (let i = 0; i < 4000; i++) {
       const c = generateOne(r, { width: 5, height: 6, features: features as never, goal });
       if (typeof c !== 'string') return c;
     }
@@ -205,12 +206,16 @@ describe('уровень 90 «Вершина»: защита от застрев
     return s;
   }
 
-  it('длинный путь и испытание: минимум ≥ 20 плиток, решений 2–4', async () => {
+  it('длинный путь и испытание: дорога решения ≥ 20 клеток, решений 2–4', async () => {
+    const { solutionOf } = await import('../src/core/solver');
     const l = await load();
     expect(l.num).toBe(90);
     const r = solveLevel(l);
     expect(r.solvable).toBe(true);
-    expect(r.minTiles).toBeGreaterThanOrEqual(20);
+    // Поворот «Г» проходит две клетки — плиток меньше, чем клеток; длину пути меряем клетками дороги.
+    const cells = new Set(solutionOf(l).flatMap((st) => st.cells));
+    expect(cells.size).toBeGreaterThanOrEqual(20);
+    expect(r.minTiles).toBeGreaterThanOrEqual(12);
     expect(r.roads).toBeGreaterThanOrEqual(2);
   });
 

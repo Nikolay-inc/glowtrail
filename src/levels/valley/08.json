@@ -2,78 +2,75 @@
   "id": "valley-08",
   "name": "Река",
   "grid": [
-    ".E...",
-    ".....",
-    "~~~~~",
-    ".....",
-    "..L..",
-    ".....",
-    "..S.."
+    "E.....",
+    "......",
+    "......",
+    "~~~~~~",
+    "......",
+    "...L..",
+    ".S...."
   ],
   "startDir": "N",
   "deck": [
+    "right",
+    "straight2",
+    "bridge",
     "straight",
     "left",
-    "right",
+    "bridge",
+    "left",
+    "straight",
     "right",
     "left",
     "straight2",
-    "bridge",
-    "straight2",
     "left",
-    "left",
-    "right",
-    "straight",
-    "bridge",
-    "straight2"
+    "left"
   ],
   "stars": {
-    "two": 2,
-    "three": 4
+    "two": 3,
+    "three": 5
   },
   "easeDecks": [
     [
+      "right",
+      "straight2",
+      "bridge",
       "straight",
       "left",
-      "right",
+      "bridge",
+      "left",
+      "straight",
       "right",
       "left",
       "straight2",
       "right",
-      "bridge",
-      "straight2",
       "left",
-      "left",
-      "right",
-      "straight",
-      "bridge",
-      "straight2"
+      "left"
     ],
     [
+      "right",
+      "straight2",
+      "bridge",
       "straight",
       "left",
-      "right",
-      "right",
+      "bridge",
       "left",
       "straight",
+      "right",
+      "left",
       "straight2",
       "right",
-      "bridge",
-      "straight2",
-      "left",
-      "left",
-      "right",
       "straight",
-      "bridge",
-      "straight2"
+      "left",
+      "left"
     ]
   ],
   "tip": "water",
   "metrics": {
-    "rating": 3,
-    "roads": 20,
-    "minTiles": 9,
-    "reserve": 5,
-    "trap": 0.198
+    "rating": 3.2,
+    "roads": 12,
+    "minTiles": 7,
+    "reserve": 6,
+    "trap": 0.273
   }
 }

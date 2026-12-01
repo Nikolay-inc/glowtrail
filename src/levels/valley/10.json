@@ -3,28 +3,30 @@
   "name": "Ночной лабиринт",
   "grid": [
     "...E..",
-    "...#L.",
+    "......",
+    "..#...",
     "~~.~~~",
-    ".#....",
-    "...L..",
-    ".....#",
-    "..S..."
+    "......",
+    ".L...L",
+    "..#L..",
+    ".S...."
   ],
   "startDir": "N",
   "deck": [
+    "straight2",
     "straight",
-    "left",
-    "right",
-    "left",
-    "right",
-    "right",
-    "bridge",
-    "bridge",
-    "left",
     "straight",
     "right",
+    "right",
     "left",
-    "left"
+    "straight2",
+    "left",
+    "straight2",
+    "bridge",
+    "right",
+    "left",
+    "straight",
+    "right"
   ],
   "stars": {
     "two": 2,
@@ -33,44 +35,46 @@
   "night": true,
   "easeDecks": [
     [
+      "straight2",
       "straight",
-      "left",
-      "right",
       "straight",
+      "right",
+      "right",
       "left",
-      "right",
-      "right",
+      "straight2",
+      "left",
+      "straight2",
       "bridge",
-      "bridge",
       "left",
-      "straight",
       "right",
       "left",
-      "left"
+      "straight",
+      "right"
     ],
     [
+      "straight2",
       "straight",
-      "left",
-      "right",
       "straight",
-      "left",
+      "right",
       "right",
       "left",
-      "right",
+      "straight2",
+      "left",
+      "straight2",
       "bridge",
-      "bridge",
+      "left",
+      "right",
+      "straight",
       "left",
       "straight",
-      "right",
-      "left",
-      "left"
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 3.8,
-    "roads": 10,
-    "minTiles": 9,
+    "rating": 4.3,
+    "roads": 7,
+    "minTiles": 10,
     "reserve": 4,
-    "trap": 0.225
+    "trap": 0.257
   }
 }

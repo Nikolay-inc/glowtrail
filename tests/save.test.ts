@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LEGACY_KEYS, memoryBackend, migrate, SAVE_KEY, SAVE_VERSION, SaveService } from '../src/save/SaveService';
+import { pendingRules } from '../src/tutorial';
 
 describe('SaveService', () => {
   beforeEach(() => SaveService.setBackend(memoryBackend()));
@@ -102,5 +103,35 @@ describe('SaveService', () => {
     expect(d.progress.skipped).toEqual({ 'valley-08': true });
     expect(d.progress.vibration).toBe(false);
     expect(d.log.map((e) => e.level)).toEqual(['valley-10', undefined]);
+  });
+
+  it('v12 → v13 (поворот «Г», уровни пересобраны): открытые уровни, звёзды, пропуски и светлячки — по id, ничего не отбираем', () => {
+    const v12 = {
+      version: 12,
+      profile: { playerId: 'abcdefgh-5678', tipsSeen: ['rule:road', 'rule:lantern'], tutorialDone: true },
+      progress: {
+        unlocked: ['valley-01', 'valley-30', 'forest-01', 'forest-12', 'peaks-05'],
+        stars: { 'valley-02': 3, 'valley-30': 2, 'forest-11': 1, 'peaks-04': 3 },
+        skipped: { 'forest-12': true },
+        fireflies: { 'valley-11': 2, 'peaks-04': 4 },
+        worlds: ['valley', 'forest', 'peaks'],
+      },
+      economy: { coinsEarned: 1234, coinsSpent: 200 },
+      log: [],
+    };
+    const d = migrate(v12);
+    expect(d.version).toBe(SAVE_VERSION);
+    expect(d.progress.unlocked).toEqual(expect.arrayContaining(v12.progress.unlocked));
+    expect(d.progress.stars).toEqual(v12.progress.stars);
+    expect(d.progress.skipped).toEqual(v12.progress.skipped);
+    expect(d.progress.fireflies).toEqual(v12.progress.fireflies);
+    expect(d.progress.worlds).toEqual(['valley', 'forest', 'peaks']);
+    expect(d.economy.coinsEarned).toBe(1234);
+    // Ветеран обучения увидит карточку «Поворот» перед следующим уровнем, даже пройденным, — и только один раз.
+    SaveService.setBackend(memoryBackend({ [SAVE_KEY]: JSON.stringify(v12) }));
+    expect(pendingRules({ num: 31, id: 'forest-01', fireflies: [] })).toEqual(['turn']);
+    expect(pendingRules({ num: 32, id: 'forest-02', fireflies: [] })[0]).toBe('turn');
+    SaveService.update((s) => void s.profile.tipsSeen.push('rule:turn'));
+    expect(pendingRules({ num: 31, id: 'forest-01', fireflies: [] })).toEqual([]);
   });
 });

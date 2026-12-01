@@ -377,6 +377,10 @@ function normalizeLog(raw: unknown): LogEvent[] {
  *      сохранения — пустой раздел и false.
  * v12 — «Ежедневная тропа» и «Ночной поход» (`economy.trail`, `economy.hike`), `progress.reminder` — напоминание о
  *      тропе (настройка устройства). Старые сохранения — пустые: серия с нуля, похода не было, напоминание не спрашивали.
+ * v13 — поворот «Г» (две клетки за плитку): все 90 уровней пересобраны с теми же id и номерами. Открытые уровни,
+ *      звёзды, пропуски и лучший сбор светлячков хранятся по id уровня («valley-07») и переходят как есть — ничего
+ *      не отбираем (звёзды и светлячки — максимум из старого и нового). Карточку «Поворот» игрок, прошедший
+ *      обучение раньше, увидит перед следующим уровнем (pendingRules: правила «rule:turn» в сохранении ещё нет).
  * v14 — громкость звуков и музыки (`progress.sfxVolume`, `progress.musicVolume`, 0–1, настройки устройства). Старые
  *      сохранения — 100 %; выключатели `muted` и `music` остаются как были (выключенный звук остаётся выключенным).
  * Шаги идут цепочкой: v1 → … → v14, поэтому любое старое сохранение доходит до текущей версии.
@@ -416,6 +420,7 @@ export function migrate(raw: unknown, legacy?: { progress: unknown; log: unknown
   // v10 → v11: `economy.shop` пустой (normalizeEconomy) — ничего не куплено, счётчики рекламы с нуля;
   // `progress.privacyAsked` = false — в приложении при следующем запуске покажется форма согласия и запрос ATT.
   // v11 → v12: `economy.trail` и `economy.hike` пустые (normalizeEconomy), `progress.reminder` = '' (normalizeProgress).
+  // v12 → v13: уровни пересобраны под поворот «Г» с теми же id — прогресс по id переносится без изменений.
   // v13 → v14: `progress.sfxVolume` и `progress.musicVolume` = 1 (normalizeProgress); `muted`/`music` — как были.
   profile.avatar = avatarIndex(economy.wardrobe.look);
   return {

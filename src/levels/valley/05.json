@@ -2,25 +2,27 @@
   "id": "valley-05",
   "name": "Счёт плиток",
   "grid": [
-    "..E.",
-    "....",
-    ".L..",
-    "..#.",
-    "....",
-    ".S.."
+    ".E...",
+    ".....",
+    "..L..",
+    ".#...",
+    ".....",
+    ".....",
+    "..S.."
   ],
   "startDir": "N",
   "deck": [
-    "left",
-    "straight2",
-    "right",
     "right",
     "straight",
     "left",
-    "straight",
-    "straight2",
     "left",
-    "right"
+    "straight",
+    "right",
+    "right",
+    "left",
+    "straight",
+    "right",
+    "left"
   ],
   "stars": {
     "two": 2,
@@ -29,38 +31,40 @@
   "allowStash": false,
   "easeDecks": [
     [
-      "straight",
-      "left",
-      "straight2",
-      "right",
       "right",
       "straight",
       "left",
-      "straight",
-      "straight2",
       "left",
-      "right"
+      "straight",
+      "right",
+      "right",
+      "left",
+      "straight",
+      "right",
+      "left",
+      "straight2"
     ],
     [
-      "straight",
-      "left",
-      "straight2",
-      "right",
       "right",
       "straight",
       "left",
       "left",
       "straight",
-      "straight2",
+      "right",
+      "right",
       "left",
-      "right"
+      "straight",
+      "right",
+      "left",
+      "straight2",
+      "straight2"
     ]
   ],
   "metrics": {
     "rating": 3.1,
-    "roads": 11,
-    "minTiles": 5,
+    "roads": 10,
+    "minTiles": 6,
     "reserve": 5,
-    "trap": 0.322
+    "trap": 0.287
   }
 }

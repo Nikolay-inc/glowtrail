@@ -36,6 +36,9 @@ const hash = (a: number, b: number) => {
 
 /** Длительность шага Lumo по плитке. */
 const STEP_MS = 250;
+/** Пауза на углу поворота «Г»: Lumo разворачивается между двумя шагами. */
+const TURN_PAUSE_MS = 120;
+const isCorner = (r: { corner?: true }) => !!r.corner;
 
 /** Оранжевая рамка и свечение горящего фонаря — отдельный цвет от жёлтой дороги. */
 const LAMP_FRAME = 0xff8a2a;
@@ -984,11 +987,13 @@ export class BoardView {
     const newRoad = state.road.slice(state.road.length - newCells);
     const jump = newRoad[0].kind === 'jump';
     const dur = jump ? STEP_MS + 80 : STEP_MS + (newCells - 1) * 90;
+    // Поворот «Г»: на угловой клетке Lumo разворачивается — короткая пауза между двумя шагами.
+    const pause = newRoad.some((r) => isCorner(r)) ? TURN_PAUSE_MS : 0;
     const prog = { v: 0 };
     this.roadAnim = this.scene.tweens.add({
       targets: prog,
       v: newCells,
-      duration: dur,
+      duration: dur + pause,
       ease: 'Sine.inOut',
       onUpdate: () => this.drawRoad(pts, base + prog.v),
       onComplete: () => {
@@ -996,7 +1001,7 @@ export class BoardView {
         onDone?.();
       },
     });
-    this.walkTo(newRoad, dur, jump);
+    this.walkTo(newRoad, dur, jump, pause);
   }
 
   // -------------------------------------------------------------------------
@@ -1106,12 +1111,49 @@ export class BoardView {
   }
 
   /** Lumo шагает по новым клеткам: подпрыгивает на каждом шаге, фонарь покачивается; прыжок — высокой дугой. */
-  private walkTo(cells: GameState['road'], dur: number, jump: boolean) {
+  private walkTo(cells: GameState['road'], dur: number, jump: boolean, pause = 0) {
     this.lumoTween?.stop();
     this.lumoIdx = cells[cells.length - 1].idx;
     const each = dur / cells.length;
+    const tweens = cells.flatMap((r, i) => {
+      const step = this.stepTween(r, i, each, jump);
+      return isCorner(r) && pause > 0 ? [step, this.turnTween(r, pause)] : [step];
+    });
+    this.lumoTween = this.scene.tweens.chain({ tweens });
+  }
+
+  /** Разворот на углу «Г»: Lumo чуть приседает и поворачивается к новому направлению. */
+  private turnTween(r: GameState['road'][number], dur: number) {
+    const prog = { k: 0 };
+    let turned = false;
+    return {
+      targets: prog,
+      k: 1,
+      duration: dur,
+      ease: 'Sine.inOut',
+      onStart: () => {
+        turned = false;
+      },
+      onUpdate: () => {
+        const k = prog.k;
+        const sq = Math.sin(k * Math.PI);
+        if (k >= 0.5 && !turned) {
+          turned = true;
+          this.face(r.dirOut);
+        }
+        this.lumo.setScale(Math.sign(this.lumo.scaleX || 1) * (1 - sq * 0.25), 1 - sq * 0.08);
+      },
+      onComplete: () => {
+        this.face(r.dirOut);
+        this.lumo.setScale(Math.sign(this.lumo.scaleX || 1), 1);
+      },
+    };
+  }
+
+  /** Один шаг Lumo на клетку дороги r. */
+  private stepTween(r: GameState['road'][number], i: number, each: number, jump: boolean) {
     const s = this.cell;
-    const tweens = cells.map((r, i) => {
+    {
       const p = this.lumoAt(r.idx, r.dirOut);
       const from = { x: this.lumo.x, y: this.lumo.y };
       const prog = { k: 0 };
@@ -1141,7 +1183,7 @@ export class BoardView {
         onComplete: () => {
           this.lumo.angle = 0;
           this.lumo.setScale(Math.sign(this.lumo.scaleX || 1), 1);
-          this.face(r.dirOut);
+          if (!isCorner(r)) this.face(r.dirOut);
           // Свет дошёл до клетки: искры, мягкая нота пентатоники (по кругу) и лёгкая вибрация шага.
           const c = this.center(r.idx);
           this.dust.explode(jump ? 10 : r.forced ? 3 : 6, c.x, c.y + s * 0.2);
@@ -1154,8 +1196,7 @@ export class BoardView {
           if (this.look.trail !== 'trail-none') emitTrail(this.scene, c.x, c.y + s * 0.18, this.look.trail, 6.9, s * 0.8);
         },
       };
-    });
-    this.lumoTween = this.scene.tweens.chain({ tweens });
+    }
   }
 
   /** Грибное кольцо: Lumo тает в искрах у одного кольца и появляется у парного. */
@@ -1520,6 +1561,11 @@ export class BoardView {
       g.strokeCircle(end.x, end.y, s * 0.22);
       g.fillStyle(SLIDE_BEAM, 0.35);
       g.fillCircle(end.x, end.y, s * 0.22);
+    } else if (p.ok && target === 'ghost' && p.cells.length > 1) {
+      // Поворот «Г» и «прямо x2»: мягкая метка на клетке, где закончится ход.
+      const end = pts[pts.length - 1];
+      g.lineStyle(s * 0.04, C.roadCore, 0.8);
+      g.strokeCircle(end.x, end.y, s * 0.3);
     }
     if (p.ok) {
       const last = pts[pts.length - 1];

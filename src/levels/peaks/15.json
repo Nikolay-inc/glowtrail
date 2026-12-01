@@ -2,68 +2,65 @@
   "id": "peaks-15",
   "name": "Горная мельница",
   "grid": [
-    "#E..#.",
+    ".E....",
+    "~-~~|~",
     "......",
-    "#==..=",
-    "..L.^.",
-    "~~--~~",
-    "..^...",
-    "S...#="
+    "==>#..",
+    ".....^",
+    "==.=..",
+    "#.S.#."
   ],
   "startDir": "N",
   "deck": [
-    "straight",
-    "straight2",
-    "right",
     "right",
     "left",
-    "right",
-    "right",
-    "straight2",
+    "left",
     "straight",
     "straight",
-    "left"
+    "right",
+    "straight",
+    "straight",
+    "straight",
+    "right"
   ],
   "stars": {
-    "two": 2,
-    "three": 4
+    "two": 1,
+    "three": 2
   },
   "easeDecks": [
     [
-      "left",
-      "straight",
-      "straight2",
-      "right",
       "right",
       "left",
+      "left",
+      "straight",
+      "bridge",
+      "straight",
       "right",
-      "right",
-      "straight2",
       "straight",
       "straight",
-      "left"
+      "straight",
+      "right"
     ],
     [
-      "left",
       "straight",
-      "straight2",
-      "right",
       "right",
       "left",
       "left",
+      "straight",
+      "bridge",
+      "straight",
       "right",
-      "right",
-      "straight2",
       "straight",
       "straight",
-      "left"
+      "straight",
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 4.1,
+    "rating": 4.4,
     "roads": 4,
-    "minTiles": 6,
-    "reserve": 5,
-    "trap": 0.39
+    "minTiles": 7,
+    "reserve": 3,
+    "trap": 0.305
   }
 }

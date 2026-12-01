@@ -2,67 +2,70 @@
   "id": "peaks-05",
   "name": "Тёплый фонарь",
   "grid": [
-    "#...E",
-    "...#*",
-    "#...L",
+    "...#.",
+    "*.E..",
+    "L*...",
     ".....",
     ".....",
-    ".S..."
+    "...#S"
   ],
   "startDir": "N",
   "deck": [
+    "straight",
+    "left",
+    "left",
+    "straight2",
+    "straight",
     "right",
     "straight",
-    "left",
-    "straight",
     "right",
-    "left",
-    "straight",
-    "left",
     "right",
     "straight2",
-    "left"
+    "right",
+    "right"
   ],
   "stars": {
-    "two": 2,
-    "three": 3
+    "two": 3,
+    "three": 5
   },
   "easeDecks": [
     [
-      "right",
       "straight",
       "left",
+      "left",
+      "straight2",
       "straight",
       "right",
-      "left",
+      "straight",
       "right",
       "straight",
-      "left",
       "right",
       "straight2",
-      "left"
+      "right",
+      "right"
     ],
     [
+      "straight",
+      "left",
+      "left",
+      "straight2",
+      "straight",
+      "right",
+      "right",
+      "straight",
+      "right",
+      "straight",
+      "right",
       "straight2",
       "right",
-      "straight",
-      "left",
-      "straight",
-      "right",
-      "left",
-      "right",
-      "straight",
-      "left",
-      "right",
-      "straight2",
-      "left"
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 2.5,
-    "roads": 29,
-    "minTiles": 7,
-    "reserve": 4,
-    "trap": 0.175
+    "rating": 2.6,
+    "roads": 11,
+    "minTiles": 6,
+    "reserve": 6,
+    "trap": 0.223
   }
 }

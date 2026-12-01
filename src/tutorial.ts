@@ -5,7 +5,7 @@ import { SaveService } from './save/SaveService';
 import type { StringKey } from './strings';
 
 /** Подсказки Lumo. Каждая показывается один раз и запоминается в сохранении. */
-export type TipId = 'undo' | 'hint' | 'restart' | 'stash' | 'turn' | 'rock' | 'water' | 'lantern' | 'side_entry' | 'drag' | 'turnbridge' | 'fade' | 'ice' | 'drift' | 'wind' | 'signals' | 'trail' | 'hike';
+export type TipId = 'undo' | 'hint' | 'restart' | 'stash' | 'turn' | 'turn_shape' | 'turn_cells' | 'rock' | 'water' | 'lantern' | 'side_entry' | 'drag' | 'turnbridge' | 'fade' | 'ice' | 'drift' | 'wind' | 'signals' | 'trail' | 'hike';
 
 /** Ключ текста подсказки в файле строк. */
 export const TIP_TEXT: Record<TipId, StringKey> = {
@@ -16,6 +16,8 @@ export const TIP_TEXT: Record<TipId, StringKey> = {
   restart: 'tip_restart',
   stash: 'tip_stash',
   turn: 'tip_turn',
+  turn_shape: 'tip_turn_shape',
+  turn_cells: 'tip_turn_cells',
   rock: 'tip_rock',
   water: 'tip_water',
   lantern: 'tip_lantern',
@@ -30,8 +32,8 @@ export const TIP_TEXT: Record<TipId, StringKey> = {
 };
 
 /** Карточки правил с анимацией: показываются перед уровнем, где элемент появляется впервые. */
-export type RuleId = 'road' | 'lantern' | 'side' | 'rock' | 'water' | 'firefly' | 'jump' | 'ffgoal' | 'turnbridge' | 'fade' | 'ring' | 'fog' | 'shadow' | 'escape' | 'ice' | 'drift' | 'wind' | 'signals';
-export const ALL_RULES: readonly RuleId[] = ['road', 'lantern', 'side', 'rock', 'water', 'firefly', 'jump', 'ffgoal', 'turnbridge', 'fade', 'ring', 'fog', 'shadow', 'escape', 'ice', 'drift', 'wind', 'signals'];
+export type RuleId = 'road' | 'turn' | 'lantern' | 'side' | 'rock' | 'water' | 'firefly' | 'jump' | 'ffgoal' | 'turnbridge' | 'fade' | 'ring' | 'fog' | 'shadow' | 'escape' | 'ice' | 'drift' | 'wind' | 'signals';
+export const ALL_RULES: readonly RuleId[] = ['road', 'turn', 'lantern', 'side', 'rock', 'water', 'firefly', 'jump', 'ffgoal', 'turnbridge', 'fade', 'ring', 'fog', 'shadow', 'escape', 'ice', 'drift', 'wind', 'signals'];
 
 /** Что на уровне — для выбора карточек правил по содержимому. */
 export interface RulesLevel {
@@ -48,7 +50,7 @@ export interface RulesLevel {
   cells?: readonly string[];
 }
 /** Обучающие уровни (по номеру): какие карточки перед ними. */
-export const RULES_BY_LEVEL: Record<number, RuleId[]> = { 1: ['road'], 3: ['lantern'], 4: ['rock', 'side'], 8: ['water'] };
+export const RULES_BY_LEVEL: Record<number, RuleId[]> = { 1: ['road'], 2: ['turn'], 3: ['lantern'], 4: ['rock', 'side'], 8: ['water'] };
 
 /** Карточки перед уровнем: по номеру (обучение) и по содержимому — светлячки объясняем там, где они встретились впервые. */
 export function rulesFor(level: RulesLevel): RuleId[] {
@@ -76,9 +78,12 @@ export function rulesFor(level: RulesLevel): RuleId[] {
  */
 export function pendingRules(level: RulesLevel & { id?: string }): RuleId[] {
   const d = SaveService.load();
-  if (level.id && (d.progress.stars[level.id] || d.progress.skipped[level.id]) && !isTutorialActive(level.num)) return [];
   const seen = d.profile.tipsSeen;
-  return rulesFor(level).filter((r) => !seen.includes(`rule:${r}`));
+  // Поворот «Г» (сохранение v13): кто прошёл уровень 2 по старым правилам, увидит карточку «Поворот» перед
+  // любым следующим уровнем — даже пройденным, иначе ветеран мира не узнал бы новое правило.
+  const turn: RuleId[] = level.num > 2 && !seen.includes('rule:turn') ? ['turn'] : [];
+  if (level.id && (d.progress.stars[level.id] || d.progress.skipped[level.id]) && !isTutorialActive(level.num)) return turn;
+  return [...turn, ...rulesFor(level).filter((r) => !seen.includes(`rule:${r}`))];
 }
 
 export function markRulesSeen(ids: readonly RuleId[]) {

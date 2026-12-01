@@ -33,25 +33,24 @@ function playSolution(s: GameState): GameState {
 
 describe('светлячки', () => {
   it('дорога через клетку собирает светлячка, собирать не обязательно', () => {
-    const l = level(['.E.', 'F..', '.S.'], ['straight', 'straight', 'left', 'right', 'right']);
-    expect(l.fireflies).toEqual([3]);
-    // Прямо к двери — победа без светлячка.
-    let s = createGame(l, ['straight', 'straight']);
-    s = applyAction(s, { type: 'place', slot: 0 });
-    s = applyAction(s, { type: 'place', slot: 1 });
+    const l = level(['..E.', '.F..', '....', '.S..'], ['straight', 'straight', 'right', 'left', 'left']);
+    expect(l.fireflies).toEqual([5]);
+    // В обход — победа без светлячка.
+    let s = createGame(l, ['right', 'left', 'left']);
+    for (const k of ['right', 'left', 'left'] as TileKind[]) s = applyAction(s, { type: 'place', slot: s.tray.indexOf(k) });
     expect(s.status).toBe('won');
     expect(firefliesOnRoad(s)).toBe(0);
-    // Крюк через светлячка.
-    s = createGame(l, ['left', 'right', 'right', 'straight']);
-    for (const k of ['left', 'right', 'right', 'straight'] as TileKind[]) s = applyAction(s, { type: 'place', slot: s.tray.indexOf(k) });
+    // Прямо через светлячка и поворот «Г» к двери.
+    s = createGame(l, ['straight', 'straight', 'right']);
+    for (const k of ['straight', 'straight', 'right'] as TileKind[]) s = applyAction(s, { type: 'place', slot: s.tray.indexOf(k) });
     expect(s.status).toBe('won');
     expect(firefliesOnRoad(s)).toBe(1);
   });
 
   it('решатель знает, сколько светлячков можно собрать за одну победу', () => {
-    const l = level(['.E.', 'F.F', '.S.'], ['left', 'right', 'right', 'straight', 'straight']);
+    const l = level(['..E.', '.F.F', '....', '.S..'], ['left', 'right', 'right', 'straight', 'straight', 'left', 'right']);
     expect(solveLevel(l).maxFireflies).toBe(1); // обоих не собрать — дорога не может вернуться
-    const inf = level(['.E.', 'F..', '.S.'], [], { tileSet: ['straight', 'left', 'right'], allowStash: false });
+    const inf = level(['..E.', '.F..', '....', '.S..'], [], { tileSet: ['straight', 'left', 'right'], allowStash: false });
     expect(solveLevel(inf).maxFireflies).toBe(1);
   });
 });

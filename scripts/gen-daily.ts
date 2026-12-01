@@ -44,10 +44,10 @@ const DAILY_PROFILES: Record<Variant, Profile[]> = {
     P('5x7', ['lantern', 'water', 'firefly']),
     P('5x7', ['rock', 'firefly', 'lantern']),
     P('6x7', ['lantern', 'rock', 'water', 'firefly'], [3, 5]),
-    P('5x6', ['rock', 'water']),
+    P('5x7', ['rock', 'water']), // при повороте «Г» на 5x6 с водой почти нет уровней с 6+ решениями
   ],
   forest: [
-    P('5x6', ['ring', 'rock', 'lantern']),
+    P('5x7', ['ring', 'rock', 'lantern']),
     P('5x6', ['fog', 'rock', 'lantern']),
     P('5x6', ['shadow', 'rock', 'lantern']),
     P('5x6', ['rock', 'lantern'], [3, 6], 'escape'),
@@ -58,15 +58,17 @@ const DAILY_PROFILES: Record<Variant, Profile[]> = {
   peaks: [
     P('5x6', ['ice', 'rock', 'lantern']),
     P('5x6', ['drift', 'lantern', 'rock']),
-    P('5x6', ['wind', 'rock', 'lantern']),
-    P('5x6', ['rock', 'lantern'], [3, 6], 'signals'),
+    P('5x7', ['wind', 'rock', 'lantern']),
+    // Сигнальные огни с поворотом «Г» почти не дают 6+ решений — в тропе их нет, они остаются в походе.
+    P('5x7', ['ice', 'rock', 'firefly']),
     P('5x7', ['ice', 'lantern', 'firefly']),
     P('5x7', ['wind', 'rock', 'firefly']),
-    P('5x6', ['ice', 'drift', 'lantern']),
+    P('5x7', ['ice', 'drift', 'lantern']),
   ],
 };
 // Поход: на этап — свой размер и запас (дальше — больше поле и меньше запас), элементы — по кругу по выходным.
-const HIKE_SIZES = ['5x6', '5x6', '5x7', '5x7', '5x7'];
+// С поворотом «Г» (две клетки за плитку) на 5x7 рейтинг 5–6 почти не встречается — последние этапы на столбец шире.
+const HIKE_SIZES = ['5x6', '5x6', '5x7', '6x7', '6x7'];
 const HIKE_RESERVE: [number, number][] = [
   [3, 6],
   [2, 4],
@@ -138,11 +140,11 @@ function finish(c: Candidate, id: string, withEase: boolean): LevelData {
 }
 
 /** Уровень тропы на день i варианта v. */
-function genDaily(v: Variant, i: number): LevelData {
+function genDaily(v: Variant, i: number, salt = 0): LevelData {
   const prof = DAILY_PROFILES[v][i % DAILY_PROFILES[v].length];
   const target = DAILY_TARGETS[i % DAILY_TARGETS.length];
   const [w, h] = prof.size.split('x').map(Number);
-  const r = mulberry32(seedOf(`daily:${v}:${i}`));
+  const r = mulberry32(seedOf(`daily:${v}:${i}${salt ? `:${salt}` : ''}`));
   let fallback: Candidate | null = null;
   let good = 0;
   for (let tries = 0; tries < 200_000; tries++) {
@@ -153,6 +155,10 @@ function genDaily(v: Variant, i: number): LevelData {
     if (!fallback || Math.abs(c.metrics.rating - target) < Math.abs(fallback.metrics.rating - target)) fallback = c;
     if (good >= 12 && fallback) return finish(fallback, `daily-${v}-${String(i + 1).padStart(3, '0')}`, true);
   }
+  // Годных меньше 12 — берём ближайший к цели из найденных.
+  if (fallback) return finish(fallback, `daily-${v}-${String(i + 1).padStart(3, '0')}`, true);
+  // Ни одного годного за все попытки — то же поле с другим зерном.
+  if (salt < 5) return genDaily(v, i, salt + 1);
   throw new Error(`Не удалось сгенерировать daily ${v} ${i}`);
 }
 
@@ -220,12 +226,25 @@ function assemble(pack: Pack, v: Variant): boolean {
   mkdirSync(dir, { recursive: true });
   const items = Array.from({ length: n }, (_, i) => slots[i]);
   // Один и тот же уровень дважды в пачке — ошибка (зерна разные, но проверим).
+  // У тропы на малом поле изредка совпадают два дня — более поздний день генерируется заново с другим зерном
+  // (порядок сборки постоянный, так что результат воспроизводится).
   const grids = new Set<string>();
-  for (const it of items.flat() as LevelData[]) {
-    const key = it.grid.join('/') + it.deck.join(',');
-    if (grids.has(key)) throw new Error(`${pack}/${v}: повтор уровня ${it.id}`);
-    grids.add(key);
-  }
+  const keyOf = (it: LevelData) => it.grid.join('/') + it.deck.join(',');
+  items.forEach((slot, i) => {
+    for (const it of [slot].flat()) {
+      if (!grids.has(keyOf(it))) {
+        grids.add(keyOf(it));
+        continue;
+      }
+      if (pack !== 'daily') throw new Error(`${pack}/${v}: повтор уровня ${it.id}`);
+      let salt = 1;
+      let next = genDaily(v, i, salt);
+      while (grids.has(keyOf(next))) next = genDaily(v, i, ++salt);
+      console.log(`${pack}/${v}: день ${i + 1} совпал с более ранним — заново (зерно ${salt})`);
+      items[i] = next;
+      grids.add(keyOf(next));
+    }
+  });
   const body = pack === 'daily' ? { variant: v, levels: items } : { variant: v, chains: items };
   writeFileSync(`${dir}/${v}.json`, JSON.stringify(body) + '\n');
   console.log(`${pack}/${v}: записано в ${dir}/${v}.json`);

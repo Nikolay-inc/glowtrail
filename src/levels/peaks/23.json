@@ -2,81 +2,72 @@
   "id": "peaks-23",
   "name": "Огни на льду",
   "grid": [
-    ".....",
-    "#B...",
-    "#....",
-    "E.A..",
-    ".....",
-    "..=..",
-    "..=.S"
+    "..E..",
+    "..F..",
+    ".==..",
+    "..B..",
+    "F....",
+    "..A..",
+    "..S.."
   ],
   "startDir": "N",
   "deck": [
-    "straight",
-    "straight",
-    "left",
-    "left",
-    "right",
-    "straight2",
-    "left",
-    "right",
-    "left",
     "left",
     "straight",
     "straight",
     "right",
+    "right",
+    "left",
+    "right",
+    "left",
     "straight",
-    "left"
+    "left",
+    "straight",
+    "right"
   ],
   "stars": {
     "two": 3,
-    "three": 5
+    "three": 6
   },
   "goal": "signals",
   "easeDecks": [
     [
-      "right",
+      "left",
       "straight",
       "straight",
-      "left",
-      "left",
       "right",
+      "right",
+      "left",
       "straight2",
-      "left",
       "right",
       "left",
+      "straight",
       "left",
       "straight",
-      "straight",
-      "right",
-      "straight",
-      "left"
+      "right"
     ],
     [
-      "right",
-      "straight",
-      "straight",
-      "left",
       "left",
       "straight",
+      "straight",
       "right",
+      "right",
+      "left",
       "straight2",
-      "left",
       "right",
       "left",
+      "straight",
       "left",
       "straight",
-      "straight",
       "right",
-      "straight",
-      "left"
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 3,
-    "roads": 22,
-    "minTiles": 9,
-    "reserve": 6,
-    "trap": 0.205
+    "rating": 2.4,
+    "roads": 12,
+    "minTiles": 5,
+    "reserve": 7,
+    "trap": 0.238
   }
 }

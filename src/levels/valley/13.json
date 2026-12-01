@@ -2,71 +2,77 @@
   "id": "valley-13",
   "name": "Светлячки среди камней",
   "grid": [
-    "..E..",
+    "....S",
+    ".....",
+    ".....",
+    "LF...",
+    ".....",
     ".#...",
-    "....F",
-    ".F#..",
-    ".....",
-    ".....",
-    "S...."
+    "E...#"
   ],
-  "startDir": "N",
+  "startDir": "S",
   "deck": [
-    "left",
-    "right",
-    "left",
-    "straight2",
-    "straight2",
-    "right",
-    "left",
-    "straight2",
     "right",
     "straight",
+    "straight",
     "left",
-    "right"
+    "straight",
+    "straight",
+    "straight",
+    "right",
+    "left",
+    "straight2",
+    "straight",
+    "straight",
+    "straight2",
+    "straight2"
   ],
   "stars": {
     "two": 3,
-    "three": 5
+    "three": 6
   },
   "easeDecks": [
     [
-      "left",
-      "right",
-      "left",
-      "straight2",
-      "straight2",
       "right",
       "straight",
-      "left",
-      "straight2",
-      "right",
       "straight",
       "left",
-      "right"
+      "straight",
+      "straight",
+      "straight",
+      "right",
+      "left",
+      "straight2",
+      "straight",
+      "right",
+      "straight",
+      "straight2",
+      "straight2"
     ],
     [
+      "right",
+      "straight",
       "straight",
       "left",
+      "straight",
+      "straight",
+      "straight",
       "right",
       "left",
       "straight2",
-      "straight2",
+      "straight",
       "right",
       "straight",
-      "left",
       "straight2",
-      "right",
       "straight",
-      "left",
-      "right"
+      "straight2"
     ]
   ],
   "metrics": {
     "rating": 2.5,
-    "roads": 40,
-    "minTiles": 6,
-    "reserve": 6,
-    "trap": 0.243
+    "roads": 10,
+    "minTiles": 7,
+    "reserve": 7,
+    "trap": 0.177
   }
 }

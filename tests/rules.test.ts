@@ -28,12 +28,18 @@ describe('карточки правил: сценарии идут по наст
   });
 
   it('карточка «Фонари» показывает запертую дверь, а «Камни» и «Река» — почему плитка не встаёт', () => {
-    const lantern = runPhase({ ...RULE_CARDS.lantern.phases[0], steps: RULE_CARDS.lantern.phases[0].steps.slice(0, 1) }).state;
+    const lantern = runPhase({ ...RULE_CARDS.lantern.phases[0], steps: RULE_CARDS.lantern.phases[0].steps.slice(0, 2) }).state;
     expect(previewTile(lantern, 'straight').reason).toBe('exitClosed');
     const rock = runPhase({ ...RULE_CARDS.rock.phases[0], steps: [] }).state;
     expect(previewTile(rock, 'straight2').reason).toBe('rock');
     const water = runPhase({ ...RULE_CARDS.water.phases[0], steps: [] }).state;
     expect(previewTile(water, 'straight').reason).toBe('water');
+    // «Поворот»: налево сразу нельзя — во второй клетке «Г» камень (угол при этом свободен).
+    const turn = runPhase({ ...RULE_CARDS.turn.phases[0], steps: [] }).state;
+    const p = previewTile(turn, 'left');
+    expect(p.reason).toBe('rock');
+    expect(p.cells).toHaveLength(1);
+    expect(p.cells[0].corner).toBe(true);
   });
 
   it('«Вход с любой стороны» входит в арку с трёх разных сторон', () => {
@@ -50,11 +56,13 @@ describe('когда показывать карточки', () => {
 
   it('перед уровнем, где элемент появляется впервые, и только один раз', () => {
     expect(pendingRules(lv(1))).toEqual(['road']);
+    expect(pendingRules(lv(2))).toEqual(['turn']);
+    markRulesSeen(['turn']);
     expect(pendingRules(lv(2))).toEqual([]);
     expect(pendingRules(lv(4))).toEqual(['rock', 'side']);
     markRulesSeen(['rock', 'side']);
     expect(pendingRules(lv(4))).toEqual([]);
-    expect(SaveService.load().log.filter((e) => e.ev === 'tutorial_step').map((e) => e.step)).toEqual(['rule_rock', 'rule_side']);
+    expect(SaveService.load().log.filter((e) => e.ev === 'tutorial_step').map((e) => e.step)).toEqual(['rule_turn', 'rule_rock', 'rule_side']);
   });
 
   it('«Пройти обучение заново» покажет карточки снова', () => {
@@ -64,6 +72,7 @@ describe('когда показывать карточки', () => {
   });
 
   it('карточка «Светлячки» — перед первым уровнем со светлячками, один раз', () => {
+    markRulesSeen(['turn']); // «Поворот» игрок видел на уровне 2
     expect(pendingRules({ num: 15, fireflies: [3] })).toEqual(['firefly']);
     markRulesSeen(['firefly']);
     expect(pendingRules({ num: 16, fireflies: [3] })).toEqual([]);

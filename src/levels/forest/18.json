@@ -2,75 +2,67 @@
   "id": "forest-18",
   "name": "Блуждающие огни",
   "grid": [
-    "..#..S",
-    "....a.",
-    ".L...b",
-    ".L....",
-    "..a...",
-    ".E....",
-    ".##b.."
+    "#..E.a",
+    "......",
+    "......",
+    "......",
+    "L.L...",
+    "a.....",
+    "......",
+    ".S..#."
   ],
-  "startDir": "S",
+  "startDir": "N",
   "deck": [
-    "straight",
-    "left",
-    "right",
-    "straight",
-    "right",
-    "straight",
-    "left",
-    "left",
-    "left",
-    "straight",
     "straight2",
     "left",
-    "straight"
+    "straight",
+    "right",
+    "left",
+    "straight",
+    "left",
+    "straight2",
+    "right",
+    "right"
   ],
   "stars": {
-    "two": 2,
-    "three": 4
+    "two": 1,
+    "three": 2
   },
   "fog": true,
   "easeDecks": [
     [
-      "straight",
-      "left",
       "right",
-      "straight",
-      "right",
-      "left",
-      "straight",
-      "left",
-      "left",
-      "left",
-      "straight",
       "straight2",
       "left",
-      "straight"
+      "straight",
+      "right",
+      "left",
+      "straight",
+      "left",
+      "straight2",
+      "right",
+      "right"
     ],
     [
       "straight",
-      "left",
       "right",
-      "straight",
-      "right",
-      "left",
-      "left",
-      "straight",
-      "left",
-      "left",
-      "left",
-      "straight",
       "straight2",
       "left",
-      "straight"
+      "straight",
+      "right",
+      "left",
+      "straight",
+      "left",
+      "straight2",
+      "right",
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 5,
-    "roads": 4,
-    "minTiles": 8,
-    "reserve": 5,
-    "trap": 0.408
+    "rating": 5.1,
+    "roads": 5,
+    "minTiles": 7,
+    "reserve": 3,
+    "trap": 0.398
   }
 }

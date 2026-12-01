@@ -2,29 +2,30 @@
   "id": "valley-27",
   "name": "Туманная лощина",
   "grid": [
-    "...4#.",
-    ".E....",
+    "......",
+    "5.....",
+    ".....E",
+    "......",
+    "~.~~~~",
     "......",
     "......",
-    "~~~~~~",
-    "#.....",
-    "......",
-    "..S..."
+    "...S.."
   ],
   "startDir": "N",
   "deck": [
     "left",
+    "straight",
+    "straight",
+    "straight2",
     "bridge",
-    "straight2",
     "left",
+    "straight",
     "right",
-    "straight2",
-    "straight2",
-    "left",
+    "right",
+    "right",
     "straight",
-    "left",
     "straight",
-    "left"
+    "straight"
   ],
   "stars": {
     "two": 1,
@@ -33,41 +34,43 @@
   "easeDecks": [
     [
       "left",
+      "straight",
+      "straight",
+      "straight2",
       "bridge",
-      "straight2",
-      "left",
       "right",
-      "straight2",
-      "right",
-      "straight2",
       "left",
       "straight",
-      "left",
+      "right",
+      "right",
+      "right",
       "straight",
-      "left"
+      "straight",
+      "straight"
     ],
     [
-      "right",
       "left",
+      "straight",
+      "straight",
+      "straight2",
       "bridge",
-      "straight2",
-      "left",
       "right",
-      "straight2",
-      "right",
-      "straight2",
-      "left",
       "straight",
       "left",
       "straight",
-      "left"
+      "right",
+      "right",
+      "right",
+      "straight",
+      "straight",
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 5,
-    "roads": 4,
-    "minTiles": 9,
+    "rating": 4.8,
+    "roads": 5,
+    "minTiles": 10,
     "reserve": 3,
-    "trap": 0.292
+    "trap": 0.255
   }
 }

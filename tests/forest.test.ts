@@ -35,13 +35,16 @@ describe('грибные кольца', () => {
     expect(solveLevel(l).solvable).toBe(true);
   });
 
-  it('«прямо x2» через кольцо продолжает путь от парного; поворот на кольце поворачивает дорогу после выхода', () => {
+  it('кольцо — только в конце хода: посреди «прямо x2» и на углу поворота сквозь него нельзя; поворот во второй клетке входит в кольцо', () => {
     const l = level(['.E..', '.a..', '....', '...a', '...S'], ['straight2']);
-    const p = previewTile(createGame(l), 'straight2');
-    expect(p.ok).toBe(true);
-    expect(p.cells.map((c) => c.idx)).toEqual([15, 5, 1]);
-    const turn = previewTile(createGame(l), 'left');
-    expect(turn.cells.map((c) => c.idx)).toEqual([15, 5]);
+    expect(previewTile(createGame(l), 'straight2')).toMatchObject({ ok: false, reason: 'ringPassThrough', blocked: { x: 3, y: 3 } });
+    expect(previewTile(createGame(l), 'left')).toMatchObject({ ok: false, reason: 'ringPassThrough' });
+    // «Прямо» встаёт в кольцо и выходит из парного.
+    expect(previewTile(createGame(l), 'straight').cells.map((c) => c.idx)).toEqual([15, 5]);
+    // Поворот: угол (3,3), вторая клетка — кольцо (2,3), выход из парного (1,1) уже налево.
+    const t = level(['.E..', '.a..', '....', '..a.', '...S'], ['left']);
+    const turn = previewTile(createGame(t), 'left');
+    expect(turn.cells.map((c) => [c.idx, c.portal ?? ''])).toEqual([[15, ''], [14, 'in'], [5, 'out']]);
     expect(turn.newDir).toBe(3);
   });
 
@@ -62,7 +65,7 @@ describe('тень', () => {
   // Прямой коридор: арка через 4 клетки, тень появляется через 2 хода и бежит по 2 клетки за ход.
   const corridor = (extra: Partial<LevelData> = {}, grid = ['.E.', '...', '...', '...', '.S.']) => level(grid, ['straight', 'straight', 'straight', 'straight', 'left', 'right'], { shadow: 2, ...extra });
 
-  it('появляется на старте через N ходов и бежит по дороге; петля — догоняет, прямой путь — успели', () => {
+  it('появляется на старте через N ходов и бежит по 2 клетки за ход: шаги «прямо» — догоняет, по две клетки — успели', () => {
     expect(SHADOW_SPEED).toBe(2);
     let s = play(createGame(corridor()), ['straight']);
     expect(timeOf(s).sh!.pos).toBe(-1);
@@ -70,20 +73,24 @@ describe('тень', () => {
     expect(timeOf(s).sh!.pos).toBe(0);
     expect(shadowGap(timeOf(s))).toBe(2);
     expect(play(s, ['straight', 'straight']).status).toBe('won');
-    const loop = play(createGame(corridor()), ['left', 'right', 'straight', 'straight']);
-    expect(loop.status).toBe('lost');
-    expect(lossReason(loop)).toBe('shadow');
+    // Тень через 1 ход: два шага «прямо» — догнала; поворот «Г» и «прямо x2» идут по две клетки — не догоняет.
+    const slow = play(createGame(corridor({ shadow: 1 })), ['straight', 'straight']);
+    expect(slow.status).toBe('lost');
+    expect(lossReason(slow)).toBe('shadow');
+    expect(play(createGame(corridor({ shadow: 1 })), ['straight2', 'straight2']).status).toBe('won');
+    const wide = level(['.E..', '....', '....', '....', '.S..'], ['right'], { shadow: 1 });
+    expect(play(createGame(wide), ['right', 'left', 'left', 'right']).status).toBe('won');
   });
 
   it('зажжённый фонарь задерживает тень на ход, травница — когда тень вот-вот догонит', () => {
-    const lit = corridor({}, ['.E.', '...', 'L..', '...', '.S.']);
-    const a = play(createGame(lit), ['left', 'right']);
-    const b = play(a, ['straight']); // фонарь
+    const lit = corridor({}, ['.E.', '...', '...', '.L.', '.S.']);
+    const a = play(createGame(lit), ['straight', 'straight']); // фонарь на первом шаге: задержка в запасе
+    const b = play(a, ['straight']);
     expect(shadowDelay(timeOf(a), timeOf(b))).toBe('lantern');
     expect(timeOf(b).sh!.pos).toBe(timeOf(a).sh!.pos);
-    // Травница: тот же проигрышный путь, но тень дважды стоит на месте.
-    const herb = createGame(corridor(), undefined, 1, { charms: 2 });
-    const c = play(herb, ['left', 'right', 'straight']);
+    // Травница: тот же проигрышный путь (тень через 1 ход, два шага «прямо»), но тень стоит на месте.
+    const herb = createGame(corridor({ shadow: 1 }), undefined, 1, { charms: 2 });
+    const c = play(herb, ['straight']);
     const d = play(c, ['straight']);
     expect(shadowDelay(timeOf(c), timeOf(d))).toBe('herbalist');
     expect(lossReason(d)).not.toBe('shadow');
@@ -91,13 +98,13 @@ describe('тень', () => {
   });
 
   it('решатель учитывает тень: с тенью решений меньше, без неё — больше; подсказка ведёт к победе', () => {
-    const grid = ['..E..', '.....', '.....', '.....', '..S..'];
+    const grid = ['..E..', '.....', '.....', '.....', '.....', '..S..'];
     const deck: TileKind[] = ['straight', 'left', 'right', 'straight', 'straight', 'right', 'left', 'straight'];
     const free = solveLevel(level(grid, deck));
-    const chased = solveLevel(level(grid, deck, { shadow: 2 }));
+    const chased = solveLevel(level(grid, deck, { shadow: 1 }));
     expect(chased.solvable).toBe(true);
     expect(chased.roads).toBeLessThan(free.roads);
-    let s = createGame(level(grid, deck, { shadow: 2 }));
+    let s = createGame(level(grid, deck, { shadow: 1 }));
     for (let i = 0; i < 12 && s.status === 'playing'; i++) s = applyAction(s, findHint(s)!);
     expect(s.status).toBe('won');
   });
@@ -130,13 +137,14 @@ describe('туман', () => {
   });
 
   it('проверка «без угадывания»: камень в тумане на кратчайшем пути — уровень нечестный, на обходе — честный', () => {
-    const deck: TileKind[] = ['straight', 'left', 'right', 'straight', 'straight', 'right', 'left', 'straight', 'straight'];
-    const trap = level(['.E.', '...', '.#.', '...', '.S.'], deck, { fog: true });
+    const deck: TileKind[] = ['left', 'straight', 'straight2', 'right', 'straight', 'right', 'left', 'straight', 'straight'];
+    const trap = level(['..E..', '.....', '..#..', '.....', '..S..'], deck, { fog: true });
     expect(solveLevel(trap).solvable).toBe(true);
     expect(fogFair(trap).ok).toBe(false);
-    const fair = level(['.E.', '...', '#..', '...', '.S.'], deck, { fog: true });
+    const fair = level(['..E..', '.....', '#....', '.....', '..S..'], deck, { fog: true });
+    expect(solveLevel(fair).solvable).toBe(true);
     expect(fogFair(fair).ok).toBe(true);
-    expect(fogFair(level(['.E.', '...', '.#.', '...', '.S.'], deck)).ok).toBe(true); // без тумана — всё видно
+    expect(fogFair(level(['..E..', '.....', '..#..', '.....', '..S..'], deck)).ok).toBe(true); // без тумана — всё видно
   });
 });
 

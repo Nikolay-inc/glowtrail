@@ -110,21 +110,17 @@ export function drawTileIcon(g: G, kind: TileKind, s: number, color: number) {
       break;
     case 'left':
     case 'right': {
-      // Прямо до середины, ровная четверть окружности, короткий отрезок и наконечник по горизонтали.
-      // Иконка центрирована по ширине: ствол сдвинут в сторону, противоположную повороту.
+      // Буква «Г»: ствол вперёд (клетка-угол), острый загиб и короткий хвост в новую сторону (вторая клетка)
+      // с наконечником по горизонтали. Иконка центрирована по ширине: ствол сдвинут в сторону, противоположную повороту.
       const m = kind === 'left' ? -1 : 1;
-      const r = s * 0.22;
-      const cy = s * 0.08;
-      const ox = -m * s * 0.2;
+      const ox = -m * s * 0.19;
+      const cy = -s * 0.2;
+      const tail = ox + m * s * 0.2;
       g.lineBetween(ox, s * START, ox, cy);
       g.fillCircle(ox, s * START, lw / 2);
-      g.beginPath();
-      if (m < 0) g.arc(ox - r, cy, r, 0, -Math.PI / 2, true);
-      else g.arc(ox + r, cy, r, Math.PI, Math.PI * 1.5, false);
-      g.strokePath();
-      const ey = cy - r;
-      g.lineBetween(ox + m * r, ey, ox + m * s * 0.26, ey);
-      tipAt(g, ox + m * s * 0.26, ey, m < 0 ? Math.PI : 0, s);
+      g.fillRect(ox - lw / 2, cy - lw / 2, lw, lw); // острый угол без щели
+      g.lineBetween(ox, cy, tail, cy);
+      tipAt(g, tail, cy, m < 0 ? Math.PI : 0, s);
       break;
     }
     case 'jump': {

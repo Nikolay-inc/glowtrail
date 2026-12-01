@@ -2,77 +2,68 @@
   "id": "valley-22",
   "name": "Мельница",
   "grid": [
-    "....E.",
-    "~~~--~",
     "......",
+    "..F...",
     "......",
+    "E.....",
+    "~~|-~~",
     "......",
-    "......",
-    "..SF.."
+    ".....S"
   ],
   "startDir": "N",
   "deck": [
-    "straight2",
-    "straight2",
-    "left",
-    "right",
     "right",
     "straight",
     "left",
+    "straight",
     "left",
-    "straight",
-    "straight",
+    "right",
+    "left",
+    "left",
     "straight2",
     "left",
-    "straight2",
-    "right"
+    "straight2"
   ],
   "stars": {
-    "two": 4,
-    "three": 7
+    "two": 3,
+    "three": 5
   },
   "easeDecks": [
     [
-      "straight2",
-      "straight2",
+      "right",
+      "straight",
+      "left",
+      "straight",
       "left",
       "right",
       "right",
-      "straight",
-      "right",
       "left",
       "left",
-      "straight",
-      "straight",
       "straight2",
       "left",
-      "straight2",
-      "right"
+      "straight2"
     ],
     [
-      "straight",
-      "straight2",
-      "straight2",
-      "left",
-      "right",
       "right",
       "straight",
+      "left",
+      "straight",
+      "left",
+      "right",
+      "straight2",
       "right",
       "left",
       "left",
-      "straight",
-      "straight",
       "straight2",
       "left",
-      "straight2",
-      "right"
+      "straight2"
     ]
   ],
   "metrics": {
-    "rating": 2.4,
-    "roads": 19,
-    "minTiles": 6,
-    "reserve": 8,
-    "trap": 0.215
+    "rating": 2.5,
+    "roads": 11,
+    "minTiles": 5,
+    "reserve": 6,
+    "trap": 0.25
   }
 }

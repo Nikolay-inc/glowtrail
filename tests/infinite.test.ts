@@ -42,19 +42,17 @@ describe('бесконечная колода', () => {
   });
 
   it('поражение — только когда дорога в тупике', () => {
-    // Узкий коридор: один поворот — и дорога упирается в стену.
-    const l = inf(['#E#', '#.#', '#.#', '#S#'], ['straight', 'left']);
-    let s = createGame(l, [], 3);
+    // Коридор: в нём поворот «Г» не встаёт (вторая клетка — камень), выше — поворот к краю поля и тупик.
+    const l = inf(['.E.', '...', '#.#', '#S#'], ['straight', 'left']);
+    const g = { ...createGame(l, [], 3), tray: ['left', 'left', 'straight'] as TileKind[] };
+    expect(g.status).toBe('playing');
+    // В коридоре поворот не встаёт — но это не поражение, пока «прямо» есть.
+    expect(applyAction(g, { type: 'place', slot: 0 })).toBe(g);
+    const s = applyAction(g, { type: 'place', slot: 2 });
     expect(s.status).toBe('playing');
-    // Ставим «налево», если он есть в лотке: дальше некуда → тупик.
-    const slot = s.tray.indexOf('left');
-    if (slot >= 0) {
-      s = applyAction(s, { type: 'place', slot });
-      expect(s.status).toBe('lost');
-    }
-    // А пока «прямо» встаёт — игра продолжается, даже если в лотке одни повороты.
-    const g = { ...createGame(l, [], 3), tray: ['left', 'left', 'left'] as TileKind[] };
-    expect(applyAction(g, { type: 'place', slot: 0 }).status).toBe('lost');
+    // «Налево» из (1,2): угол (1,1), вторая клетка (0,1) — смотрим в край поля → тупик.
+    const t = { ...s, tray: ['left', 'left', 'left'] as TileKind[] };
+    expect(applyAction(t, { type: 'place', slot: 0 }).status).toBe('lost');
   });
 
   it('звёзды по отменам: 0 — 3, 1–2 — 2, больше — 1', () => {

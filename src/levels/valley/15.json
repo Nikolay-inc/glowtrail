@@ -2,65 +2,65 @@
   "id": "valley-15",
   "name": "Прыжок через камень",
   "grid": [
-    "....E",
-    ".#...",
-    ".....",
-    "..##.",
     ".....",
     ".....",
-    ".S..."
+    "....S",
+    ".....",
+    ".....",
+    "..#..",
+    "E...#"
   ],
-  "startDir": "N",
+  "startDir": "W",
   "deck": [
-    "jump",
+    "straight",
     "right",
     "left",
+    "jump",
+    "straight",
+    "jump",
     "right",
     "jump",
-    "straight",
-    "straight",
-    "jump",
-    "jump",
-    "straight2"
+    "right",
+    "jump"
   ],
   "stars": {
-    "two": 2,
-    "three": 3
+    "two": 3,
+    "three": 5
   },
   "easeDecks": [
     [
       "straight",
-      "jump",
       "right",
       "left",
+      "jump",
+      "straight",
       "right",
       "jump",
-      "straight",
-      "straight",
+      "right",
       "jump",
-      "jump",
-      "straight2"
+      "right",
+      "jump"
     ],
     [
       "straight",
-      "jump",
-      "right",
-      "left",
       "right",
       "left",
       "jump",
       "straight",
-      "straight",
+      "right",
+      "right",
       "jump",
+      "right",
       "jump",
-      "straight2"
+      "right",
+      "jump"
     ]
   ],
   "metrics": {
     "rating": 2.5,
-    "roads": 30,
-    "minTiles": 6,
-    "reserve": 4,
-    "trap": 0.198
+    "roads": 10,
+    "minTiles": 4,
+    "reserve": 6,
+    "trap": 0.262
   }
 }

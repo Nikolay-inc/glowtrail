@@ -2,74 +2,65 @@
   "id": "valley-12",
   "name": "Светлячковая тропа",
   "grid": [
-    "..S..",
-    "....F",
     ".....",
-    "..LL.",
-    "E....",
+    "L....",
+    "E.L..",
+    "F....",
     ".....",
-    "....."
+    ".....",
+    "....S"
   ],
-  "startDir": "S",
+  "startDir": "N",
   "deck": [
     "left",
-    "straight",
-    "straight",
-    "left",
-    "right",
-    "right",
     "straight2",
     "straight",
-    "straight",
+    "right",
     "right",
     "left",
-    "straight2",
-    "straight2"
+    "left",
+    "straight",
+    "straight",
+    "left"
   ],
   "stars": {
-    "two": 3,
-    "three": 5
+    "two": 2,
+    "three": 4
   },
   "easeDecks": [
     [
-      "right",
-      "left",
-      "straight",
-      "straight",
-      "left",
-      "right",
-      "right",
-      "straight2",
-      "straight",
-      "straight",
-      "right",
       "left",
       "straight2",
-      "straight2"
+      "straight",
+      "right",
+      "straight",
+      "right",
+      "left",
+      "left",
+      "straight",
+      "straight",
+      "left"
     ],
     [
-      "right",
-      "left",
-      "straight",
-      "straight",
-      "left",
-      "right",
-      "left",
-      "right",
-      "straight2",
-      "straight",
-      "straight",
-      "right",
       "left",
       "straight2",
-      "straight2"
+      "straight",
+      "right",
+      "straight",
+      "right",
+      "left",
+      "left",
+      "straight",
+      "left",
+      "straight",
+      "left"
     ]
   ],
   "metrics": {
     "rating": 2,
-    "roads": 49,
-    "minTiles": 7,
-    "reserve": 6,
-    "trap": 0.17
+    "roads": 10,
+    "minTiles": 5,
+    "reserve": 5,
+    "trap": 0.188
   }
 }

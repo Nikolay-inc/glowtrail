@@ -2,29 +2,24 @@
   "id": "forest-08",
   "name": "Фонари в тумане",
   "grid": [
-    "....S.",
-    "......",
-    "......",
-    ".....L",
-    "~~~~~~",
-    "..L#..",
-    ".E....",
-    "....#."
+    "...#.",
+    "E....",
+    ".....",
+    ".#.L.",
+    ".....",
+    ".....",
+    "#S..#"
   ],
-  "startDir": "S",
+  "startDir": "N",
   "deck": [
+    "right",
     "straight",
-    "right",
     "left",
-    "straight2",
-    "right",
-    "bridge",
     "left",
     "straight",
-    "bridge",
+    "straight",
     "left",
     "straight",
-    "right",
     "right"
   ],
   "stars": {
@@ -34,44 +29,36 @@
   "fog": true,
   "easeDecks": [
     [
+      "right",
       "straight",
-      "right",
       "left",
-      "straight2",
-      "right",
-      "bridge",
       "right",
       "left",
       "straight",
-      "bridge",
+      "straight",
       "left",
       "straight",
-      "right",
       "right"
     ],
     [
-      "straight",
-      "right",
-      "left",
       "straight2",
       "right",
-      "bridge",
       "straight",
+      "left",
       "right",
       "left",
       "straight",
-      "bridge",
+      "straight",
       "left",
       "straight",
-      "right",
       "right"
     ]
   ],
   "metrics": {
-    "rating": 4.6,
-    "roads": 8,
-    "minTiles": 10,
+    "rating": 4.2,
+    "roads": 4,
+    "minTiles": 6,
     "reserve": 3,
-    "trap": 0.262
+    "trap": 0.318
   }
 }

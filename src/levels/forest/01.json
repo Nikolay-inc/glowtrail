@@ -2,73 +2,58 @@
   "id": "forest-01",
   "name": "Грибное кольцо",
   "grid": [
-    ".aE..",
-    "....#",
-    "....#",
-    "....#",
-    ".F.F.",
-    ".a..S"
+    "....E",
+    ".....",
+    "..F..",
+    "..F.a",
+    "a....",
+    "..S##"
   ],
   "startDir": "N",
   "deck": [
-    "straight",
-    "left",
-    "straight2",
-    "left",
-    "left",
-    "straight2",
-    "left",
     "right",
+    "right",
+    "left",
+    "straight",
     "straight",
     "straight",
     "left",
-    "left",
-    "straight"
+    "right"
   ],
   "stars": {
-    "two": 4,
-    "three": 7
+    "two": 1,
+    "three": 2
   },
   "easeDecks": [
     [
       "right",
-      "straight",
-      "left",
-      "straight2",
-      "left",
-      "left",
-      "straight2",
-      "left",
       "right",
+      "left",
       "straight",
       "straight",
+      "straight2",
+      "straight",
       "left",
-      "left",
-      "straight"
+      "right"
     ],
     [
       "right",
-      "straight",
-      "left",
-      "straight2",
-      "left",
       "right",
       "left",
+      "straight",
+      "straight",
       "straight2",
-      "left",
-      "right",
       "straight",
       "straight",
       "left",
-      "left",
-      "straight"
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 2.6,
-    "roads": 25,
+    "rating": 2.5,
+    "roads": 10,
     "minTiles": 5,
-    "reserve": 8,
-    "trap": 0.27
+    "reserve": 3,
+    "trap": 0.165
   }
 }

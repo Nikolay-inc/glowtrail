@@ -2,74 +2,56 @@
   "id": "forest-05",
   "name": "Первый туман",
   "grid": [
-    "E..#.",
+    "...E.",
     ".....",
     ".....",
-    "...#.",
     ".....",
-    "..S.."
+    "S....",
+    "...##"
   ],
-  "startDir": "N",
+  "startDir": "E",
   "deck": [
     "straight",
-    "left",
-    "left",
-    "straight",
-    "straight",
     "right",
-    "straight",
-    "straight",
-    "straight",
+    "left",
     "straight2",
-    "straight",
-    "right",
-    "straight2"
+    "left",
+    "straight2",
+    "right"
   ],
   "stars": {
-    "two": 3,
-    "three": 5
+    "two": 1,
+    "three": 2
   },
   "fog": true,
   "easeDecks": [
     [
-      "right",
-      "straight",
-      "left",
-      "left",
-      "straight",
       "straight",
       "right",
-      "straight",
-      "straight",
-      "straight",
+      "left",
       "straight2",
-      "straight",
-      "right",
-      "straight2"
+      "left",
+      "straight2",
+      "left",
+      "right"
     ],
     [
+      "straight",
       "right",
-      "straight",
       "left",
-      "left",
-      "straight",
-      "straight",
-      "left",
-      "right",
-      "straight",
-      "straight",
-      "straight",
       "straight2",
-      "straight",
+      "left",
+      "straight2",
       "right",
-      "straight2"
+      "left",
+      "right"
     ]
   ],
   "metrics": {
     "rating": 2.5,
-    "roads": 14,
-    "minTiles": 7,
-    "reserve": 6,
-    "trap": 0.185
+    "roads": 10,
+    "minTiles": 4,
+    "reserve": 3,
+    "trap": 0.195
   }
 }

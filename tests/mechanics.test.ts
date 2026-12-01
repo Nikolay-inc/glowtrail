@@ -108,13 +108,14 @@ describe('гаснущий фонарь', () => {
   });
 
   it('погас до арки — снова не зажжён, партия проиграна', () => {
-    const l = level(['..E', '...', '...', '.3.', '.S.'], ['straight', 'straight', 'straight', 'right', 'left', 'straight']);
+    // Поворот «Г» у края выводит к арке на ход позже, чем горит фонарь.
+    const l = level(['...E', '....', '....', '.3..', '.S..'], ['straight', 'straight', 'straight', 'right', 'left', 'straight']);
     let s = createGame(l);
     s = play(s, ['straight', 'straight', 'straight']);
-    expect(fadeLeftAt(s, 10)).toBe(1);
+    expect(fadeLeftAt(s, 13)).toBe(1);
     s = play(s, ['right']);
-    expect(fadeLeftAt(s, 10)).toBe(0);
-    expect(expiredLantern(s)).toBe(10);
+    expect(fadeLeftAt(s, 13)).toBe(0);
+    expect(expiredLantern(s)).toBe(13);
     expect(lanternsOnRoad(s)).toBe(0);
     expect(s.status).toBe('lost');
   });

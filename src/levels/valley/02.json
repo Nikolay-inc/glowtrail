@@ -20,12 +20,13 @@
     "right"
   ],
   "allowStash": false,
+  "tip": "turn_shape",
   "tutorial": "place",
   "metrics": {
-    "rating": 2.7,
-    "roads": 33,
-    "minTiles": 5,
+    "rating": 5.3,
+    "roads": 1,
+    "minTiles": 4,
     "reserve": -1,
-    "trap": 0.297
+    "trap": 0.7
   }
 }

@@ -2,79 +2,73 @@
   "id": "forest-23",
   "name": "Бурелом",
   "grid": [
-    ".EF..",
-    "..F..",
-    "..#..",
-    "....#",
+    "#E..F",
     ".....",
-    ".#...",
-    "..#S."
+    "..#..",
+    "L....",
+    ".....",
+    "..L.F",
+    "S...."
   ],
   "startDir": "N",
   "deck": [
+    "right",
     "straight",
-    "right",
-    "left",
     "straight2",
+    "left",
+    "right",
     "straight",
-    "right",
-    "left",
-    "straight2",
-    "right",
-    "right",
+    "straight",
+    "straight",
     "left",
     "right",
-    "left",
-    "straight"
+    "straight",
+    "left"
   ],
   "stars": {
-    "two": 4,
-    "three": 7
+    "two": 2,
+    "three": 4
   },
-  "shadow": 3,
+  "shadow": 2,
   "goal": "escape",
   "easeDecks": [
     [
-      "straight2",
+      "right",
       "straight",
-      "right",
-      "left",
       "straight2",
+      "left",
+      "right",
       "straight",
-      "right",
       "left",
-      "straight2",
-      "right",
-      "right",
+      "straight",
+      "straight",
       "left",
       "right",
-      "left",
-      "straight"
+      "straight",
+      "left"
     ],
     [
+      "right",
+      "straight",
+      "straight2",
+      "left",
+      "right",
+      "straight",
+      "left",
       "straight2",
       "straight",
-      "right",
-      "left",
-      "straight2",
-      "left",
       "straight",
-      "right",
-      "left",
-      "straight2",
-      "right",
-      "right",
       "left",
       "right",
-      "left",
-      "straight"
+      "straight",
+      "left"
     ]
   ],
   "metrics": {
-    "rating": 3,
-    "roads": 13,
-    "minTiles": 6,
-    "reserve": 8,
-    "trap": 0.278
+    "rating": 2.8,
+    "roads": 11,
+    "minTiles": 7,
+    "reserve": 5,
+    "trap": 0.218
   }
 }

@@ -1,7 +1,7 @@
 // Как плитка ложится на поле. Общая часть для правил игры и решателей.
 // Здесь же — «часы» уровня: поворотные мосты и гаснущие фонари зависят от числа поставленных плиток.
 
-import { DX, DY, goalNeedsLanterns, turnLeft, turnRight, type Dir, type Level, type Point, type TileKind } from './types';
+import { DX, DY, goalNeedsLanterns, turnLeft, turnRight, type CellType, type Dir, type Level, type Point, type TileKind } from './types';
 
 export type BlockReason =
   | 'edge'
@@ -10,6 +10,8 @@ export type BlockReason =
   | 'road'
   | 'exitClosed'
   | 'exitPassThrough'
+  /** Грибное кольцо посреди хода (угол поворота, первая клетка «прямо x2»): в кольцо можно только встать. */
+  | 'ringPassThrough'
   | 'bridgeNeedsWater'
   /** Поворотный мост стоит поперёк дороги (или на мосту нельзя повернуть). */
   | 'bridgeTurned'
@@ -26,6 +28,8 @@ export interface PlacedCell extends Point {
   din?: Dir;
   /** Клетку прошли не плиткой, а сами: скольжение по льду (ice) или порыв ветра (wind). */
   forced?: 'ice' | 'wind';
+  /** Угол поворота «Г»: здесь дорога разворачивается (первая клетка плитки «налево»/«направо»). */
+  corner?: true;
 }
 
 /** Куда ляжет плитка и можно ли её поставить. */
@@ -187,20 +191,37 @@ export function bridgeAllows(level: Level, idx: number, t: number, dir: Dir): bo
 
 // ---------------------------------------------------------------------------
 
-/** Сколько клеток вперёд занимает плитка и как она меняет направление. */
-export function tileShape(kind: TileKind, dir: Dir): { steps: number; newDir: Dir } {
+/**
+ * Как плитка идёт по полю: направление каждого шага и направление дороги после плитки.
+ * «Прямо» — шаг вперёд; «прямо x2» и «прыжок» — два шага вперёд; поворот — буква «Г»: шаг вперёд
+ * в угловую клетку, там разворот, и шаг в соседнюю клетку по новому направлению.
+ */
+export function tileShape(kind: TileKind, dir: Dir): { steps: number; moves: Dir[]; newDir: Dir } {
   switch (kind) {
     case 'straight':
     case 'bridge':
-      return { steps: 1, newDir: dir };
+      return { steps: 1, moves: [dir], newDir: dir };
     case 'straight2':
     case 'jump':
-      return { steps: 2, newDir: dir };
+      return { steps: 2, moves: [dir, dir], newDir: dir };
     case 'left':
-      return { steps: 1, newDir: turnLeft(dir) };
+      return { steps: 2, moves: [dir, turnLeft(dir)], newDir: turnLeft(dir) };
     case 'right':
-      return { steps: 1, newDir: turnRight(dir) };
+      return { steps: 2, moves: [dir, turnRight(dir)], newDir: turnRight(dir) };
   }
+}
+
+/**
+ * Что можно делать на клетке посреди хода (угол поворота, первая клетка «прямо x2»), а что — только в конце хода.
+ * Посреди хода клетка — обычная клетка дороги (фонари, огни, светлячки, туман, тень), но то, что срабатывает
+ * в конце хода, здесь не срабатывает: лёд и ветер не двигают, сквозь арку и грибное кольцо пройти нельзя,
+ * повернуть на поворотном мосту нельзя. Одна функция для поворота и «прямо x2».
+ */
+export function transitBlock(type: CellType, turnsHere: boolean): BlockReason | null {
+  if (type === 'exit') return 'exitPassThrough';
+  if (type === 'ring') return 'ringPassThrough';
+  if (type === 'turnbridge' && turnsHere) return 'bridgeTurned';
+  return null;
 }
 
 /** Цель достигнута: конец дороги в арке или (цель «светлячки») дорога собрала всех светлячков. */
@@ -233,9 +254,11 @@ export function firesLit(level: Level, isOnRoad: (idx: number) => boolean): numb
 
 /**
  * Проверяет плитку относительно конца дороги. Общая функция для игры и решателя.
- * Плитка всегда идёт на шаг (или два) вперёд от конца дороги; поворот занимает клетку впереди
- * и разворачивает дорогу налево или направо. «Прыжок» перелетает через одну клетку (кроме арки)
+ * Плитка идёт на шаг (или два) от конца дороги; поворот — буква «Г»: клетка вперёд (угол), разворот
+ * и клетка в новом направлении — обе должны быть свободны. «Прыжок» перелетает через одну клетку (кроме арки)
  * и встаёт на следующую; перепрыгнутая клетка на дорогу не попадает (фонарь не зажигается).
+ * Клетка посреди хода (угол, первая клетка «прямо x2») — обычная клетка дороги; лёд, ветер, кольцо и арка
+ * срабатывают только на последней клетке (transitBlock).
  * После плитки — то, что двигает Lumo само: закончил ход на льду — скользит дальше по направлению дороги,
  * пока не встанет на не-ледяную клетку (камень, край поля и прочие препятствия останавливают на последней
  * ледяной); закончил ход на ветре — порыв сдвигает на клетку по стрелке (если там не препятствие), дорога
@@ -251,7 +274,7 @@ export function placeTile(
   kind: TileKind,
   ts?: TimeState,
 ): Placement {
-  const { steps, newDir } = tileShape(kind, dir);
+  const { steps, moves, newDir } = tileShape(kind, dir);
   const t = ts?.t ?? 0;
   const cells: PlacedCell[] = [];
   // Клетки этого хода — уже дорога (фонарь рядом с сугробом, огонь по порядку, второй раз не пройти).
@@ -280,11 +303,13 @@ export function placeTile(
   const fail = (reason: BlockReason, fire?: number): Placement => ({ ok: false, kind, cells, newDir, jumped, blocked: { x, y }, reason, ...(fire !== undefined ? { fire } : {}) });
 
   for (let s = 0; s < steps; s++) {
-    x += DX[dir];
-    y += DY[dir];
+    const md = moves[s];
+    x += DX[md];
+    y += DY[md];
     if (x < 0 || y < 0 || x >= level.width || y >= level.height) return fail('edge');
     const idx = y * level.width + x;
     const type = level.cells[idx];
+    const last = s === steps - 1;
     if (kind === 'jump' && s === 0) {
       // Перелетаем через любую клетку, кроме арки.
       if (type === 'exit') return fail('exitPassThrough');
@@ -294,17 +319,16 @@ export function placeTile(
     if (onRoad(idx)) return fail('road');
     if (type === 'rock') return fail('rock');
     if (type === 'drift' && !driftMelted(level, onRoad, idx)) return fail('drift');
-    if (type === 'turnbridge') {
-      // По поворотному мосту — только прямо и только вдоль моста.
-      if (kind === 'bridge') return fail('bridgeNeedsWater');
-      if (newDir !== dir || !bridgeAllows(level, idx, t, dir)) return fail('bridgeTurned');
-    }
     if (kind === 'bridge' && type !== 'water') return fail('bridgeNeedsWater');
     if (type === 'water' && kind !== 'bridge') return fail('water');
-    if (type === 'exit') {
-      if (s !== steps - 1) return fail('exitPassThrough');
-      if (lanternsLeft > 0) return fail('exitClosed');
+    if (!last) {
+      // Посреди хода: на этой клетке поворачиваем, если следующий шаг в другую сторону.
+      const block = transitBlock(type, moves[s + 1] !== md);
+      if (block) return fail(block);
     }
+    // По поворотному мосту — только вдоль моста (и только прямо: на угловой клетке — transitBlock).
+    if (type === 'turnbridge' && !bridgeAllows(level, idx, t, md)) return fail('bridgeTurned');
+    if (type === 'exit' && lanternsLeft > 0) return fail('exitClosed');
     if (type === 'fire') {
       if (level.fireNo[idx] !== fires + 1) return fail('fireOrder', idx);
       fires++;
@@ -312,16 +336,16 @@ export function placeTile(
     }
     if (type === 'lantern') lanternsLeft--;
     if (type === 'ring') {
-      // Грибное кольцо: дорога выходит из парного кольца в том же направлении.
+      // Грибное кольцо (только в конце хода): дорога выходит из парного кольца в том же направлении.
       const to = level.ringPair[idx];
       if (to < 0 || onRoad(to)) return fail('road');
-      push({ x, y, idx, portal: 'in', din: dir });
+      push({ x, y, idx, portal: 'in', din: md });
       x = to % level.width;
       y = Math.floor(to / level.width);
-      push({ x, y, idx: to, portal: 'out', din: dir });
+      push({ x, y, idx: to, portal: 'out', din: md });
       continue;
     }
-    push({ x, y, idx, din: dir });
+    push({ x, y, idx, din: md, ...(!last && moves[s + 1] !== md ? { corner: true as const } : {}) });
   }
 
   // Lumo двигается само: скольжение по льду и порывы ветра (пока есть куда).

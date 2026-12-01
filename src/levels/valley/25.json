@@ -4,72 +4,63 @@
   "grid": [
     "......",
     "......",
-    "S.....",
+    "...5..",
+    ".E....",
     "......",
     "......",
-    ".....E",
-    "...3.."
+    ".....S"
   ],
-  "startDir": "E",
+  "startDir": "N",
   "deck": [
     "straight",
     "left",
+    "straight",
+    "right",
+    "left",
     "straight2",
-    "straight",
     "right",
     "straight",
-    "right",
     "left",
-    "left",
-    "straight",
-    "right",
-    "left",
-    "straight2"
+    "left"
   ],
   "stars": {
-    "two": 2,
-    "three": 3
+    "two": 1,
+    "three": 2
   },
   "easeDecks": [
     [
-      "right",
-      "straight",
-      "left",
       "straight2",
       "straight",
-      "right",
-      "straight",
-      "right",
-      "left",
       "left",
       "straight",
       "right",
       "left",
-      "straight2"
+      "straight2",
+      "right",
+      "straight",
+      "left",
+      "left"
     ],
     [
-      "right",
-      "straight",
-      "left",
       "straight2",
       "straight",
+      "left",
+      "straight",
       "right",
+      "left",
+      "left",
       "straight2",
-      "straight",
       "right",
-      "left",
-      "left",
       "straight",
-      "right",
       "left",
-      "straight2"
+      "left"
     ]
   ],
   "metrics": {
     "rating": 3,
-    "roads": 51,
-    "minTiles": 9,
-    "reserve": 4,
-    "trap": 0.212
+    "roads": 15,
+    "minTiles": 7,
+    "reserve": 3,
+    "trap": 0.177
   }
 }

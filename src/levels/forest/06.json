@@ -2,27 +2,26 @@
   "id": "forest-06",
   "name": "Молочная тропа",
   "grid": [
-    ".S...",
+    "..#.S",
     ".....",
-    ".....",
-    ".#...",
-    "..L..",
-    "E#..#",
-    "....."
+    "L....",
+    "....#",
+    "...#.",
+    "....#",
+    "..E.."
   ],
   "startDir": "S",
   "deck": [
     "right",
+    "straight",
+    "left",
+    "straight",
+    "straight",
+    "straight2",
+    "straight",
+    "left",
     "right",
-    "left",
-    "straight",
-    "left",
-    "straight",
-    "right",
-    "left",
-    "straight",
-    "left",
-    "straight2"
+    "straight"
   ],
   "stars": {
     "two": 1,
@@ -32,39 +31,37 @@
   "easeDecks": [
     [
       "right",
-      "right",
-      "left",
       "straight",
       "left",
+      "straight",
       "straight",
       "straight2",
-      "right",
-      "left",
       "straight",
       "left",
-      "straight2"
+      "right",
+      "straight",
+      "straight"
     ],
     [
       "right",
-      "right",
-      "left",
       "straight",
       "left",
       "straight",
-      "right",
+      "straight",
       "straight2",
-      "right",
-      "left",
       "straight",
       "left",
-      "straight2"
+      "right",
+      "straight",
+      "straight",
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 3.5,
-    "roads": 19,
-    "minTiles": 8,
+    "rating": 3.6,
+    "roads": 7,
+    "minTiles": 7,
     "reserve": 3,
-    "trap": 0.212
+    "trap": 0.223
   }
 }

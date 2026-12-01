@@ -2,65 +2,62 @@
   "id": "valley-16",
   "name": "Кочки",
   "grid": [
-    "E.....",
-    "~~~~~~",
-    "..#...",
-    "...#..",
+    ".....E",
+    "......",
+    "~.~~~~",
     "......",
     "......",
-    "...S.."
+    "......",
+    "..S..."
   ],
   "startDir": "N",
   "deck": [
     "jump",
-    "right",
     "straight",
-    "bridge",
+    "right",
     "left",
     "bridge",
     "left",
-    "jump",
-    "jump",
-    "jump"
+    "straight",
+    "straight",
+    "left"
   ],
   "stars": {
-    "two": 2,
-    "three": 3
+    "two": 1,
+    "three": 2
   },
   "easeDecks": [
     [
       "jump",
-      "right",
       "straight",
-      "bridge",
+      "right",
       "left",
-      "straight2",
       "bridge",
+      "right",
       "left",
-      "jump",
-      "jump",
-      "jump"
+      "straight",
+      "straight",
+      "left"
     ],
     [
       "jump",
-      "right",
       "straight",
-      "bridge",
+      "right",
       "left",
-      "straight2",
-      "straight2",
       "bridge",
+      "straight",
+      "right",
       "left",
-      "jump",
-      "jump",
-      "jump"
+      "straight",
+      "straight",
+      "left"
     ]
   ],
   "metrics": {
-    "rating": 3.5,
-    "roads": 5,
+    "rating": 3.8,
+    "roads": 4,
     "minTiles": 6,
-    "reserve": 4,
-    "trap": 0.28
+    "reserve": 3,
+    "trap": 0.275
   }
 }

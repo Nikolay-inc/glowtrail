@@ -2,27 +2,25 @@
   "id": "peaks-19",
   "name": "Затишье",
   "grid": [
-    "...E.",
-    "..#..",
-    ".#..^",
+    "E<..#",
     ".....",
     ".....",
-    "S...."
+    ".....",
+    ".....",
+    ".S..#"
   ],
   "startDir": "N",
   "deck": [
     "right",
-    "right",
     "left",
     "straight2",
+    "left",
+    "straight",
     "right",
-    "straight2",
-    "left",
-    "left",
+    "straight",
     "left",
     "right",
-    "left",
-    "straight2"
+    "straight"
   ],
   "stars": {
     "two": 2,
@@ -32,40 +30,36 @@
     [
       "straight",
       "right",
-      "right",
       "left",
       "straight2",
+      "left",
+      "straight",
       "right",
-      "straight2",
-      "left",
-      "left",
+      "straight",
       "left",
       "right",
-      "left",
-      "straight2"
+      "straight"
     ],
     [
       "straight",
       "right",
-      "right",
       "left",
       "straight2",
+      "left",
       "straight",
       "right",
-      "straight2",
+      "straight",
       "left",
-      "left",
-      "left",
+      "straight",
       "right",
-      "left",
-      "straight2"
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 3,
-    "roads": 14,
-    "minTiles": 7,
+    "rating": 2.9,
+    "roads": 11,
+    "minTiles": 5,
     "reserve": 5,
-    "trap": 0.243
+    "trap": 0.292
   }
 }

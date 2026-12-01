@@ -77,6 +77,8 @@ export interface GenGrid {
 
 /** Больше состояний решателя — уровень отбрасываем: подсказка и «+3 плитки» на телефоне считались бы долго. */
 export const GEN_MAX_STATES = 60_000;
+/** Путь короче — уровень отбрасываем (слишком простой). */
+export const MIN_PATH_TILES = 4;
 
 /** Случайное поле с нужными элементами. null — не получилось расставить. */
 export function randomGrid(r: Rand, p: GenParams): GenGrid | null {
@@ -439,7 +441,8 @@ export function generateOne(r: Rand, p: GenParams, filter: GenFilter = DEFAULT_F
     throw e;
   }
   if (!path) return 'unsolvable';
-  if (path.length < 5) return 'path';
+  // Поворот «Г» проходит две клетки — путь из 4 плиток на малом поле уже не тривиален.
+  if (path.length < MIN_PATH_TILES) return 'path';
   const [rlo, rhi] = p.reserve ?? [2, 7];
   const reserve = int(r, rlo, rhi);
   const deck = buildDeck(r, path, reserve, kinds);

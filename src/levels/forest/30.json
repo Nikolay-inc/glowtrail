@@ -2,66 +2,66 @@
   "id": "forest-30",
   "name": "Сердце леса",
   "grid": [
-    ".#..FF",
-    "...#.L",
-    "....Fa",
-    "....FS",
-    ".#....",
-    "....##",
+    "..FE..",
+    "Fa....",
+    ".LFL..",
+    "F.....",
     "......",
-    "EaL..."
+    "L..##.",
+    "...a..",
+    "#...S."
   ],
-  "startDir": "W",
+  "startDir": "N",
   "deck": [
-    "right",
-    "straight2",
-    "straight",
     "left",
     "right",
-    "right",
-    "right",
     "straight",
-    "right"
+    "left",
+    "left",
+    "left",
+    "straight",
+    "straight",
+    "left"
   ],
   "stars": {
     "two": 1,
     "three": 2
   },
   "fog": true,
-  "shadow": 2,
+  "shadow": 1,
   "goal": "escape",
   "easeDecks": [
     [
-      "right",
       "straight2",
-      "straight",
-      "right",
       "left",
       "right",
-      "right",
-      "right",
       "straight",
-      "right"
+      "left",
+      "left",
+      "left",
+      "straight",
+      "straight",
+      "left"
     ],
     [
-      "right",
       "straight2",
-      "straight",
-      "right",
       "left",
       "right",
+      "left",
       "straight",
-      "right",
-      "right",
+      "left",
+      "left",
+      "left",
       "straight",
-      "right"
+      "straight",
+      "left"
     ]
   ],
   "metrics": {
-    "rating": 5.4,
+    "rating": 5.2,
     "roads": 2,
     "minTiles": 6,
     "reserve": 3,
-    "trap": 0.458
+    "trap": 0.422
   }
 }

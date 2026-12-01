@@ -2,24 +2,23 @@
   "id": "forest-09",
   "name": "Полянка",
   "grid": [
-    "#...#",
-    ".E...",
+    ".#S..",
+    "....#",
     "...a.",
+    "a....",
     ".....",
-    "..a..",
-    "....S"
+    "#E..."
   ],
-  "startDir": "N",
+  "startDir": "S",
   "deck": [
     "right",
+    "straight",
     "left",
     "left",
-    "straight2",
-    "straight2",
+    "straight",
     "right",
-    "straight2",
-    "straight2",
-    "right"
+    "straight",
+    "straight"
   ],
   "stars": {
     "two": 2,
@@ -27,36 +26,34 @@
   },
   "easeDecks": [
     [
-      "right",
-      "left",
-      "left",
       "straight2",
+      "right",
       "straight",
-      "straight2",
+      "left",
+      "left",
+      "straight",
       "right",
-      "straight2",
-      "straight2",
-      "right"
+      "straight",
+      "straight"
     ],
     [
+      "straight2",
       "right",
+      "straight",
       "left",
       "left",
-      "straight2",
-      "straight",
-      "straight2",
       "straight",
       "right",
-      "straight2",
-      "straight2",
-      "right"
+      "right",
+      "straight",
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 2.9,
+    "rating": 2.5,
     "roads": 10,
-    "minTiles": 5,
+    "minTiles": 4,
     "reserve": 4,
-    "trap": 0.257
+    "trap": 0.23
   }
 }

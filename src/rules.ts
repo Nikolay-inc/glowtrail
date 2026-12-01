@@ -36,16 +36,29 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     text: 'rule_road_text',
     phases: [{ grid: ['.E.', '...', '.S.'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'straight' }] }],
   },
+  turn: {
+    id: 'turn',
+    title: 'rule_turn_title',
+    text: 'rule_turn_text',
+    phases: [
+      {
+        grid: ['..E', '...', '#..', '.S.'],
+        startDir: 'N',
+        // Поворот — шаг вперёд, поворот и ещё шаг: налево сразу — во второй клетке камень; у арки — в самый раз.
+        steps: [{ fail: 'left' }, { place: 'straight' }, { place: 'straight' }, { place: 'right' }],
+      },
+    ],
+  },
   lantern: {
     id: 'lantern',
     title: 'rule_lantern_title',
     text: 'rule_lantern_text',
     phases: [
       {
-        grid: ['.E.', 'L..', '.S.'],
+        grid: ['.E..', '...L', '....', '.S..'],
         startDir: 'N',
         // Сначала прямо к двери — заперто; потом через фонарь — дверь открывается.
-        steps: [{ place: 'straight' }, { fail: 'straight' }, { reset: true }, { place: 'left' }, { place: 'right' }, { place: 'right' }, { place: 'straight' }],
+        steps: [{ place: 'straight' }, { place: 'straight' }, { fail: 'straight' }, { reset: true }, { place: 'right' }, { place: 'left' }, { place: 'left' }, { place: 'straight' }],
       },
     ],
   },
@@ -54,9 +67,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     title: 'rule_side_title',
     text: 'rule_side_text',
     phases: [
-      { grid: ['...', '.E.', 'S..'], startDir: 'N', steps: [{ place: 'right' }, { place: 'straight' }] }, // слева
-      { grid: ['...', '.E.', '..S'], startDir: 'N', steps: [{ place: 'left' }, { place: 'straight' }] }, // справа
-      { grid: ['S..', '.E.', '...'], startDir: 'E', steps: [{ place: 'right' }, { place: 'straight' }] }, // сверху
+      { grid: ['...', '.E.', 'S..'], startDir: 'N', steps: [{ place: 'right' }] }, // слева
+      { grid: ['...', '.E.', '..S'], startDir: 'N', steps: [{ place: 'left' }] }, // справа
+      { grid: ['S..', '.E.', '...'], startDir: 'E', steps: [{ place: 'right' }] }, // сверху
     ],
   },
   rock: {
@@ -65,9 +78,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     text: 'rule_rock_text',
     phases: [
       {
-        grid: ['.E.', '.#.', '...', '.S.'],
+        grid: ['.E..', '.#..', '....', '.S..'],
         startDir: 'N',
-        steps: [{ fail: 'straight2' }, { place: 'right' }, { place: 'left' }, { place: 'straight' }, { place: 'left' }, { place: 'straight' }],
+        steps: [{ fail: 'straight2' }, { place: 'right' }, { place: 'left' }, { place: 'left' }, { place: 'straight' }],
       },
     ],
   },
@@ -77,9 +90,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     text: 'rule_firefly_text',
     phases: [
       // Дверь открыта и без светлячка: собирать его не обязательно…
-      { grid: ['.E.', 'F..', '.S.'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'straight' }] },
-      // …но можно сделать крюк и забрать его с собой.
-      { grid: ['.E.', 'F..', '.S.'], startDir: 'N', steps: [{ place: 'left' }, { place: 'right' }, { place: 'right' }, { place: 'straight' }] },
+      { grid: ['..E.', '.F..', '....', '.S..'], startDir: 'N', steps: [{ place: 'right' }, { place: 'left' }, { place: 'left' }] },
+      // …но можно пройти через него и забрать с собой.
+      { grid: ['..E.', '.F..', '....', '.S..'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'straight' }, { place: 'right' }] },
     ],
   },
   jump: {
@@ -115,9 +128,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     phases: [
       // Длинный путь: фонарь гаснет, не дождавшись двери. Короткий — успели.
       {
-        grid: ['..E', '...', '.2.', '.S.'],
+        grid: ['...E', '....', '.2..', '.S..'],
         startDir: 'N',
-        steps: [{ place: 'straight' }, { place: 'right' }, { place: 'left' }, { reset: true }, { place: 'right' }, { place: 'left' }, { place: 'straight2' }],
+        steps: [{ place: 'straight' }, { place: 'straight' }, { place: 'right' }, { reset: true }, { place: 'straight2' }, { place: 'right' }, { place: 'straight' }],
       },
     ],
   },
@@ -137,10 +150,10 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     phases: [
       // Туман расходится вокруг дороги: впереди открылся камень — обходим.
       {
-        grid: ['.E.', '...', '.#.', '...', '.S.'],
+        grid: ['.E..', '....', '.#..', '....', '.S..'],
         startDir: 'N',
         fog: true,
-        steps: [{ place: 'straight' }, { fail: 'straight' }, { reset: true }, { place: 'left' }, { place: 'right' }, { place: 'straight' }, { place: 'right' }, { place: 'left' }, { place: 'straight' }],
+        steps: [{ place: 'straight' }, { fail: 'straight' }, { reset: true }, { place: 'right' }, { place: 'left' }, { place: 'left' }, { place: 'right' }],
       },
     ],
   },
@@ -149,9 +162,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     title: 'rule_shadow_title',
     text: 'rule_shadow_text',
     phases: [
-      // Петля — тень догоняет. Прямая дорога — успели.
-      { grid: ['.E.', '...', '...', '...', '.S.'], startDir: 'N', shadow: 2, ends: 'lost', steps: [{ place: 'left' }, { place: 'right' }, { place: 'straight' }, { place: 'straight' }] },
-      { grid: ['.E.', '...', '...', '...', '.S.'], startDir: 'N', shadow: 2, steps: [{ place: 'straight' }, { place: 'straight' }, { place: 'straight' }, { place: 'straight' }] },
+      // По шагу «прямо» — тень догоняет. Повороты проходят по две клетки — успели.
+      { grid: ['.E..', '....', '....', '....', '.S..'], startDir: 'N', shadow: 1, ends: 'lost', steps: [{ place: 'straight' }, { place: 'straight' }] },
+      { grid: ['.E..', '....', '....', '....', '.S..'], startDir: 'N', shadow: 1, steps: [{ place: 'right' }, { place: 'left' }, { place: 'left' }, { place: 'right' }] },
     ],
   },
   escape: {
@@ -160,14 +173,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     text: 'rule_escape_text',
     phases: [
       // Арка открыта сразу: беги к ней. Фонарь по пути задерживает тень на ход.
-      { grid: ['.E.', '...', 'L..', '...', '.S.'], startDir: 'N', goal: 'escape', shadow: 2, steps: [{ place: 'straight' }, { place: 'straight' }, { place: 'straight' }, { place: 'straight' }] },
-      {
-        grid: ['.E.', '...', 'L..', '...', '.S.'],
-        startDir: 'N',
-        goal: 'escape',
-        shadow: 2,
-        steps: [{ place: 'left' }, { place: 'right' }, { place: 'straight' }, { place: 'right' }, { place: 'left' }, { place: 'straight' }],
-      },
+      { grid: ['.E..', '....', '....', '...L', '.S..'], startDir: 'N', goal: 'escape', shadow: 2, steps: [{ place: 'straight' }, { place: 'straight' }, { place: 'straight' }, { place: 'straight' }] },
+      // Крюк через фонарь на углу поворота: фонарь загорелся и задержал тень.
+      { grid: ['.E..', '....', '....', '...L', '.S..'], startDir: 'N', goal: 'escape', shadow: 2, steps: [{ place: 'right' }, { place: 'left' }, { place: 'left' }, { place: 'right' }] },
     ],
   },
   water: {
@@ -183,11 +191,11 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     phases: [
       // Закончил ход на льду — скользит до травы.
       { grid: ['.E.', '...', '.=.', '.=.', '.S.'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'straight' }] },
-      // Камень останавливает на последнем льду — тупик; лучше свернуть на лёд и съехать в сторону.
+      // Камень останавливает на последнем льду — тупик; лучше повернуть: угол поворота на льду не скользит.
       {
         grid: ['.....', 'E.#..', '..=..', '..=..', '..S..'],
         startDir: 'N',
-        steps: [{ place: 'straight' }, { fail: 'straight' }, { reset: true }, { place: 'left' }, { place: 'right' }, { place: 'straight' }, { place: 'straight' }],
+        steps: [{ place: 'straight' }, { fail: 'straight' }, { reset: true }, { place: 'left' }, { place: 'right' }, { place: 'straight' }],
       },
     ],
   },
@@ -198,9 +206,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     phases: [
       // Сугроб не пускает; зажгли соседний фонарь — растаял, и через него можно пройти.
       {
-        grid: ['E..', '.*L', '...', '.S.'],
+        grid: ['E*..', '.L..', '....', '.S..'],
         startDir: 'N',
-        steps: [{ place: 'straight' }, { fail: 'straight' }, { reset: true }, { place: 'right' }, { place: 'left' }, { place: 'left' }, { place: 'straight' }, { place: 'right' }, { place: 'straight' }],
+        steps: [{ place: 'right' }, { place: 'left' }, { place: 'left' }, { fail: 'straight' }, { reset: true }, { place: 'straight' }, { place: 'straight' }, { place: 'left' }],
       },
     ],
   },
@@ -210,9 +218,9 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     text: 'rule_wind_text',
     phases: [
       // Встал на ветер — сдвинуло на клетку по стрелке.
-      { grid: ['...E', '....', '.>..', '.S..'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'left' }, { place: 'straight' }, { place: 'straight' }] },
+      { grid: ['...E', '....', '.>..', '.S..'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'left' }, { place: 'straight' }] },
       // Ветер сдул на лёд — дальше скольжение.
-      { grid: ['....E', '.....', '>==..', 'S....'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'left' }, { place: 'straight' }, { place: 'straight' }] },
+      { grid: ['....E', '.....', '>==..', 'S....'], startDir: 'N', steps: [{ place: 'straight' }, { place: 'left' }, { place: 'straight' }] },
     ],
   },
   signals: {
@@ -222,20 +230,18 @@ export const RULE_CARDS: Record<RuleId, RuleCard> = {
     phases: [
       // Второй костёр раньше первого не загорится; по порядку — оба горят, арка открыта.
       {
-        grid: ['E...', '.B..', '...A', '.S..'],
+        grid: ['E.B.', '....', '..A.', '.S..'],
         startDir: 'N',
         goal: 'signals',
         steps: [
           { place: 'straight' },
-          { fail: 'straight' },
+          { place: 'straight' },
+          { fail: 'right' },
           { reset: true },
           { place: 'right' },
-          { place: 'straight' },
           { place: 'left' },
           { place: 'left' },
           { place: 'straight' },
-          { place: 'straight' },
-          { place: 'right' },
           { place: 'straight' },
         ],
       },

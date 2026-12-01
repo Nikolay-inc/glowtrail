@@ -2,67 +2,70 @@
   "id": "valley-11",
   "name": "Первый светлячок",
   "grid": [
-    "..E.F",
+    "....E",
     ".....",
+    "...F.",
     "..F..",
-    "....#",
-    "..#..",
-    ".S..."
+    ".....",
+    "..S.."
   ],
   "startDir": "N",
   "deck": [
-    "straight",
-    "left",
-    "straight",
-    "straight",
     "right",
     "straight2",
+    "right",
+    "straight",
     "left",
-    "straight2",
+    "left",
+    "straight",
     "right",
-    "right",
-    "straight2"
+    "straight",
+    "straight",
+    "left",
+    "right"
   ],
   "stars": {
-    "two": 3,
-    "three": 5
+    "two": 4,
+    "three": 7
   },
   "easeDecks": [
     [
       "right",
+      "straight2",
+      "right",
+      "straight",
+      "left",
+      "left",
+      "straight",
+      "right",
+      "straight",
       "straight",
       "left",
       "straight",
-      "straight",
-      "right",
-      "straight2",
-      "left",
-      "straight2",
-      "right",
-      "right",
-      "straight2"
+      "right"
     ],
     [
       "right",
-      "straight",
-      "left",
-      "straight",
-      "straight",
-      "right",
-      "left",
-      "straight2",
-      "left",
       "straight2",
       "right",
+      "straight",
+      "left",
+      "left",
+      "straight",
       "right",
-      "straight2"
+      "straight",
+      "left",
+      "straight",
+      "left",
+      "straight",
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 1.8,
-    "roads": 25,
-    "minTiles": 5,
-    "reserve": 6,
-    "trap": 0.177
+    "rating": 1.9,
+    "roads": 11,
+    "minTiles": 4,
+    "reserve": 8,
+    "trap": 0.192
   }
 }

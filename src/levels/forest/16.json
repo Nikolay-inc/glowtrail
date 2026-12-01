@@ -2,81 +2,69 @@
   "id": "forest-16",
   "name": "Кольца в тумане",
   "grid": [
-    ".S...L",
-    "..a.L.",
+    ".E.L..",
+    "..a...",
     "......",
-    "......",
-    "...#.a",
-    ".#....",
-    ".....E"
+    "..##..",
+    "..#.a.",
+    ".....#",
+    "....S."
   ],
-  "startDir": "S",
+  "startDir": "N",
   "deck": [
-    "straight",
+    "straight2",
+    "right",
     "straight",
     "straight2",
-    "straight",
-    "left",
-    "left",
-    "left",
     "right",
-    "left",
-    "left",
+    "right",
+    "straight",
     "straight",
     "right",
     "left",
-    "left",
-    "straight2"
+    "right"
   ],
   "stars": {
-    "two": 1,
-    "three": 2
+    "two": 2,
+    "three": 3
   },
   "fog": true,
   "easeDecks": [
     [
       "straight",
+      "straight2",
+      "right",
       "straight",
       "straight2",
+      "right",
+      "right",
       "straight",
-      "left",
-      "right",
-      "left",
-      "left",
-      "right",
-      "left",
-      "left",
       "straight",
       "right",
       "left",
-      "left",
-      "straight2"
+      "right"
     ],
     [
       "straight",
-      "straight",
       "straight2",
+      "right",
       "straight",
-      "left",
       "right",
       "straight2",
-      "left",
-      "left",
       "right",
-      "left",
-      "left",
+      "right",
+      "straight",
       "straight",
       "right",
       "left",
-      "left",
-      "straight2"
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 4.5,
-    "roads": 10,
-    "minTiles": 12,
-    "reserve": 3,
-    "trap": 0.225
+    "rating": 4.4,
+    "roads": 4,
+    "minTiles": 7,
+    "reserve": 4,
+    "trap": 0.337
   }
 }

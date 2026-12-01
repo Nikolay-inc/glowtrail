@@ -2,67 +2,73 @@
   "id": "forest-24",
   "name": "Болото",
   "grid": [
-    "...L#.",
+    "E....#",
+    "~~~~~~",
+    "...#.#",
     "......",
-    "E.....",
-    "....L.",
-    "~~.~~~",
-    ".#....",
-    "..#S.L"
+    "......",
+    "LL....",
+    ".....S"
   ],
   "startDir": "N",
   "deck": [
     "straight",
+    "left",
     "right",
+    "straight2",
     "left",
     "straight",
     "right",
-    "left",
     "straight2",
-    "left",
-    "left",
-    "straight"
+    "straight",
+    "straight",
+    "bridge",
+    "left"
   ],
   "stars": {
-    "two": 2,
-    "three": 3
+    "two": 1,
+    "three": 2
   },
-  "shadow": 4,
+  "shadow": 1,
   "goal": "escape",
   "easeDecks": [
     [
-      "bridge",
       "straight",
-      "right",
       "left",
-      "straight",
       "right",
-      "left",
       "straight2",
       "left",
+      "straight",
+      "right",
+      "straight2",
+      "straight",
+      "straight",
+      "bridge",
       "left",
-      "straight"
+      "straight2"
     ],
     [
+      "straight",
+      "left",
+      "right",
+      "straight2",
+      "left",
+      "straight",
+      "right",
+      "straight2",
+      "straight",
+      "straight",
       "bridge",
-      "straight",
-      "right",
       "left",
       "straight2",
-      "straight",
-      "right",
-      "left",
-      "straight2",
-      "left",
-      "left",
-      "straight"
+      "left"
     ]
   ],
   "metrics": {
-    "rating": 4.5,
-    "roads": 7,
-    "minTiles": 6,
-    "reserve": 4,
-    "trap": 0.412
+    "rating": 4.3,
+    "roads": 6,
+    "minTiles": 9,
+    "reserve": 3,
+    "trap": 0.225
   }
 }

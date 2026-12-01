@@ -2,31 +2,32 @@
   "id": "peaks-26",
   "name": "Костры в тумане",
   "grid": [
-    "E.#*..",
-    ".A.L..",
-    "*L...S",
-    "...##.",
-    ".B....",
-    ".....#",
-    ".#...."
+    ".E...#",
+    "......",
+    "......",
+    ".A...*",
+    ".....L",
+    "....B.",
+    "S#...."
   ],
-  "startDir": "W",
+  "startDir": "N",
   "deck": [
+    "right",
     "straight",
     "straight",
     "right",
+    "straight",
     "left",
+    "straight",
+    "right",
     "left",
     "left",
     "straight2",
     "right",
-    "straight2",
-    "right",
-    "right",
     "straight",
     "straight",
     "straight",
-    "straight2"
+    "straight"
   ],
   "stars": {
     "two": 2,
@@ -36,48 +37,50 @@
   "goal": "signals",
   "easeDecks": [
     [
+      "right",
+      "straight",
+      "straight",
+      "right",
+      "straight",
+      "left",
       "straight",
       "straight",
       "right",
       "left",
-      "left",
-      "straight",
       "left",
       "straight2",
       "right",
-      "straight2",
-      "right",
-      "right",
       "straight",
       "straight",
       "straight",
-      "straight2"
+      "straight"
     ],
     [
+      "left",
+      "right",
+      "straight",
+      "straight",
+      "right",
+      "straight",
+      "left",
       "straight",
       "straight",
       "right",
       "left",
-      "left",
-      "straight",
-      "straight",
       "left",
       "straight2",
       "right",
-      "straight2",
-      "right",
-      "right",
       "straight",
       "straight",
       "straight",
-      "straight2"
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 4.9,
-    "roads": 4,
-    "minTiles": 11,
+    "rating": 5.6,
+    "roads": 6,
+    "minTiles": 12,
     "reserve": 4,
-    "trap": 0.285
+    "trap": 0.375
   }
 }

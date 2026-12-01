@@ -2,71 +2,80 @@
   "id": "peaks-29",
   "name": "Звёздная ночь",
   "grid": [
-    ".==E.",
-    ".B#.#",
-    "=.A..",
-    "=....",
-    "=....",
-    ".S..."
+    "E....",
+    ".....",
+    "..B..",
+    ".....",
+    "..A..",
+    "..S.."
   ],
   "startDir": "N",
   "deck": [
-    "right",
-    "left",
-    "straight",
-    "straight",
-    "right",
     "left",
     "right",
     "left",
     "straight",
     "straight",
     "right",
-    "left"
+    "left",
+    "right",
+    "left",
+    "straight",
+    "right",
+    "straight",
+    "straight",
+    "left",
+    "straight"
   ],
   "stars": {
-    "two": 2,
-    "three": 4
+    "two": 4,
+    "three": 8
   },
   "goal": "signals",
   "easeDecks": [
     [
-      "straight2",
-      "right",
-      "left",
-      "straight",
-      "straight",
-      "right",
       "left",
       "right",
       "left",
       "straight",
       "straight",
       "right",
-      "left"
+      "straight",
+      "left",
+      "right",
+      "left",
+      "straight",
+      "right",
+      "straight",
+      "straight",
+      "left",
+      "straight"
     ],
     [
+      "left",
+      "right",
+      "left",
+      "straight",
+      "straight",
+      "right",
+      "straight",
+      "left",
       "straight2",
       "right",
       "left",
       "straight",
-      "straight",
       "right",
-      "left",
-      "right",
-      "left",
       "straight",
       "straight",
-      "right",
       "left",
-      "right"
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 3,
-    "roads": 17,
-    "minTiles": 7,
-    "reserve": 5,
-    "trap": 0.252
+    "rating": 2.5,
+    "roads": 11,
+    "minTiles": 6,
+    "reserve": 9,
+    "trap": 0.213
   }
 }

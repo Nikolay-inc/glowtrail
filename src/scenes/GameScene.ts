@@ -725,6 +725,14 @@ export class GameScene extends Phaser.Scene {
     // удобнее показать прямо на игровом экране.
     if (tip === 'stash' && level.allowStash) {
       this.tip('stash', { x: this.stashX, y: this.trayY - CARD / 2 }, 'above');
+    } else if (tip === 'turn_shape') {
+      // Первый поворот «Г»: Lumo объясняет форму хода у плитки поворота в лотке (или у конца дороги).
+      const slot = this.state.tray.findIndex((k) => k === 'left' || k === 'right');
+      if (slot >= 0) this.tip('turn_shape', { x: this.cards[slot].homeX, y: this.trayY - CARD / 2 }, 'above');
+      else {
+        const c = this.board.center(this.state.head);
+        this.tip('turn_shape', { x: c.x, y: c.y - this.board.cell * 0.4 }, 'above');
+      }
     } else if (tip === 'water') {
       // Первая вода: подсвечиваем мост в лотке.
       const slot = this.state.tray.indexOf('bridge');
@@ -1342,6 +1350,8 @@ export class GameScene extends Phaser.Scene {
       if (at) this.tip('turnbridge', at, 'above');
     } else if (p.reason === 'drift' && at) {
       this.tip('drift', at, 'above');
+    } else if (p.reason === 'ringPassThrough' && at) {
+      this.tips.show({ text: t('tip_ring_pass'), target: at, side: 'above', autoCloseMs: 2400 });
     } else if (p.reason === 'fireOrder' && p.fire !== undefined) {
       // Не тот костёр: вежливо мигает номером, Lumo подсказывает, какой сначала. Это не проигрыш.
       this.board.blinkFire(p.fire);
@@ -1349,6 +1359,10 @@ export class GameScene extends Phaser.Scene {
       this.log({ ev: 'fire_order_blocked', level: this.state.level.id, attempt: this.attempt, fire: this.state.level.fireNo[p.fire], need });
       const c = this.board.center(p.fire);
       this.tips.show({ text: t('tip_fire_order', { n: need }), target: { x: c.x, y: c.y - s * 0.4 }, side: 'above', autoCloseMs: 2200 });
+    }
+    // Поворот «Г» упёрся во второй клетке (угол свободен): объясняем, что нужны две клетки (один раз за игру).
+    if ((p.kind === 'left' || p.kind === 'right') && p.cells.length === 1 && p.cells[0].corner && at && p.reason !== 'exitClosed' && p.reason !== 'fireOrder') {
+      this.tip('turn_cells', at, 'above');
     }
     // Первая ошибка — показываем, что ход можно вернуть.
     if (canUndo(this.state)) this.tip('undo', { x: this.undoBtn.x, y: this.topY + 70 }, 'below');

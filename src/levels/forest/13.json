@@ -2,78 +2,69 @@
   "id": "forest-13",
   "name": "Валуны",
   "grid": [
+    "...#.",
     ".....",
-    ".E...",
-    ".....",
-    ".F...",
-    "...F#",
-    "#..L.",
-    ".#S.."
+    "L.E..",
+    "F....",
+    "...F.",
+    "...#.",
+    "....S"
   ],
   "startDir": "N",
   "deck": [
-    "right",
-    "left",
-    "right",
-    "left",
     "left",
     "straight",
     "straight2",
-    "right",
+    "straight",
     "left",
+    "right",
+    "right",
+    "right",
     "straight2",
     "right",
-    "left",
-    "left",
-    "left"
+    "right"
   ],
   "stars": {
-    "two": 3,
-    "three": 6
+    "two": 2,
+    "three": 4
   },
-  "shadow": 4,
+  "shadow": 1,
   "easeDecks": [
     [
-      "straight",
-      "right",
-      "left",
-      "right",
-      "left",
       "left",
       "straight",
       "straight2",
-      "right",
+      "straight",
       "left",
       "straight2",
       "right",
-      "left",
-      "left",
-      "left"
+      "right",
+      "right",
+      "straight2",
+      "right",
+      "right"
     ],
     [
-      "straight2",
-      "straight",
-      "right",
-      "left",
-      "right",
-      "left",
       "left",
       "straight",
       "straight2",
-      "right",
+      "straight",
       "left",
       "straight2",
       "right",
-      "left",
-      "left",
-      "left"
+      "right",
+      "right",
+      "right",
+      "straight2",
+      "right",
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 3,
-    "roads": 43,
-    "minTiles": 7,
-    "reserve": 7,
-    "trap": 0.29
+    "rating": 2.9,
+    "roads": 11,
+    "minTiles": 6,
+    "reserve": 5,
+    "trap": 0.257
   }
 }

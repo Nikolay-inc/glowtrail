@@ -2,70 +2,77 @@
   "id": "forest-03",
   "name": "Корни и кольца",
   "grid": [
+    "aL...",
     ".....",
-    "...a.",
-    ".EF..",
-    "..#.a",
-    "..##F",
-    "....S"
+    ".....",
+    "E.F..",
+    "F....",
+    "L#...",
+    ".a#.S"
   ],
   "startDir": "N",
   "deck": [
-    "left",
-    "left",
+    "straight2",
     "straight",
+    "left",
+    "left",
     "right",
     "straight2",
-    "left",
     "straight",
     "left",
+    "right",
     "straight",
-    "left",
     "straight",
-    "left"
+    "straight2",
+    "right",
+    "straight"
   ],
   "stars": {
     "two": 3,
-    "three": 6
+    "three": 5
   },
   "easeDecks": [
     [
       "straight2",
-      "left",
-      "left",
       "straight",
+      "left",
+      "left",
       "right",
       "straight2",
       "left",
       "straight",
       "left",
+      "right",
       "straight",
-      "left",
       "straight",
-      "left"
+      "straight2",
+      "right",
+      "straight"
     ],
     [
+      "right",
+      "straight2",
+      "straight",
+      "left",
+      "left",
+      "right",
       "straight2",
       "left",
-      "left",
       "straight",
+      "left",
       "right",
       "straight",
+      "straight",
       "straight2",
-      "left",
-      "straight",
-      "left",
-      "straight",
-      "left",
-      "straight",
-      "left"
+      "right",
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 2.7,
-    "roads": 12,
-    "minTiles": 5,
-    "reserve": 7,
-    "trap": 0.27
+    "rating": 2.9,
+    "roads": 10,
+    "minTiles": 8,
+    "reserve": 6,
+    "trap": 0.187
   }
 }

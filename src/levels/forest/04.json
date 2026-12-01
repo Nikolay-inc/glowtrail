@@ -2,86 +2,65 @@
   "id": "forest-04",
   "name": "Через ручей",
   "grid": [
-    "..LL..",
-    "..L...",
-    "b..#.#",
+    "#.....",
+    "....E.",
+    "#.L.a.",
+    "~.~~~~",
+    "S.....",
     "......",
-    "E..a.b",
-    "~~~~~~",
-    "#.a..S"
+    ".a...."
   ],
-  "startDir": "N",
+  "startDir": "E",
   "deck": [
-    "bridge",
-    "straight2",
+    "straight",
     "right",
     "straight",
     "straight",
+    "straight",
+    "right",
     "right",
     "straight2",
     "right",
-    "left",
-    "right",
-    "left",
-    "straight2",
-    "straight2",
-    "right",
-    "straight2",
-    "straight2",
-    "straight2"
+    "right"
   ],
   "stars": {
-    "two": 3,
-    "three": 5
+    "two": 1,
+    "three": 2
   },
   "easeDecks": [
     [
-      "bridge",
-      "straight2",
-      "right",
-      "straight",
       "straight2",
       "straight",
       "right",
-      "straight2",
+      "straight",
+      "straight",
+      "straight",
       "right",
-      "left",
-      "right",
-      "left",
-      "straight2",
-      "straight2",
       "right",
       "straight2",
-      "straight2",
-      "straight2"
+      "right",
+      "right"
     ],
     [
-      "bridge",
-      "straight2",
-      "right",
-      "straight",
       "straight2",
       "straight",
-      "straight2",
+      "right",
+      "straight",
+      "right",
+      "straight",
+      "straight",
+      "right",
       "right",
       "straight2",
       "right",
-      "left",
-      "right",
-      "left",
-      "straight2",
-      "straight2",
-      "right",
-      "straight2",
-      "straight2",
-      "straight2"
+      "right"
     ]
   ],
   "metrics": {
-    "rating": 3.6,
-    "roads": 10,
-    "minTiles": 11,
-    "reserve": 6,
-    "trap": 0.21
+    "rating": 3.7,
+    "roads": 5,
+    "minTiles": 7,
+    "reserve": 3,
+    "trap": 0.217
   }
 }

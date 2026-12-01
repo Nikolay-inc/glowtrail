@@ -2,11 +2,12 @@
   "id": "valley-04",
   "name": "Камни",
   "grid": [
-    ".E..",
-    ".#..",
-    "..L.",
-    "#...",
-    "..S."
+    ".E...",
+    ".#...",
+    "..L..",
+    ".....",
+    "#....",
+    "..S.."
   ],
   "startDir": "N",
   "deck": [],
@@ -24,9 +25,9 @@
   "tip": "side_entry",
   "metrics": {
     "rating": 3,
-    "roads": 14,
-    "minTiles": 4,
+    "roads": 9,
+    "minTiles": 3,
     "reserve": -1,
-    "trap": 0.332
+    "trap": 0.355
   }
 }
