@@ -5,8 +5,10 @@
 // сценовый жизненный цикл (UIScene) и запуск Release на чистых симуляторах iPad и iPhone (scripts/launch-check.ts;
 // пропустить — npm run ios:check -- --no-launch).
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { loadEnv } from 'vite';
 import { iosLaunchCheck, sceneLifecycleProblems } from './launch-check';
+import { revenueCatProblems } from './revenuecat-check';
 
 const errors: string[] = [];
 const ok = (cond: boolean, msg: string) => (cond ? console.log(`✓ ${msg}`) : errors.push(msg));
@@ -47,7 +49,11 @@ ok(existsSync('ios/App/Glowtrail.storekit'), 'StoreKit-файл Glowtrail.storek
 const admobApp = /<key>GADApplicationIdentifier<\/key>\s*<string>([^<]+)<\/string>/.exec(plist)?.[1] ?? '';
 ok(!!admobApp && !admobApp.startsWith('ca-app-pub-3940256099942544'), 'боевой ID приложения AdMob (GADApplicationIdentifier; сейчас тестовый Google)');
 ok(/^VITE_ADMOB_TEST=0/m.test(appEnv) && /^VITE_ADMOB_IOS_REWARDED=ca-app-pub-.+/m.test(appEnv) && /^VITE_ADMOB_IOS_INTERSTITIAL=ca-app-pub-.+/m.test(appEnv), 'боевые блоки AdMob (VITE_ADMOB_TEST=0, VITE_ADMOB_IOS_* в .env.app)');
-ok(/^VITE_REVENUECAT_IOS_KEY=appl_.+/m.test(appEnv), 'ключ RevenueCat (VITE_REVENUECAT_IOS_KEY=appl_… в .env.app)');
+// RevenueCat: боевой appl_…; в сборке для App Store — без ключа Test Store (test_…) в окружении и в бандле.
+const assets = 'ios/App/App/public/assets';
+const bundle = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readFileSync(`${assets}/${f}`, 'utf8')).join('\n') : undefined;
+const rc = revenueCatProblems({ ...loadEnv('app', process.cwd(), 'VITE_'), ...process.env }, bundle);
+ok(rc.length === 0, `ключ RevenueCat iOS (appl_…, без test_… в сборке для App Store)${rc.length ? `: ${rc.join('; ')}` : ''}`);
 
 // Запуск: без сценового цикла UIScene сборка Xcode 27 на iOS 27 закрывается сразу (отказ App Review, сборка 41).
 const scene = sceneLifecycleProblems(plist, ['ios/App/App/AppDelegate.swift', 'ios/App/App/SceneDelegate.swift'].map((f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')).join('\n'));

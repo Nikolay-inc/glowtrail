@@ -8,8 +8,9 @@ import { coins, defaultEconomy, mergeEconomy, normalizeEconomy } from '../src/co
 import { applyTransaction, defaultShop, mergeShop, normalizeShop, PRODUCT_KEYS, STARTER_ITEM, type ShopState } from '../src/core/shop';
 import { itemById } from '../src/core/wardrobe';
 import { createAds, fakeAds, noAds } from '../src/monetization/ads';
-import { adUnits, GOOGLE_TEST_IDS, productId, revenueCatKey } from '../src/monetization/config';
+import { adUnits, ENTITLEMENT_NO_ADS, GOOGLE_TEST_IDS, productId, revenueCatKey } from '../src/monetization/config';
 import { infoPlistStrings, IOS_LANGS } from '../src/monetization/iosStrings';
+import { revenueCatProblems } from '../scripts/revenuecat-check';
 import * as M from '../src/monetization/index';
 import {
   AFTER_REWARDED_MS,
@@ -294,6 +295,7 @@ describe('веб-заглушки и связка с сохранением', ()
 
   it('стартовый набор через связку: второе «Почти!» за день, при «Без рекламы» — нет', async () => {
     M.setMonetization({ ads: noAds, store: testStore({ storage: { get: () => null, set: () => undefined } }), now: () => now });
+    await M.loadProducts();
     expect(M.starterOfferAfterAlmost()).toBe(false);
     expect(M.starterOfferAfterAlmost()).toBe(true);
     expect(M.starterOfferAfterWin(25)).toBe(false); // сегодня уже предлагали
@@ -301,6 +303,52 @@ describe('веб-заглушки и связка с сохранением', ()
     SaveService.update((d) => void (d.economy.shop.noAds = true));
     expect(M.starterOfferAfterWin(25)).toBe(false);
     expect(M.starterAvailable()).toBe(false);
+  });
+});
+
+describe('стор без товаров (в App Store Connect товаров ещё нет)', () => {
+  const now = 1_800_000_000_000;
+  beforeEach(() => SaveService.setBackend(memoryBackend()));
+  const emptyStore = () => {
+    const base = testStore({ confirm: async () => true, storage: { get: () => null, set: () => undefined } });
+    let calls = 0;
+    const store = { ...base, products: async () => (calls++, []), purchase: async () => ({ ok: false as const, cancelled: false, error: 'should_not_call' }) };
+    return { store, calls: () => calls };
+  };
+
+  it('«скоро появятся»: без стартового набора и «Докупить», покупка не идёт в стор, одно store_unavailable за сессию', async () => {
+    const { store, calls } = emptyStore();
+    M.setMonetization({ ads: noAds, store, now: () => now });
+    expect(M.storeStatus()).toBe('loading');
+    await M.startStore(null);
+    await M.loadProducts();
+    await M.loadProducts();
+    expect(calls()).toBeGreaterThanOrEqual(2);
+    expect(M.storeStatus()).toBe('empty');
+    expect(M.storeSupported()).toBe(true);
+    expect(M.buyCoinsOffered()).toBe(false);
+    expect(M.starterAvailable()).toBe(false);
+    expect(M.starterOfferAfterWin(25)).toBe(false);
+    expect(M.starterOfferAfterAlmost()).toBe(false);
+    expect(M.starterOfferAfterAlmost()).toBe(false);
+    expect(await M.buy('coins_s')).toBe('unavailable');
+    const log = SaveService.load().log;
+    expect(log.filter((e) => e.ev === 'store_unavailable')).toHaveLength(1);
+    expect(log.some((e) => e.ev === 'purchase_fail' || e.ev === 'purchase_start' || e.ev === 'starter_offer')).toBe(false);
+    // «Восстановить покупки» работает: покупок нет.
+    expect(await M.restorePurchases()).toEqual({ restored: 0, noAds: false });
+    // Товары появились (следующий запрос) — витрина готова, «Докупить» и набор снова есть.
+    M.setMonetization({ store: testStore({ storage: { get: () => null, set: () => undefined } }) });
+    await M.loadProducts();
+    expect(M.storeStatus()).toBe('ready');
+    expect(M.buyCoinsOffered()).toBe(true);
+    expect(M.starterAvailable()).toBe(true);
+  });
+
+  it('веб: «Докупить» остаётся (окно скажет «в приложении»), статус none', () => {
+    M.setMonetization({ ads: noAds, store: noStore, now: () => now });
+    expect(M.storeStatus()).toBe('none');
+    expect(M.buyCoinsOffered()).toBe(true);
   });
 });
 
@@ -319,7 +367,48 @@ describe('согласие и настройки', () => {
     expect(adUnits('android', { VITE_ADMOB_ANDROID_REWARDED: 'ca-app-pub-1/2', VITE_ADMOB_ANDROID_INTERSTITIAL: 'ca-app-pub-1/3' }, false)).toEqual({ rewarded: 'ca-app-pub-1/2', interstitial: 'ca-app-pub-1/3' });
     expect(revenueCatKey('ios', {})).toBe('');
     expect(revenueCatKey('ios', { VITE_REVENUECAT_IOS_KEY: ' appl_x ' })).toBe('appl_x');
+    // Ключ Test Store — только при VITE_RC_TEST_STORE=1 и в тестовом режиме; в сборке для App Store — никогда.
+    const both = { VITE_REVENUECAT_IOS_KEY: 'appl_x', VITE_REVENUECAT_IOS_TEST_KEY: 'test_y' };
+    expect(revenueCatKey('ios', both, true)).toBe('appl_x');
+    expect(revenueCatKey('ios', { ...both, VITE_RC_TEST_STORE: '1' }, true)).toBe('test_y');
+    expect(revenueCatKey('ios', { ...both, VITE_RC_TEST_STORE: '1' }, false)).toBe('appl_x');
+    expect(revenueCatKey('ios', { VITE_REVENUECAT_IOS_KEY: 'test_y' }, false)).toBe('');
+    expect(revenueCatKey('android', { VITE_REVENUECAT_ANDROID_KEY: 'goog_z', VITE_RC_TEST_STORE: '1' }, true)).toBe('goog_z');
     expect(productId('noads')).toBe('com.severgames.glowtrail.noads');
+  });
+
+  it('боевой ключ RevenueCat iOS в .env.app — appl_…, test_… туда не попадает; право «без рекламы» — no_ads', () => {
+    const env = readFileSync('.env.app', 'utf8');
+    expect(env).toMatch(/^VITE_REVENUECAT_IOS_KEY=appl_[A-Za-z0-9]+$/m);
+    expect(env).not.toMatch(/^VITE_REVENUECAT_IOS_KEY=test_/m);
+    expect(env).not.toMatch(/^VITE_RC_TEST_STORE=1/m);
+    expect(ENTITLEMENT_NO_ADS).toBe('no_ads');
+    // ID товаров: код, StoreKit-файл (тест ниже) и App Store Connect / RevenueCat (docs/release-checklist.md).
+    expect(PRODUCT_KEYS.map(productId).sort()).toEqual(
+      ['noads', 'starter', 'hints_10', 'hints_30', 'coins_s', 'coins_l'].map((k) => `com.severgames.glowtrail.${k}`).sort(),
+    );
+    const checklist = readFileSync('docs/release-checklist.md', 'utf8');
+    expect(checklist).toContain('entitlement `no_ads`');
+    for (const k of PRODUCT_KEYS) expect(checklist).toContain(productId(k));
+  });
+});
+
+describe('ios:check: ключ RevenueCat', () => {
+  const appl = 'appl_knTcAljhsqpbpqEqBbYdFumyWHW';
+  it('appl_ — зелёный, пусто или test_ — красный', () => {
+    expect(revenueCatProblems({ VITE_REVENUECAT_IOS_KEY: appl })).toEqual([]);
+    expect(revenueCatProblems({})).toHaveLength(1);
+    expect(revenueCatProblems({ VITE_REVENUECAT_IOS_KEY: 'test_abcdefghijklmnopqrstu' })).toHaveLength(1);
+  });
+  it('TestFlight: Test Store по флагу допустим; App Store: test_… ни в окружении, ни в бандле', () => {
+    const tf = { VITE_REVENUECAT_IOS_KEY: appl, VITE_REVENUECAT_IOS_TEST_KEY: 'test_abcdefghijklmnopqrstu', VITE_RC_TEST_STORE: '1' };
+    expect(revenueCatProblems(tf, `const k="${appl}",t="test_abcdefghijklmnopqrstu"`)).toEqual([]);
+    expect(revenueCatProblems({ ...tf, VITE_ADMOB_TEST: '0' })).toHaveLength(2);
+    const store = { VITE_REVENUECAT_IOS_KEY: appl, VITE_ADMOB_TEST: '0' };
+    expect(revenueCatProblems(store, `const k="${appl}"`)).toEqual([]);
+    expect(revenueCatProblems(store, `const k="${appl}",t="test_abcdefghijklmnopqrstu"`)).toHaveLength(1);
+    // Бандл собран до ключа — cap sync не делали.
+    expect(revenueCatProblems(store, 'const k=""')).toHaveLength(1);
   });
 });
 

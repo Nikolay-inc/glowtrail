@@ -40,6 +40,13 @@ export function setMonetization(o: { ads?: AdsProvider; store?: StoreProvider; n
   if (o.now) clock = o.now;
   if (o.sessionStart !== undefined) sessionStart = o.sessionStart;
   retryAt = 0;
+  if (o.store) {
+    productCache = [];
+    productsLoaded = false;
+    productsLoading = null;
+    unavailableLogged = false;
+    storeStarted = false;
+  }
 }
 
 export const adsProvider = () => ads;
@@ -135,18 +142,55 @@ export function newSession() {
 
 export const noAdsOwned = () => shop().noAds || shop().starter;
 export const starterOwned = () => shop().starter;
-/** Стартовый набор есть в витрине: не куплен и «Без рекламы» ещё нет. */
-export const starterAvailable = () => starterVisible(shop());
+/** Стартовый набор есть в витрине: не куплен, «Без рекламы» ещё нет и товар есть в сторе (в вебе — для витрины). */
+export const starterAvailable = () => starterVisible(shop()) && (!store.supported || productForSale('starter'));
 
 let productCache: StoreProduct[] = [];
-/** Товары с ценами из стора (кэш до перезапуска; пусто — стор не ответил). */
-export async function loadProducts(): Promise<StoreProduct[]> {
-  if (!store.supported) return [];
-  const list = await store.products();
-  if (list.length) productCache = list;
-  return productCache;
+let productsLoaded = false;
+let productsLoading: Promise<StoreProduct[]> | null = null;
+let unavailableLogged = false;
+
+/**
+ * Товары с ценами из стора (кэш до перезапуска). Пусто — стор не ответил или товаров в нём ещё нет (пока в App Store
+ * Connect не созданы товары, RevenueCat отдаёт пустой список): витрина пишет «Покупки скоро появятся», стартовый
+ * набор и «Докупить» не предлагаются, в аналитику — одно событие store_unavailable за сессию, без ошибок.
+ */
+export function loadProducts(): Promise<StoreProduct[]> {
+  if (!store.supported) return Promise.resolve([]);
+  productsLoading ??= store
+    .products()
+    .catch(() => [] as StoreProduct[])
+    .then((list) => {
+      productsLoading = null;
+      productsLoaded = true;
+      if (list.length) productCache = list;
+      else if (!productCache.length && !unavailableLogged) {
+        unavailableLogged = true;
+        logOnly({ ev: 'store_unavailable', source: store.kind });
+      }
+      return productCache;
+    });
+  return productsLoading;
 }
 export const cachedProducts = () => productCache;
+
+/**
+ * Состояние покупок: none — платформа без покупок (веб), loading — список товаров ещё не пришёл, empty — товаров нет
+ * (скоро появятся), ready — есть хотя бы один товар.
+ */
+export type StoreStatus = 'none' | 'loading' | 'empty' | 'ready';
+export function storeStatus(): StoreStatus {
+  if (!store.supported) return 'none';
+  if (productCache.length) return 'ready';
+  return productsLoaded ? 'empty' : 'loading';
+}
+/** Товар можно купить: стор ответил и в нём есть этот товар. */
+export const productForSale = (key: ProductKey, list: StoreProduct[] = productCache) => list.some((p) => p.key === key);
+/**
+ * «Докупить» монеты в окне «Не хватает»: в приложении — только если в сторе есть наборы монет; в веб-версии —
+ * да (окно скажет «доступно в приложении»).
+ */
+export const buyCoinsOffered = () => !store.supported || productForSale('coins_s') || productForSale('coins_l');
 
 export function logStoreView(source: string) {
   logOnly({ ev: 'store_view', source });
@@ -188,11 +232,13 @@ function applyOwned(o: StoreOwned, mode: 'restore'): number {
   return n;
 }
 
-export type BuyResult = 'ok' | 'cancelled' | 'failed' | 'unsupported';
+export type BuyResult = 'ok' | 'cancelled' | 'failed' | 'unsupported' | 'unavailable';
 
 /** Купить товар: запрос к стору, начисление один раз на транзакцию, лог purchase_start/done/fail. */
 export async function buy(key: ProductKey): Promise<BuyResult> {
   if (!store.supported) return 'unsupported';
+  // Товара в сторе нет (ещё не созданы в App Store Connect) — не ходим в стор и не пишем purchase_fail.
+  if (!productForSale(key) && !productForSale(key, await loadProducts())) return 'unavailable';
   logOnly({ ev: 'purchase_start', product: key });
   const r = await store.purchase(key);
   if (!r.ok) {
@@ -234,7 +280,7 @@ export function starterOfferAfterAlmost(canShow = true): boolean {
 }
 
 function takeStarterOffer(trigger: 'win' | 'almost', levelNum: number): boolean {
-  if (!starterOfferDue({ shop: shop(), today: today(), trigger, levelNum, storeAvailable: store.supported })) return false;
+  if (!starterOfferDue({ shop: shop(), today: today(), trigger, levelNum, storeAvailable: productForSale('starter') })) return false;
   SaveService.update((d) => {
     d.economy = { ...d.economy, shop: recordStarterOffer(d.economy.shop, today()) };
     log(d, { ev: 'starter_offer', source: trigger });

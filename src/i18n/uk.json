@@ -803,6 +803,8 @@
   "store_starter": "Стартовий набір",
   "store_hints": "{n, plural, one {# підказка} few {# підказки} many {# підказок} other {# підказки}}",
   "store_coins": "{n} {coin}",
+  "store_soon": "Покупки скоро з’являться",
+  "store_soon_sub": "Ми готуємо набори підказок і монет та «Без реклами». Гру можна повністю пройти й без покупок.",
   "store_owned": "Куплено",
   "store_app_only": "Покупки доступні в застосунку Glowtrail для iPhone та Android",
   "store_in_app": "У застосунку",

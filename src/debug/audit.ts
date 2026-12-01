@@ -203,7 +203,10 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     },
   };
   // Р4: ролики и покупки (в аудите — тестовая реклама и тестовый магазин; «-web» — веб-версия без покупок).
-  const fakeStore = () => setMonetization({ store: testStore({ confirm: async () => false }) });
+  const fakeStore = () => {
+    setMonetization({ store: testStore({ confirm: async () => false }) });
+    return loadProducts();
+  };
   v['win-double'] = async () => {
     const s = (await start('Game', { levelIndex: 12 }, 1400)) as unknown as Any & { reward: object };
     s.closeOverlay?.();
@@ -251,6 +254,15 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     setMonetization({ store: noStore });
     await start('Shop', { tab: 'purchases' });
     fakeStore();
+  };
+  // Товаров в сторе ещё нет (не созданы в App Store Connect): «Покупки скоро появятся».
+  v['shop-purchases-soon'] = async () => {
+    setMonetization({ store: { ...testStore({ confirm: async () => false }), products: async () => [] } });
+    await loadProducts();
+    await start('Shop', { tab: 'purchases' });
+    // Витрина ещё раз спрашивает товары — даём ответу прийти (пусто, без перерисовки), потом тестовый магазин обратно.
+    await sleep(300);
+    await fakeStore();
   };
   v['shop-purchases-owned'] = async () => {
     SaveService.update((d) => void (d.economy.shop.noAds = true));

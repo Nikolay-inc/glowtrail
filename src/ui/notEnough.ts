@@ -10,6 +10,7 @@ import { questText, questRewardText } from './questText';
 import { Button } from './draw';
 import { richText } from './meta';
 import { Modal } from './Modal';
+import { buyCoinsOffered } from '../monetization/index';
 import { showBuyCoins } from './storeUi';
 import { C } from './theme';
 import { uiText } from './UIText';
@@ -82,7 +83,7 @@ export function showNotEnough(scene: Phaser.Scene, kind: 'light' | 'coins', need
   const m = new Modal(scene, { w: 920 });
   m.rich(t(kind === 'light' ? 'not_enough_light' : 'not_enough_coins', { n: need }), 52, '#ff9a8a');
   addEarnHints(scene, m, kind);
-  if (kind === 'coins') {
+  if (kind === 'coins' && buyCoinsOffered()) {
     m.buttons([
       new Button(scene, 0, 0, {
         w: 380,

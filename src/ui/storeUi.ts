@@ -1,12 +1,14 @@
 // Покупки в интерфейсе (Р4): витрина «Покупки» в магазине, окно стартового набора, «Докупить» монеты,
 // «Восстановить покупки». Цены — только из стора (RevenueCat), уже в валюте игрока; пока стор не ответил — «…».
+// Товаров в сторе нет (ещё не созданы в App Store Connect) — «Покупки скоро появятся» без цен и кнопок покупки,
+// стартовый набор и «Докупить» не предлагаются (monetization/index: storeStatus, productForSale, buyCoinsOffered).
 // В веб-версии покупок нет: витрина показывает товары с пометкой «доступно в приложении».
 
 import Phaser from 'phaser';
 import { sfx } from '../audio';
 import { PRODUCT_GRANTS, STARTER_ITEM, type ProductKey } from '../core/shop';
 import { fmt, t, tk } from '../i18n';
-import { buy, cachedProducts, loadProducts, logStoreView, noAdsOwned, restorePurchases, starterAvailable, storeSupported, type BuyResult } from '../monetization/index';
+import { buy, cachedProducts, loadProducts, logStoreView, noAdsOwned, productForSale, restorePurchases, starterAvailable, storeStatus, storeSupported, type BuyResult } from '../monetization/index';
 import { Button, drawIcon, type IconName } from './draw';
 import { itemIcon } from './itemPreview';
 import { drawCoin, richText, toast } from './meta';
@@ -35,12 +37,12 @@ export async function purchase(scene: Phaser.Scene, key: ProductKey, onDone?: ()
   if (!scene.scene.isActive()) return r;
   if (r === 'ok') {
     sfx.win();
-    toast(scene, t('purchase_done', { name: productLabel(key) }));
-    onDone?.();
+    toastThen(scene, t('purchase_done', { name: productLabel(key) }), onDone);
   } else if (r === 'failed') {
     sfx.invalid();
     toast(scene, t('purchase_failed'));
   } else if (r === 'unsupported') toast(scene, t('store_app_only'));
+  else if (r === 'unavailable') toast(scene, t('store_soon'));
   return r;
 }
 
@@ -50,8 +52,25 @@ export async function restoreWithToast(scene: Phaser.Scene, onDone?: () => void)
   const r = await restorePurchases();
   if (!scene.scene.isActive()) return;
   if (!r) return void toast(scene, t('restore_failed'));
-  toast(scene, r.noAds || r.restored > 0 ? t('restore_done') : t('restore_none'));
-  onDone?.();
+  // Перерисовывать экран — только если что-то вернулось (иначе сообщение пропало бы вместе со сценой).
+  if (r.noAds || r.restored > 0) toastThen(scene, t('restore_done'), onDone);
+  else toast(scene, t('restore_none'));
+}
+
+/**
+ * Сообщение и перерисовка экрана (onDone перезапускает сцену — тогда сообщение показываем уже на новой, иначе оно
+ * исчезло бы вместе со старой).
+ */
+function toastThen(scene: Phaser.Scene, msg: string, onDone?: () => void) {
+  if (!onDone) return toast(scene, msg);
+  const onCreate = () => toast(scene, msg);
+  scene.events.once(Phaser.Scenes.Events.CREATE, onCreate);
+  onDone();
+  // Сцена не перезапустилась (onDone только закрыл окно): таймер старой сцены дожил до следующего кадра — показываем здесь.
+  scene.time.delayedCall(0, () => {
+    scene.events.off(Phaser.Scenes.Events.CREATE, onCreate);
+    toast(scene, msg);
+  });
 }
 
 /** Кнопка «Купить за <цена>»; цена догружается из стора, если её ещё нет. */
@@ -177,12 +196,17 @@ function iconAt(scene: Phaser.Scene, key: ProductKey, x: number, y: number, size
 
 /** Витрина: стартовый набор (если доступен), «Без рекламы», подсказки и монеты, «Восстановить покупки». */
 export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: number }, refresh: () => void) {
-  logStoreView('shop');
   const L = 60;
   const R = W - 60;
   const cw = R - L;
   let y = area.top + 10;
   const app = storeSupported();
+  const status = storeStatus();
+  // Просмотр витрины — когда видно, что в ней (список товаров пришёл); «…» и перерисовка после загрузки — не считаем.
+  if (status !== 'loading') logStoreView('shop');
+  if (status === 'loading' || status === 'empty') return drawStoreSoon(scene, area, status, refresh);
+  // Есть ли товар: в приложении — только пришедшие из стора; в веб-версии витрина показывает все («в приложении»).
+  const has = (key: ProductKey) => !app || productForSale(key);
   if (!app) {
     uiText(scene, W / 2, y + 30, t('store_app_only'), { w: cw, lines: 2, size: 32, color: '#ffd36b' });
     y += 90;
@@ -201,7 +225,7 @@ export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: 
     y += h + 26;
   }
   // «Без рекламы».
-  {
+  if (has('noads') || noAdsOwned()) {
     const h = 150;
     card(scene, W / 2, y + h / 2, cw, h);
     iconAt(scene, 'noads', L + 90, y + h / 2, 84);
@@ -222,7 +246,9 @@ export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: 
   const half = (cw - 24) / 2;
   for (const pair of [['hints_10', 'hints_30'], ['coins_s', 'coins_l']] as const) {
     const h = 230;
+    if (!pair.some(has)) continue;
     pair.forEach((key, i) => {
+      if (!has(key)) return;
       const cx = L + half / 2 + i * (half + 24);
       card(scene, cx, y + h / 2, half, h);
       iconAt(scene, key, cx, y + 46, 64);
@@ -236,4 +262,30 @@ export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: 
   }
   // Восстановить покупки (обязательно для App Store).
   if (app) new Button(scene, W / 2, Math.min(y + 50, area.bottom - 50), { w: 520, h: 96, icon: 'restart', label: t('restore_purchases'), fontSize: 32, onClick: () => void restoreWithToast(scene, refresh) });
+}
+
+/**
+ * Товаров в сторе нет (или список ещё грузится): «Покупки скоро появятся» без цен и кнопок покупки,
+ * «Восстановить покупки» остаётся. Список запрашивается снова; пришли товары — витрина перерисовывается.
+ */
+function drawStoreSoon(scene: Phaser.Scene, area: { top: number; bottom: number }, status: 'loading' | 'empty', refresh: () => void) {
+  const L = 60;
+  const R = W - 60;
+  const cw = R - L;
+  const y = area.top + 10;
+  const h = 300;
+  card(scene, W / 2, y + h / 2, cw, h);
+  const ig = scene.add.graphics().setPosition(W / 2, y + 80);
+  drawIcon(ig, 'bag', 90, C.icon);
+  if (status === 'loading') uiText(scene, W / 2, y + 190, '…', { w: cw - 80, size: 48 });
+  else {
+    uiText(scene, W / 2, y + 160, t('store_soon'), { w: cw - 80, size: 42, color: '#ffd36b' });
+    uiText(scene, W / 2, y + 200, t('store_soon_sub'), { w: cw - 80, h: 80, lines: 2, size: 26, color: C.textDim, bold: false, originY: 0 });
+  }
+  new Button(scene, W / 2, Math.min(y + h + 90, area.bottom - 50), { w: 520, h: 96, icon: 'restart', label: t('restore_purchases'), fontSize: 32, onClick: () => void restoreWithToast(scene, refresh) });
+  // Метка жизни экрана: при перезапуске сцены или уходе с неё объект уничтожается — тогда не перерисовываем.
+  const alive = scene.add.zone(0, 0, 1, 1);
+  void loadProducts().then(() => {
+    if (alive.active && storeStatus() !== status) refresh();
+  });
 }

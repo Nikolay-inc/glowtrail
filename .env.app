@@ -8,3 +8,8 @@ VITE_SUPABASE_ANON_KEY=sb_publishable_n1kD18VCGt54-z_wZogaMw_95GCpecK
 # Сборка для App Store — VITE_ADMOB_TEST=0 (см. docs/release-checklist.md).
 VITE_ADMOB_IOS_REWARDED=ca-app-pub-3850971552291763/1641752597
 VITE_ADMOB_IOS_INTERSTITIAL=ca-app-pub-3850971552291763/6289950759
+
+# RevenueCat iOS — боевой публичный ключ SDK (не секрет: вшивается в приложение). Пока в App Store Connect нет товаров,
+# RevenueCat отдаёт пустой список — магазин пишет «Покупки скоро появятся» (см. docs/release-checklist.md).
+# Ключ Test Store (test_…) — только в VITE_REVENUECAT_IOS_TEST_KEY и при VITE_RC_TEST_STORE=1, не для App Store.
+VITE_REVENUECAT_IOS_KEY=appl_knTcAljhsqpbpqEqBbYdFumyWHW

@@ -171,15 +171,19 @@ function revenueCat(apiKey: string): StoreProvider {
   return {
     kind: 'revenuecat',
     supported: true,
+    // Вызывается после первого кадра, когда приложение активно (main.ts → startStore). Ошибка настройки — покупок
+    // просто нет (витрина «скоро появятся»), без исключений и записей в консоль.
     init(appUserId) {
       ready ??= (async () => {
-        const { p } = await P();
-        await p.configure({ apiKey, appUserID: appUserId || null });
-        return true;
-      })().catch(() => {
-        ready = null;
-        return false;
-      });
+        try {
+          const { p } = await P();
+          await p.configure({ apiKey, appUserID: appUserId || null });
+          return true;
+        } catch {
+          ready = null;
+          return false;
+        }
+      })();
       return ready.then(() => undefined);
     },
     async products() {
@@ -221,7 +225,8 @@ function revenueCat(apiKey: string): StoreProvider {
       try {
         return ownedFromCustomerInfo((await (await P()).p.restorePurchases()).customerInfo);
       } catch {
-        return null;
+        // Синхронизация с App Store не удалась (нет входа в Apple ID, отменили) — то, что RevenueCat уже знает.
+        return this.owned();
       }
     },
     async owned() {
