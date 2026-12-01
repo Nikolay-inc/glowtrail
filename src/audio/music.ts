@@ -185,6 +185,8 @@ export class NightMusic {
   persistentNodes = 0;
   /** Сколько совиных «уху» запланировано (без далёких ответов) — для теста. */
   owlCount = 0;
+  /** Громкость из настроек (0–1), множитель к MUSIC_VOLUME. */
+  private level = 1;
 
   constructor(rand: () => number = Math.random) {
     this.rand = rand;
@@ -357,8 +359,8 @@ export class NightMusic {
         if (--left > 0) return;
         for (const n of v.nodes) n.disconnect();
         v.fade.disconnect();
-        this.liveNodes -= total;
-        this.voices.delete(v);
+        // Голос старого (сброшенного) графа уже не считается.
+        if (this.voices.delete(v)) this.liveNodes -= total;
       };
       s.start(v.at);
       s.stop(v.end);
@@ -503,7 +505,11 @@ export class NightMusic {
 
   /** Запустить (или продолжить) с плавным появлением за 3 с. Звать после касания (политика автозапуска iOS). */
   start(ctx: Ctx, interval = true) {
-    if (!this.ctx) this.build(ctx);
+    // Новый контекст (старый закрыла система — iOS после сворачивания): граф старого мёртв, строим заново.
+    if (this.ctx !== ctx) {
+      this.reset();
+      this.build(ctx);
+    }
     if (this.playing) return;
     this.playing = true;
     const now = ctx.currentTime;
@@ -514,7 +520,7 @@ export class NightMusic {
     const g = this.master!.gain;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(MUSIC_VOLUME, now + FADE_IN);
+    g.linearRampToValueAtTime(MUSIC_VOLUME * this.level, now + FADE_IN);
     this.tick();
     if (interval && !this.timer) this.timer = setInterval(() => this.tick(), 500);
   }
@@ -532,6 +538,38 @@ export class NightMusic {
       clearInterval(this.timer);
       this.timer = null;
     }
+  }
+
+  /** Забыть граф (контекст закрыт): таймер, голоса, счётчики узлов, расписание — всё с нуля. Настроение и громкость остаются. */
+  reset() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.playing = false;
+    this.ctx = null;
+    this.master = this.duckGain = this.dry = this.wet = this.reverbSend = null;
+    this.droneLp = this.windBp = null;
+    this.windGain = this.cricketGain = this.cricketBus = this.leafBus = null;
+    this.droneOscs = [];
+    this.voices.clear();
+    this.liveNodes = 0;
+    this.persistentNodes = 0;
+    this.nextChord = this.nextBell = this.nextChirp = this.nextOwl = 0;
+    this.transitionAttack = 0;
+  }
+
+  /** Громкость из настроек (0–1): плавно за 0,15 с, если музыка играет. */
+  setLevel(v: number) {
+    this.level = Math.max(0, Math.min(1, v));
+    if (!this.ctx || !this.playing || !this.master) return;
+    const now = this.ctx.currentTime;
+    const g = this.master.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(MUSIC_VOLUME * this.level, now + 0.15);
+  }
+
+  getLevel() {
+    return this.level;
   }
 
   /** На экране победы музыка мягко приглушается на 2 с. */

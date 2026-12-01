@@ -160,6 +160,8 @@
   "profile_hints": "{n, plural, one {hint} other {hints}}",
   "set_music": "Music",
   "set_sounds": "Sounds",
+  "set_sound": "Sound",
+  "sound_title": "Sound & music",
   "set_vibration": "Vibration",
   "set_stats": "Stats",
   "wardrobe": "Wardrobe",

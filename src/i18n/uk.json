@@ -160,6 +160,8 @@
   "profile_hints": "{n, plural, one {підказка} few {підказки} many {підказок} other {підказки}}",
   "set_music": "Музика",
   "set_sounds": "Звуки",
+  "set_sound": "Звук",
+  "sound_title": "Звук і музика",
   "set_vibration": "Вібрація",
   "set_stats": "Статистика",
   "wardrobe": "Гардероб",

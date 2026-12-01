@@ -242,6 +242,11 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     s.showPrivacy();
     await sleep(500);
   };
+  v['profile-sound'] = async () => {
+    const s = (await start('Profile')) as unknown as Any;
+    s.showSound();
+    await sleep(500);
+  };
   v['shop-purchases-web'] = async () => {
     setMonetization({ store: noStore });
     await start('Shop', { tab: 'purchases' });

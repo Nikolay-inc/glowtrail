@@ -49,7 +49,10 @@ export class Modal {
     this.panel = scene.add.graphics();
     this.body.add(this.panel);
     this.root.add(this.body);
-    if (opts.closable !== false) this.dim.on('pointerup', () => this.close());
+    // Закрывает только тап, начатый на фоне: палец, уехавший с ползунка или кнопки за край окна, окно не закрывает.
+    let downOnDim = false;
+    this.dim.on('pointerdown', () => (downOnDim = true));
+    if (opts.closable !== false) this.dim.on('pointerup', () => downOnDim && this.close());
   }
 
   /** Ширина содержимого (без полей). */

@@ -29,7 +29,7 @@ import {
   type InterstitialCtx,
 } from '../src/monetization/rules';
 import { createStore, noStore, ownedFromCustomerInfo, testStore } from '../src/monetization/store';
-import { memoryBackend, migrate, SaveService } from '../src/save/SaveService';
+import { memoryBackend, migrate, SAVE_VERSION, SaveService } from '../src/save/SaveService';
 
 const S = adSettings(REMOTE_DEFAULTS);
 const MIN = 60_000;
@@ -147,7 +147,7 @@ describe('покупки: начисление один раз на транза
 
   it('сохранение v11: старое — пустой раздел покупок, мусор отбрасывается', () => {
     const d = migrate({ version: 10, progress: {}, economy: { coinsEarned: 5 } });
-    expect(d.version).toBe(12);
+    expect(d.version).toBe(SAVE_VERSION);
     expect(d.economy.shop).toEqual(defaultShop());
     expect(d.progress.privacyAsked).toBe(false);
     expect(normalizeShop({ noAds: 'yes', tx: ['a', 'a', 3, ''], starter: true }).tx).toEqual(['a']);

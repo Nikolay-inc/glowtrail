@@ -3,7 +3,7 @@ import { analyticsAllowed, consentDue, consentRegion, FIREBASE_EVENT_NAMES, fire
 import { firebaseWebConfig, sentryDsn } from '../src/analytics/config';
 import { parseRemote, REMOTE_DEFAULTS } from '../src/analytics/remoteConfig';
 import { scrubEmails } from '../src/analytics/scrub';
-import { memoryBackend, migrate, newLogEntries, SaveService, type LogEvent } from '../src/save/SaveService';
+import { memoryBackend, migrate, newLogEntries, SAVE_VERSION, SaveService, type LogEvent } from '../src/save/SaveService';
 import { logEvent } from '../src/storage';
 import { mergeSaves, toCloudPayload } from '../src/cloud/merge';
 
@@ -68,7 +68,7 @@ describe('согласие на статистику', () => {
 
   it('выбор хранится в сохранении (v9), старые сохранения — «не спрашивали», при входе в аккаунт — с этого устройства', () => {
     const old = migrate({ version: 8, progress: { unlocked: ['valley-01'], stars: {} }, log: [] });
-    expect(old.version).toBe(12);
+    expect(old.version).toBe(SAVE_VERSION);
     expect(old.progress.analytics).toBe('');
     expect(migrate({ version: 9, progress: { analytics: 'no' } }).progress.analytics).toBe('no');
     expect(migrate({ version: 9, progress: { analytics: 'maybe' } }).progress.analytics).toBe('');

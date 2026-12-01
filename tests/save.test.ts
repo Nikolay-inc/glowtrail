@@ -43,6 +43,8 @@ describe('SaveService', () => {
       muted: true,
       music: true,
       vibration: true,
+      sfxVolume: 1,
+      musicVolume: 1,
       language: '',
       analytics: '',
       worlds: ['valley'],

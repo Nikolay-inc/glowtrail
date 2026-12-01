@@ -4,7 +4,8 @@
 
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/index';
-import { isMusicOn, isMuted, setMusicOn, setMuted, sfx } from '../audio';
+import { getMusicVolume, getSfxVolume, isMusicOn, isMuted, setMusicOn, setMusicVolume, setMuted, setSfxVolume, sfx } from '../audio';
+import { Slider } from '../ui/slider';
 import { isVibrationOn, setVibration } from '../haptics';
 import { displayName, getProfile, levelsPassed, totalStars } from '../profile';
 import { WARDROBE } from '../core/wardrobe';
@@ -81,11 +82,22 @@ export class ProfileScene extends Phaser.Scene {
       text(this, x, y + 40, label, 26, C.textDim, false, { w: 204, lines: 2, h: 60 });
     });
 
-    // Настройки: звук, вибрация, статистика, «Как играть»
+    // Настройки: звук (окно с выключателями и громкостью музыки и эффектов), вибрация, статистика, «Как играть»
     const sy = topY + 740;
+    const col = (i: number) => W / 2 + (i - 1.5) * 235;
+    const soundIcon = (): IconName => (isMusicOn() || !isMuted() ? 'sound' : 'mute');
+    const soundBtn: Button = new Button(this, col(0), sy, {
+      w: 200,
+      h: 116,
+      icon: soundIcon(),
+      onClick: () => {
+        sfx.tap();
+        this.showSound(() => soundBtn.setIcon(soundIcon()));
+      },
+    });
     const toggle = (i: number, setting: string, on: () => boolean, set: (v: boolean) => void, iconOn: IconName, iconOff: IconName) => {
-      const b: Button = new Button(this, W / 2 + (i - 2) * 200, sy, {
-        w: 176,
+      const b: Button = new Button(this, col(i), sy, {
+        w: 200,
         h: 116,
         icon: on() ? iconOn : iconOff,
         onClick: () => {
@@ -96,12 +108,10 @@ export class ProfileScene extends Phaser.Scene {
         },
       });
     };
-    toggle(0, 'music', isMusicOn, setMusicOn, 'music', 'nomusic');
-    toggle(1, 'sounds', () => !isMuted(), (v) => setMuted(!v), 'sound', 'mute');
-    toggle(2, 'vibration', isVibrationOn, setVibration, 'vibrate', 'novibrate');
-    new Button(this, W / 2 + 200, sy, { w: 176, h: 116, icon: 'stats', onClick: () => this.go('Stats') });
-    new Button(this, W / 2 + 400, sy, {
-      w: 176,
+    toggle(1, 'vibration', isVibrationOn, setVibration, 'vibrate', 'novibrate');
+    new Button(this, col(2), sy, { w: 200, h: 116, icon: 'stats', onClick: () => this.go('Stats') });
+    new Button(this, col(3), sy, {
+      w: 200,
       h: 116,
       icon: 'help',
       onClick: () => {
@@ -110,7 +120,7 @@ export class ProfileScene extends Phaser.Scene {
         this.scene.pause();
       },
     });
-    [t('set_music'), t('set_sounds'), t('set_vibration'), t('set_stats'), t('tutorial_replay')].forEach((l, i) => text(this, W / 2 + (i - 2) * 200, sy + 92, l, 24, C.textDim, false, { w: 190, lines: 2, h: 66 }));
+    [t('set_sound'), t('set_vibration'), t('set_stats'), t('tutorial_replay')].forEach((l, i) => text(this, col(i), sy + 92, l, 24, C.textDim, false, { w: 215, lines: 2, h: 66 }));
 
     // Образ: Lumo, сколько вещей, кнопка «Гардероб» (выбор и покупка — в магазине)
     const e = getEconomy();
@@ -213,6 +223,49 @@ export class ProfileScene extends Phaser.Scene {
   }
 
   private syncedOnce = false;
+
+  /**
+   * Окно «Звук»: для музыки и для эффектов — выключатель (иконка) и ползунок громкости 0–100 %.
+   * Музыка меняется сразу, эффекты — пример звука, когда палец отпущен. Настройки устройства (в облако не уходят).
+   */
+  showSound(onClose?: () => void) {
+    const m = new Modal(this, { w: 900, onClose });
+    m.title(t('sound_title'), 56);
+    const row = (label: string, setting: 'music' | 'sounds', on: () => boolean, set: (v: boolean) => void, iconOn: IconName, iconOff: IconName, get: () => number, setVol: (v: number) => void, sample: () => void) => {
+      m.add(uiText(this, 0, 0, label, { w: m.inner, size: 34, color: C.textDim, bold: false }), 44, 8);
+      const c = this.add.container(0, 0);
+      const bw = 130;
+      const sw = m.inner - bw - 70;
+      const slider = new Slider(this, m.inner / 2 - sw / 2 - 20, 0, {
+        w: sw,
+        value: get(),
+        onChange: (v) => setting === 'music' && setVol(v),
+        onCommit: (v) => {
+          setVol(v);
+          logEvent({ ev: 'settings_change', item: `${setting}_volume`, value: String(Math.round(v * 100)) });
+          if (setting === 'sounds') sample();
+        },
+      }).setEnabled(on());
+      const b: Button = new Button(this, -m.inner / 2 + bw / 2, 0, {
+        w: bw,
+        h: 100,
+        icon: on() ? iconOn : iconOff,
+        onClick: () => {
+          set(!on());
+          b.setIcon(on() ? iconOn : iconOff);
+          slider.setEnabled(on());
+          logEvent({ ev: 'settings_change', item: setting, value: on() ? 'on' : 'off' });
+          sfx.tap();
+        },
+      });
+      c.add([b, slider]);
+      m.add(c, 104, 28);
+    };
+    row(t('set_music'), 'music', isMusicOn, setMusicOn, 'music', 'nomusic', getMusicVolume, setMusicVolume, () => undefined);
+    row(t('set_sounds'), 'sounds', () => !isMuted(), (v) => setMuted(!v), 'sound', 'mute', getSfxVolume, setSfxVolume, () => sfx.place(2, false));
+    m.open();
+    return m;
+  }
 
   /** Выбор языка: ru / en / uk; «как в системе» — снять выбор. */
   /** «Конфиденциальность»: политика, «Настройки конфиденциальности» (форма Google UMP, в приложении), анонимная статистика. */

@@ -47,6 +47,8 @@ export function mergeSaves(local: SaveData, cloud: CloudPayload | null): SaveDat
     muted: lp.muted, // звук — настройка устройства
     music: lp.music, // музыка — тоже
     vibration: lp.vibration, // вибрация — тоже
+    sfxVolume: lp.sfxVolume, // громкость звуков — тоже
+    musicVolume: lp.musicVolume, // громкость музыки — тоже
     language: lp.language, // язык — тоже
     analytics: lp.analytics, // согласие на статистику — выбор на этом устройстве
     worlds: [...new Set([...lp.worlds, ...cp.worlds])], // миры, куда уже вошли, — объединение

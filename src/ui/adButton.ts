@@ -13,11 +13,11 @@ import { C } from './theme';
 
 /** Показ рекламы без звуков игры (AdMob играет свой звук поверх WebView). */
 export async function withAdAudio<T>(fn: () => Promise<T>): Promise<T> {
-  suspendAudio();
+  suspendAudio('ad');
   try {
     return await fn();
   } finally {
-    resumeAudio();
+    resumeAudio('ad');
   }
 }
 

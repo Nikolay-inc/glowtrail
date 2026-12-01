@@ -5,7 +5,7 @@
 import { avatarIndex } from '../core/wardrobe';
 import { defaultEconomy, economyFromProgress, normalizeEconomy, type Economy } from '../core/economy';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 14;
 export const SAVE_KEY = 'glowtrail.save';
 /** Старый формат (до SaveService): прогресс и лог лежали в двух ключах. */
 export const LEGACY_KEYS = { progress: 'glowtrail.progress.v1', log: 'glowtrail.log.v1' } as const;
@@ -31,6 +31,10 @@ export interface Progress {
   music: boolean;
   /** Вибрация (настройка устройства, в облако не уходит). */
   vibration: boolean;
+  /** Громкость эффектов 0–1 (ползунок «Звуки»; настройка устройства). Выключатель — `muted`. */
+  sfxVolume: number;
+  /** Громкость музыки 0–1 (ползунок «Музыка»; настройка устройства). Выключатель — `music`. */
+  musicVolume: number;
   /** Язык интерфейса (ru / en / uk); пусто — язык системы. Настройка устройства. */
   language: string;
   /**
@@ -214,7 +218,7 @@ export function memoryBackend(initial: Record<string, string> = {}): SaveBackend
 /** Первый уровень игры — открыт всегда. */
 export const FIRST_LEVEL_ID = 'valley-01';
 
-export const defaultProgress = (): Progress => ({ unlocked: [FIRST_LEVEL_ID], stars: {}, attempts: {}, lossStreak: {}, skipped: {}, fireflies: {}, muted: false, music: true, vibration: true, language: '', analytics: '', worlds: ['valley'], privacyAsked: false, reminder: '' });
+export const defaultProgress = (): Progress => ({ unlocked: [FIRST_LEVEL_ID], stars: {}, attempts: {}, lossStreak: {}, skipped: {}, fireflies: {}, muted: false, music: true, vibration: true, sfxVolume: 1, musicVolume: 1, language: '', analytics: '', worlds: ['valley'], privacyAsked: false, reminder: '' });
 
 /**
  * До версии 4 уровни хранились по номеру 1, 2, 3… Это уровни первого мира «Долина» — они остались на своих местах,
@@ -307,6 +311,10 @@ export function normalizeProgress(raw: unknown): Progress {
   if (typeof raw.muted === 'boolean') p.muted = raw.muted;
   if (typeof raw.music === 'boolean') p.music = raw.music;
   if (typeof raw.vibration === 'boolean') p.vibration = raw.vibration;
+  for (const key of ['sfxVolume', 'musicVolume'] as const) {
+    const v = raw[key];
+    if (typeof v === 'number' && Number.isFinite(v)) p[key] = Math.max(0, Math.min(1, v));
+  }
   if (raw.language === 'ru' || raw.language === 'en' || raw.language === 'uk') p.language = raw.language;
   if (raw.analytics === 'yes' || raw.analytics === 'no') p.analytics = raw.analytics;
   if (raw.privacyAsked === true) p.privacyAsked = true;
@@ -369,7 +377,9 @@ function normalizeLog(raw: unknown): LogEvent[] {
  *      сохранения — пустой раздел и false.
  * v12 — «Ежедневная тропа» и «Ночной поход» (`economy.trail`, `economy.hike`), `progress.reminder` — напоминание о
  *      тропе (настройка устройства). Старые сохранения — пустые: серия с нуля, похода не было, напоминание не спрашивали.
- * Шаги идут цепочкой: v1 → … → v12, поэтому любое старое сохранение доходит до текущей версии.
+ * v14 — громкость звуков и музыки (`progress.sfxVolume`, `progress.musicVolume`, 0–1, настройки устройства). Старые
+ *      сохранения — 100 %; выключатели `muted` и `music` остаются как были (выключенный звук остаётся выключенным).
+ * Шаги идут цепочкой: v1 → … → v14, поэтому любое старое сохранение доходит до текущей версии.
  */
 export function migrate(raw: unknown, legacy?: { progress: unknown; log: unknown }): SaveData {
   let data: Record<string, unknown> | null = null;
@@ -406,6 +416,7 @@ export function migrate(raw: unknown, legacy?: { progress: unknown; log: unknown
   // v10 → v11: `economy.shop` пустой (normalizeEconomy) — ничего не куплено, счётчики рекламы с нуля;
   // `progress.privacyAsked` = false — в приложении при следующем запуске покажется форма согласия и запрос ATT.
   // v11 → v12: `economy.trail` и `economy.hike` пустые (normalizeEconomy), `progress.reminder` = '' (normalizeProgress).
+  // v13 → v14: `progress.sfxVolume` и `progress.musicVolume` = 1 (normalizeProgress); `muted`/`music` — как были.
   profile.avatar = avatarIndex(economy.wardrobe.look);
   return {
     version: SAVE_VERSION,

@@ -137,6 +137,8 @@ export class BoardView {
   private dust!: Phaser.GameObjects.Particles.ParticleEmitter;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly sound: boolean;
+  /** Номер ноты шага по кругу пентатоники (sfx.place). */
+  private noteStep = 0;
   private readonly hasExit: boolean;
   /** Где сейчас стоит Lumo (индекс клетки) и куда смотрит. */
   private lumoIdx = -1;
@@ -1140,12 +1142,12 @@ export class BoardView {
           this.lumo.angle = 0;
           this.lumo.setScale(Math.sign(this.lumo.scaleX || 1), 1);
           this.face(r.dirOut);
-          // Свет дошёл до клетки: искры, мягкое «бум» и лёгкая вибрация шага.
+          // Свет дошёл до клетки: искры, мягкая нота пентатоники (по кругу) и лёгкая вибрация шага.
           const c = this.center(r.idx);
           this.dust.explode(jump ? 10 : r.forced ? 3 : 6, c.x, c.y + s * 0.2);
           this.flash(c.x, c.y, s * 2.4);
           if (this.sound && !r.forced) {
-            sfx.thump();
+            sfx.place(this.noteStep++, false);
             sfx.footstep(i);
           }
           // След при ходьбе (гардероб).
