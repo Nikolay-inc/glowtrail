@@ -9,6 +9,8 @@
 
 import { defaultQuests, mergeQuests, normalizeQuests, type QuestState } from './questState';
 import { defaultShop, mergeShop, normalizeShop, type ShopState } from './shop';
+import { defaultTrail, mergeTrail, normalizeTrail, type TrailState } from './trail';
+import { defaultHike, mergeHike, normalizeHike, type HikeState } from './hike';
 import { BONUS, bonusesOf, BUILDINGS, buildingDef, costOf, discounted, districtBuildings, DECOR_SLOTS, STREETS_PER_DISTRICT, decorVariants, type Bonuses, type BuildingDef, type DistrictId, type Reward } from './villageData';
 import { CHEST_ITEMS as CHEST_LIST, defaultWardrobe, grantItem, itemBaseCost, itemById, mergeWardrobe, normalizeWardrobe, wardrobeFromSkins, wear, type Cost, type WardrobeState } from './wardrobe';
 
@@ -64,6 +66,10 @@ export interface Economy {
   challenges: { earned: string[]; bloomed: Record<string, string> };
   /** Покупки и реклама (Р4, src/core/shop.ts): «Без рекламы», обработанные транзакции, счётчики роликов. */
   shop: ShopState;
+  /** «Ежедневная тропа» (Р3б, src/core/trail.ts): пройденные и замороженные дни, лучшая серия. */
+  trail: TrailState;
+  /** «Ночной поход» (Р3б, src/core/hike.ts): этап, огоньки, продолжение, выданные награды по выходным. */
+  hike: HikeState;
 }
 
 /** Монеты за повтор уровня без улучшения: 1-й, 2-й, 3-й, дальше — за день. */
@@ -111,6 +117,8 @@ export function defaultEconomy(): Economy {
     replays: { day: '', counts: {} },
     challenges: { earned: [], bloomed: {} },
     shop: defaultShop(),
+    trail: defaultTrail(),
+    hike: defaultHike(),
   };
 }
 
@@ -509,6 +517,9 @@ export function normalizeEconomy(raw: unknown): Economy {
   }
   // v11: покупки и реклама.
   e.shop = normalizeShop(raw.shop);
+  // v12: «Ежедневная тропа» и «Ночной поход».
+  e.trail = normalizeTrail(raw.trail);
+  e.hike = normalizeHike(raw.hike);
   return e;
 }
 
@@ -554,6 +565,9 @@ export function mergeEconomy(local: Economy, cloud: Economy | null): Economy {
     challenges: { earned: [...new Set([...local.challenges.earned, ...cloud.challenges.earned])], bloomed: { ...cloud.challenges.bloomed, ...local.challenges.bloomed } },
     // Покупки: «Без рекламы» — «или», обработанные транзакции — объединение (одна покупка не начислится дважды).
     shop: mergeShop(local.shop, cloud.shop),
+    // Тропа: пройденные и замороженные дни — объединение (серия считается заново); поход — лучшее для игрока.
+    trail: mergeTrail(local.trail, cloud.trail),
+    hike: mergeHike(local.hike, cloud.hike),
   };
 }
 

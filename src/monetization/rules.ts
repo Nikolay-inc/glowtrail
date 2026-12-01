@@ -6,8 +6,8 @@ import type { RemoteValues } from '../analytics/remoteConfig';
 import type { ShopState } from '../core/shop';
 
 /** Места роликов по выбору игрока. */
-export type RewardedPlace = 'hint' | 'plus3' | 'double_coins' | 'daily_double';
-export const REWARDED_PLACES: readonly RewardedPlace[] = ['hint', 'plus3', 'double_coins', 'daily_double'];
+export type RewardedPlace = 'hint' | 'plus3' | 'double_coins' | 'daily_double' | 'trail_double' | 'hike_continue';
+export const REWARDED_PLACES: readonly RewardedPlace[] = ['hint', 'plus3', 'double_coins', 'daily_double', 'trail_double', 'hike_continue'];
 
 export interface AdSettings {
   enabled: boolean;

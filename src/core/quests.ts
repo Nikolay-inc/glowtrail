@@ -1,6 +1,7 @@
 // Задания жителей: 3 в день (лёгкое, среднее, трудное; награды — монеты, монеты, свет) и большое на неделю
 // (монеты + сундук). Задания выбираются детерминированно по дню и только из того, что игрок уже видел:
 // светлячки, прыжок, «отложить», ночь, поворотный мост, гаснущий фонарь — после первого уровня с ними;
+// «Пройди тропу дня» и (только в недельных) «Дойди до 3-го этапа ночного похода» — когда режим открыт;
 // «улучши результат» — только если есть уровень, который можно улучшить. Прогресс копится от событий игры.
 
 import { grant, type Economy } from './economy';
@@ -19,6 +20,10 @@ export interface Seen {
   night: boolean;
   turnbridge: boolean;
   fade: boolean;
+  /** «Ежедневная тропа» открыта (Р3б) — задание «Пройди тропу дня». */
+  trail?: boolean;
+  /** «Ночной поход» открыт — недельное задание «Дойди до 3-го этапа». */
+  hike?: boolean;
 }
 
 export interface QuestContext {
@@ -48,6 +53,7 @@ const POOLS: Record<'easy' | 'mid' | 'hard' | 'weekly', PoolItem[]> = {
     ['fireflies', 4, 'fireflies'],
     ['stash', 3, 'stash'],
     ['nohint', 2, null],
+    ['trail', 1, 'trail'],
   ],
   hard: [
     ['three', 2, null],
@@ -62,6 +68,7 @@ const POOLS: Record<'easy' | 'mid' | 'hard' | 'weekly', PoolItem[]> = {
     ['stars', 35, null],
     ['fireflies', 20, 'fireflies'],
     ['three', 8, null],
+    ['hike3', 1, 'hike'],
   ],
 };
 const TIERS = ['easy', 'mid', 'hard'] as const;
@@ -70,7 +77,7 @@ const TIERS = ['easy', 'mid', 'hard'] as const;
 export function allowed(need: Need, ctx: QuestContext): boolean {
   if (need === null) return true;
   if (need === 'improve') return ctx.improvable;
-  return ctx.seen[need];
+  return !!ctx.seen[need];
 }
 
 /** Детерминированный генератор от строки (день, неделя). */
@@ -139,11 +146,17 @@ export function ensureQuests(e: Economy, today: string, ctx: QuestContext): Econ
 export type QuestEvent =
   | { type: 'win'; stars: number; fireflies: number; improved: boolean; hint: boolean; night: boolean; turnbridge: boolean; fade: boolean }
   | { type: 'tile'; jump: boolean }
-  | { type: 'stash' };
+  | { type: 'stash' }
+  /** Пройдена тропа дня (Р3б). */
+  | { type: 'trail' }
+  /** Пройден этап stage «Ночного похода». */
+  | { type: 'hike'; stage: number };
 
 function gain(kind: QuestKind, ev: QuestEvent): number {
   if (ev.type === 'tile') return kind === 'tiles' ? 1 : kind === 'jump' && ev.jump ? 1 : 0;
   if (ev.type === 'stash') return kind === 'stash' ? 1 : 0;
+  if (ev.type === 'trail') return kind === 'trail' ? 1 : 0;
+  if (ev.type === 'hike') return kind === 'hike3' && ev.stage === 3 ? 1 : 0;
   switch (kind) {
     case 'win':
       return 1;

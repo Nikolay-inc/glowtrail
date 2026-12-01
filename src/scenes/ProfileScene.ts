@@ -24,6 +24,8 @@ import { showNameDialog } from '../ui/NameDialog';
 import { addTabBar, toast } from '../ui/meta';
 import { openPrivacy, sendFeedback } from '../feedback';
 import { versionLabel } from '../version';
+import { isNative } from '../platform';
+import { reminderChoice, setReminderOn } from '../notify';
 import { currentLook } from '../ui/skins';
 import { Account } from '../cloud/account';
 import { openAuthDialog } from '../ui/AuthDialog';
@@ -126,7 +128,27 @@ export class ProfileScene extends Phaser.Scene {
     uiText(this, W / 2 - 250, cy + 28, t('profile_items', { n: e.wardrobe.owned.length, total: WARDROBE.length }), { w: tw, size: 28, color: C.textDim, bold: false, originX: 0, align: 'left' });
 
     // Язык интерфейса
-    new Button(this, W / 2, cy + 150, { w: 520, h: 96, icon: 'globe', label: t('language_button', { lang: t(`lang_${getLocale() === 'qps' ? 'en' : getLocale()}` as 'lang_en') }), fontSize: 34, onClick: () => this.chooseLanguage() });
+    const langBtn = new Button(this, W / 2, cy + 150, { w: 520, h: 96, icon: 'globe', label: t('language_button', { lang: t(`lang_${getLocale() === 'qps' ? 'en' : getLocale()}` as 'lang_en') }), fontSize: 34, onClick: () => this.chooseLanguage() });
+    // Напоминание о «Ежедневной тропе» в 19:00 — только в приложении.
+    if (isNative() || (globalThis as { __glowAudit?: boolean }).__glowAudit) {
+      const remLabel = () => t(reminderChoice() === 'on' ? 'set_reminder_on' : 'set_reminder_off');
+      const rem: Button = new Button(this, W / 2, cy + 150, {
+        w: 300,
+        h: 96,
+        icon: 'lantern',
+        label: remLabel(),
+        fontSize: 30,
+        onClick: () => {
+          sfx.tap();
+          void setReminderOn(reminderChoice() !== 'on').then(() => {
+            if (!this.scene.isActive()) return;
+            rem.setLabel(remLabel());
+            logEvent({ ev: 'settings_change', item: 'reminder', value: reminderChoice() === 'on' ? 'on' : 'off' });
+          });
+        },
+      });
+      layoutRow([langBtn, rem], W / 2, 24);
+    }
 
     // Средний ряд: в приложении — «Восстановить покупки» (требование App Store), в вебе — анонимная статистика.
     // Статистика и форма согласия Google (UMP) — ещё и в окне «Конфиденциальность».

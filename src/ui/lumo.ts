@@ -181,7 +181,7 @@ const STAFF_HAND = { x: 0.31, y: 0.17 };
 const STAFF_B = { x: 0.28, y: 0.41 };
 const STAFF_T = { x: 0.35, y: -0.03 };
 
-const LONG_OUTFITS = new Set(['outfit-cloak', 'outfit-long-cloak', 'outfit-robe', 'outfit-star-robe', 'outfit-apron']);
+const LONG_OUTFITS = new Set(['outfit-cloak', 'outfit-long-cloak', 'outfit-robe', 'outfit-star-robe', 'outfit-apron', 'outfit-wanderer']);
 
 /** Где фонарь на посохе (центр свечения), в единицах s при взгляде вправо. */
 export function lanternPos(staffId: string): Pt {
@@ -194,6 +194,8 @@ export function lanternPos(staffId: string): Pt {
       return { x: 0.36, y: -0.13 };
     case 'staff-moon':
       return { x: 0.36, y: -0.14 };
+    case 'staff-wanderer':
+      return { x: 0.47, y: -0.02 };
     default:
       return { x: 0.37, y: -0.13 };
   }
@@ -450,6 +452,40 @@ const domeHalf = (rx: number, ry: number, cy: number, y: number) => rx * Math.sq
 
 function hatFront(p: Pen, hat: string, pal: Palette) {
   switch (hat) {
+    case 'hat-wanderer': {
+      // Шляпа путника: широкие мягкие поля, вмятина на тулье, лента и перо
+      const felt = 0x5a6a3a;
+      const feltD = 0x3e4a28;
+      p.ellipse(0, -0.125, 0.72, 0.14, feltD);
+      p.ellipse(0, -0.135, 0.66, 0.11, felt);
+      p.poly(cat(quad(-0.18, -0.13, -0.2, -0.32, -0.08, -0.34, 8), quad(-0.08, -0.34, 0, -0.29, 0.08, -0.34, 4), quad(0.08, -0.34, 0.2, -0.32, 0.18, -0.13, 8)), felt);
+      p.poly(cat(quad(0.04, -0.33, 0.12, -0.3, 0.18, -0.13, 6), [0.06, -0.13]), feltD, 0.45);
+      p.rect(-0.185, -0.2, 0.37, 0.05, 0x7a4a2a);
+      p.rect(-0.185, -0.2, 0.37, 0.012, 0xffffff, 0.18);
+      // Перо за лентой
+      const quill = quad(0.12, -0.17, 0.26, -0.3, 0.3, -0.48, 10);
+      p.poly(cat(quad(0.12, -0.17, 0.3, -0.26, 0.31, -0.48, 10), quad(0.31, -0.48, 0.2, -0.33, 0.13, -0.17, 10)), pal.trim);
+      p.stroke(quill, 0.01, 0xffffff, 0.7);
+      p.ellipse(-0.08, -0.28, 0.06, 0.08, 0xffffff, 0.1, 0.2);
+      break;
+    }
+    case 'hat-headlamp': {
+      // Шапка ночного похода с налобным фонариком (луч светится)
+      const knit = 0x2a3466;
+      p.poly(arcP(0, -0.12, 0.225, 0.23, Math.PI, Math.PI * 2, 18), knit);
+      p.ellipse(-0.08, -0.27, 0.1, 0.04, 0xffffff, 0.12, -0.3);
+      for (let i = 0; i < 5; i++) p.line(-0.16 + i * 0.08, -0.15, -0.14 + i * 0.07, -0.3, 0.008, 0x1a2248, 0.6);
+      p.rect(-0.245, -0.18, 0.49, 0.08, 0x1a2248, 1, 0.04);
+      p.circle(0, -0.37, 0.05, 0xc8ff7a);
+      p.circle(-0.015, -0.385, 0.016, 0xffffff, 0.6);
+      // Ремешок и фонарик
+      p.rect(-0.24, -0.15, 0.48, 0.03, 0xc8ff7a, 1, 0.012);
+      p.circle(0, -0.135, 0.075, 0xfff6c0, 0.25);
+      p.rect(-0.05, -0.17, 0.1, 0.07, 0x3a3a48, 1, 0.02);
+      p.circle(0, -0.135, 0.028, 0xfff6c0);
+      p.circle(-0.008, -0.142, 0.01, 0xffffff);
+      break;
+    }
     case 'hat-floppy': {
       // Мягкий колпак, кончик свисает влево, кисточка
       const body = cat(quad(0.225, -0.115, 0.2, -0.36, -0.02, -0.405, 10), quad(-0.02, -0.405, -0.22, -0.42, -0.32, -0.26, 10), quad(-0.32, -0.26, -0.22, -0.32, -0.15, -0.26, 6), quad(-0.15, -0.26, -0.21, -0.2, -0.225, -0.115, 6));
@@ -707,7 +743,10 @@ function sleeveOf(outfit: string, pal: Palette): { c: number; wide: boolean; cuf
       return { c: pal.dark, wide: false, cuff: pal.dark };
     case 'outfit-cloak':
     case 'outfit-long-cloak':
+    case 'outfit-wanderer':
       return { c: pal.dark, wide: false, cuff: pal.dark };
+    case 'outfit-parka':
+      return { c: pal.main, wide: false, cuff: pal.trim };
     default:
       return { c: pal.main, wide: false, cuff: pal.dark };
   }
@@ -762,7 +801,7 @@ function hand(p: Pen, x: number, y: number, mittens = false, dx = 0, dy = 1) {
 }
 
 function outfitBack(p: Pen, outfit: string, pal: Palette) {
-  if (outfit === 'outfit-long-cloak') {
+  if (outfit === 'outfit-long-cloak' || outfit === 'outfit-wanderer') {
     // Откинутый капюшон за спиной
     p.ellipse(0, 0.07, 0.46, 0.18, pal.dark);
     p.ellipse(0, 0.06, 0.34, 0.1, mix(pal.dark, 0x000000, 0.3));
@@ -772,6 +811,26 @@ function outfitBack(p: Pen, outfit: string, pal: Palette) {
 function outfitBody(p: Pen, outfit: string, pal: Palette) {
   const { main, dark, trim } = pal;
   switch (outfit) {
+    case 'outfit-wanderer': {
+      // Дорожный плащ: как длинный, но с поясом, пряжкой, заплатой и пыльным подолом
+      outfitBody(p, 'outfit-long-cloak', pal);
+      p.poly(cat(quad(-0.23, 0.27, 0, 0.3, 0.23, 0.27, 10), quad(0.235, 0.31, 0, 0.34, -0.235, 0.31, 10)), 0x5a3a22);
+      p.rect(-0.035, 0.278, 0.07, 0.05, GOLD_DARK, 1, 0.01);
+      p.rect(-0.02, 0.29, 0.04, 0.026, 0x5a3a22, 1, 0.004);
+      p.rect(0.12, 0.35, 0.07, 0.06, mix(main, 0xffffff, 0.2), 1, 0.01);
+      for (const [x1, y1, x2, y2] of [[0.125, 0.355, 0.185, 0.355], [0.125, 0.405, 0.185, 0.405]]) p.line(x1, y1, x2, y2, 0.006, dark, 0.8);
+      p.stroke(quad(-0.36, 0.415, 0, 0.44, 0.36, 0.415, 12), 0.016, mix(main, 0xc8a878, 0.5), 0.8);
+      break;
+    }
+    case 'outfit-parka': {
+      // Куртка ночного похода: как куртка, с молнией, светоотражающими полосами и меховой опушкой
+      outfitBody(p, 'outfit-jacket', pal);
+      p.line(0, 0.15, 0, 0.35, 0.016, 0xd8d8e0);
+      p.rect(-0.25, 0.22, 0.5, 0.026, trim, 0.9, 0.01);
+      p.rect(-0.25, 0.22, 0.5, 0.008, 0xffffff, 0.5, 0.004);
+      for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) p.circle(sx * (0.06 + i * 0.022), 0.115 + i * 0.012, 0.02, 0xece6da);
+      break;
+    }
     case 'outfit-long-cloak': {
       p.poly(bell(0.14, 0.05, 0.37, 0.425, 0.02, 0.03), main);
       p.poly([-0.03, 0.15, 0.03, 0.15, 0.085, 0.43, -0.085, 0.43], dark);
@@ -942,6 +1001,17 @@ function outfitBody(p: Pen, outfit: string, pal: Palette) {
 
 function accessoryBack(p: Pen, acc: string) {
   switch (acc) {
+    case 'acc-bedroll': {
+      // Скатка-одеяло поперёк спины, над плечами
+      p.rect(-0.36, -0.02, 0.72, 0.13, 0x8a3a3a, 1, 0.065);
+      p.ellipse(-0.36, 0.045, 0.06, 0.13, 0x6a2a2a);
+      p.ellipse(-0.36, 0.045, 0.03, 0.07, 0xe8c07a, 0.8);
+      p.ellipse(0.36, 0.045, 0.06, 0.13, 0x6a2a2a);
+      p.ellipse(0.36, 0.045, 0.03, 0.07, 0xe8c07a, 0.8);
+      for (const x of [-0.22, 0.22]) p.rect(x - 0.02, -0.03, 0.04, 0.15, 0x4a2f20, 1, 0.01);
+      p.rect(-0.3, 0.0, 0.6, 0.018, 0xffffff, 0.15, 0.009);
+      break;
+    }
     case 'acc-backpack': {
       p.rect(-0.37, 0.06, 0.24, 0.26, 0x8a5a33, 1, 0.06);
       p.rect(-0.37, 0.06, 0.24, 0.1, 0x6a4226, 1, 0.05);
@@ -973,6 +1043,24 @@ function accessoryBack(p: Pen, acc: string) {
 
 function accessoryFront(p: Pen, acc: string) {
   switch (acc) {
+    case 'acc-bedroll': {
+      p.line(-0.15, 0.1, 0.12, 0.33, 0.026, 0x4a2f20);
+      p.rect(-0.02, 0.2, 0.04, 0.03, GOLD_DARK, 1, 0.006);
+      break;
+    }
+    case 'acc-compass': {
+      // Компас на шнурке: латунный корпус, стрелка
+      p.stroke(quad(-0.11, 0.1, -0.06, 0.2, 0.0, 0.25, 8), 0.008, 0x6a4a2a);
+      p.stroke(quad(0.11, 0.1, 0.06, 0.2, 0.0, 0.25, 8), 0.008, 0x6a4a2a);
+      p.circle(0, 0.29, 0.06, GOLD_DARK);
+      p.circle(0, 0.29, 0.048, 0xfff6e0);
+      p.tri(-0.012, 0.29, 0.012, 0.29, 0, 0.25, 0xd04a5e);
+      p.tri(-0.012, 0.29, 0.012, 0.29, 0, 0.33, 0x3a3a48);
+      p.circle(0, 0.29, 0.008, GOLD_DARK);
+      p.circle(0, 0.228, 0.012, GOLD_DARK);
+      p.circle(-0.02, 0.27, 0.01, 0xffffff, 0.6);
+      break;
+    }
     case 'acc-scarf': {
       const sc = 0xe0574a;
       p.poly([-0.06, 0.15, -0.025, 0.15, -0.1, 0.34, -0.155, 0.32], sc);
@@ -1103,6 +1191,22 @@ function drawStaff(p: Pen, staff: string) {
     p.line(STAFF_B.x - 0.01, STAFF_B.y - 0.04, top.x - 0.008, top.y + 0.04, w * 0.3, hi, 0.7);
   };
   switch (staff) {
+    case 'staff-wanderer': {
+      // Дорожный посох с сучками; фонарь висит на коротком сучке
+      p.line(STAFF_B.x, STAFF_B.y, 0.36, -0.12, 0.05, 0x5a3a22);
+      p.line(STAFF_B.x - 0.01, STAFF_B.y - 0.04, 0.352, -0.08, 0.014, WOOD_LIGHT, 0.6);
+      for (const t of [0.3, 0.62]) p.circle(STAFF_B.x + (0.36 - STAFF_B.x) * t, STAFF_B.y + (-0.12 - STAFF_B.y) * t, 0.03, 0x4a2f1a);
+      p.line(0.355, -0.08, 0.47, -0.13, 0.026, 0x5a3a22);
+      p.line(L.x, -0.12, L.x, L.y - 0.075, 0.009, METAL);
+      p.rect(L.x - 0.055, L.y - 0.075, 0.11, 0.02, METAL, 1, 0.008);
+      p.rect(L.x - 0.05, L.y - 0.06, 0.1, 0.11, FRAME, 1, 0.025);
+      p.rect(L.x - 0.034, L.y - 0.042, 0.068, 0.074, C.lanternOn, 1, 0.018);
+      p.rect(L.x - 0.045, L.y + 0.05, 0.09, 0.02, METAL, 1, 0.008);
+      lanternFlame(p, L.x, L.y - 0.005, 0.026);
+      // Ремешок у руки
+      p.line(0.29, 0.2, 0.33, 0.22, 0.02, 0xa8402a);
+      break;
+    }
     case 'staff-round': {
       shaft(STAFF_T);
       p.rect(L.x - 0.04, L.y + 0.075, 0.08, 0.03, METAL, 1, 0.01);
@@ -1681,13 +1785,24 @@ function foxBody(p: Pen) {
   p.ellipse(0.05, -0.02, 0.06, 0.035, BLUSH, 0.5);
 }
 // Мотылёк
-function mothWing(p: Pen, sx: number) {
-  const wc = 0xd8cdea;
-  p.ellipse(sx * 0.2, -0.12, 0.36, 0.28, wc, 1, sx * -0.35);
-  p.ellipse(sx * 0.16, 0.08, 0.24, 0.2, 0xc6b8de, 1, sx * 0.4);
-  p.circle(sx * 0.22, -0.13, 0.055, 0xffb84d);
-  p.circle(sx * 0.22, -0.13, 0.028, 0x3a3350);
-  p.circle(sx * 0.15, 0.09, 0.025, 0x8a7ab0);
+interface MothColors {
+  wing: number;
+  wing2: number;
+  eye: number;
+  pupil: number;
+  dot: number;
+}
+const MOTH_DAY: MothColors = { wing: 0xd8cdea, wing2: 0xc6b8de, eye: 0xffb84d, pupil: 0x3a3350, dot: 0x8a7ab0 };
+/** Ночной мотылёк (коллекция «Ночной поход»): тёмно-синие крылья со светящимися пятнами. */
+const MOTH_NIGHT: MothColors = { wing: 0x2e3a7a, wing2: 0x232c60, eye: 0xc8ff7a, pupil: 0x101830, dot: 0x9cc8ff };
+const mothColors = (petId: string) => (petId === 'pet-nightmoth' ? MOTH_NIGHT : MOTH_DAY);
+function mothWing(p: Pen, sx: number, mc: MothColors = MOTH_DAY) {
+  if (mc === MOTH_NIGHT) p.ellipse(sx * 0.2, -0.12, 0.46, 0.38, mc.eye, 0.12, sx * -0.35);
+  p.ellipse(sx * 0.2, -0.12, 0.36, 0.28, mc.wing, 1, sx * -0.35);
+  p.ellipse(sx * 0.16, 0.08, 0.24, 0.2, mc.wing2, 1, sx * 0.4);
+  p.circle(sx * 0.22, -0.13, 0.055, mc.eye);
+  p.circle(sx * 0.22, -0.13, 0.028, mc.pupil);
+  p.circle(sx * 0.15, 0.09, 0.025, mc.dot);
   p.stroke(arcP(sx * 0.2, -0.12, 0.16, 0.12, Math.PI * 1.1, Math.PI * 1.6, 8).map((v, i) => (i % 2 === 0 ? sx * Math.abs(v) : v)), 0.01, 0xffffff, 0.5);
 }
 function mothBody(p: Pen) {
@@ -1756,9 +1871,10 @@ export function drawPet(g: G, s: number, petId: string) {
       foxBody(p);
       break;
     case 'pet-moth':
+    case 'pet-nightmoth':
       p.ellipse(0, 0.45, 0.3, 0.07, 0x000000, 0.18);
-      mothWing(p, -1);
-      mothWing(p, 1);
+      mothWing(p, -1, mothColors(petId));
+      mothWing(p, 1, mothColors(petId));
       mothBody(p);
       break;
     case 'pet-mushroom':
@@ -1835,14 +1951,15 @@ export function createPet(scene: Phaser.Scene, s: number, petId: string): Phaser
       tw({ targets: body, scaleY: 1.03, y: -0.012 * u, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       break;
     }
-    case 'pet-moth': {
+    case 'pet-moth':
+    case 'pet-nightmoth': {
       const sh = gfx();
       new Pen(sh, u).ellipse(0, 0.45, 0.3, 0.07, 0x000000, 0.18);
       const fly = scene.add.container(0, 0);
       const wl = gfx();
-      mothWing(new Pen(wl, u), -1);
+      mothWing(new Pen(wl, u), -1, mothColors(petId));
       const wr = gfx();
-      mothWing(new Pen(wr, u), 1);
+      mothWing(new Pen(wr, u), 1, mothColors(petId));
       const body = gfx();
       mothBody(new Pen(body, u));
       fly.add([wl, wr, body]);
@@ -1885,7 +2002,7 @@ export function createPet(scene: Phaser.Scene, s: number, petId: string): Phaser
 // ---------------------------------------------------------------------------
 // След при ходьбе
 
-export type TrailShape = 'spark' | 'petal' | 'star' | 'snow' | 'leaf' | 'firefly';
+export type TrailShape = 'spark' | 'petal' | 'star' | 'snow' | 'leaf' | 'firefly' | 'step';
 export interface TrailConfig {
   tints: number[];
   texture: 'glow' | 'dot';
@@ -1906,6 +2023,12 @@ export function trailConfig(trailId: string): TrailConfig | null {
       return { tints: [0x9dff5c, 0x5cae4a, 0xe8a03a, 0xc8ff7a], texture: 'dot', shape: 'leaf' };
     case 'trail-fireflies':
       return { tints: [C.firefly, C.fireflyGlow], texture: 'glow', shape: 'firefly' };
+    case 'trail-footprints':
+      // Следы путника: отпечатки сапог тёплых земляных оттенков.
+      return { tints: [0xe8c07a, 0xc8a070, 0xffe0a8], texture: 'dot', shape: 'step' };
+    case 'trail-moonbeams':
+      // Лунные блики: серебристо-голубые звёздочки.
+      return { tints: [0xcfe6ff, 0x9cc8ff, 0xffffff, 0xc8ff7a], texture: 'glow', shape: 'star' };
     case 'trail-aurora':
       // Северное сияние: бирюза, зелень и сирень, звёздочки.
       return { tints: [0x7affd8, 0x9dff9a, 0xc9a8ff, 0x8ad8ff], texture: 'glow', shape: 'star' };
@@ -1944,6 +2067,11 @@ function drawTrailShape(g: G, shape: TrailShape, cx: number, cy: number, r: numb
       p.poly(cat(quad(-0.8, 0.5, -0.6, -0.6, 0.85, -0.6, 10), quad(0.85, -0.6, 0.6, 0.6, -0.8, 0.5, 10)), color, alpha);
       p.line(-0.9, 0.62, 0.5, -0.35, 0.1, 0x000000, alpha * 0.25);
       break;
+    case 'step':
+      // Отпечаток сапога: подошва и каблук
+      p.ellipse(0, -0.25, 0.9, 1.1, color, alpha);
+      p.ellipse(0, 0.62, 0.7, 0.5, color, alpha);
+      break;
     case 'firefly':
       p.circle(0, 0, 0.9, color, alpha * 0.25);
       p.circle(0, 0, 0.45, color, alpha);
@@ -1957,7 +2085,7 @@ function drawTrailShape(g: G, shape: TrailShape, cx: number, cy: number, r: numb
 
 /** Текстуры фигурных частиц ('trail-petal', 'trail-star', 'trail-snow', 'trail-leaf') — один раз. */
 export function ensureTrailTextures(scene: Phaser.Scene) {
-  for (const shape of ['petal', 'star', 'snow', 'leaf'] as const) {
+  for (const shape of ['petal', 'star', 'snow', 'leaf', 'step'] as const) {
     const key = `trail-${shape}`;
     if (scene.textures.exists(key)) continue;
     const g = scene.make.graphics({ x: 0, y: 0 }, false);

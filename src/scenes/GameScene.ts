@@ -82,6 +82,12 @@ import { trayLayout, type TrayLayout } from '../ui/layout';
 import { irisIn } from '../ui/fx';
 import { EASE_TILES, STUCK } from '../stuck';
 import { stretchLayout } from '../ui/viewport';
+import { hikeLoseLight, hikeStageWin, hikeStatus, trailDouble, trailsDone, trailWin, type StageReward, type TrailReward } from '../modes';
+import type { Variant } from '../levels/packs';
+import { HIKE_LIGHTS, HIKE_STAGE_COUNT } from '../core/hike';
+import { drawFlame } from '../ui/modeCards';
+import { showChestReveal } from '../ui/chestReveal';
+import { maybeAskReminder, rescheduleTrailReminder } from '../notify';
 
 // Позиции панелей в раскладке 1080×1920; на высоком экране верх поднимается, низ опускается (stretchLayout).
 const TOP_Y = 105;
@@ -108,11 +114,26 @@ interface Press {
 /** Событие на game.events: свой уровень из редактора закончен — вернуться в редактор. */
 export const EDITOR_RETURN = 'editor-return';
 
-/** Данные сцены: уровень из списка (по индексу) или свой уровень из редактора. */
+/**
+ * Режимы Р3б: уровень «Ежедневной тропы» (день, вариант пачки) или этап «Ночного похода» (вся цепочка — чтобы
+ * перейти к следующему этапу). Прогресс уровней не пишется, награды — свои (src/modes.ts).
+ */
+export type PlayMode =
+  | { kind: 'daily'; level: Level; day: string; variant: Variant; number: number }
+  | { kind: 'hike'; level: Level; stage: number; variant: Variant; levels: Level[] };
+
+/** Данные сцены: уровень из списка (по индексу), свой уровень из редактора или уровень режима (тропа, поход). */
 export interface GameSceneData {
   levelIndex?: number;
   custom?: Level;
+  mode?: PlayMode;
+  /** Для карты (Menu): сразу открыть окно похода (огоньки погасли — продолжить можно там). */
+  openHike?: boolean;
 }
+
+/** Поражения подряд на уровне тропы за сессию (облегчение колоды и мигающая подсказка; в прогресс не пишутся). */
+const modeLosses = new Map<string, number>();
+let modeAttempts = 0;
 
 /** Облегчённые колоды считаются один раз за сессию. */
 const easedDecks = new Map<string, TileKind[]>();
@@ -122,6 +143,11 @@ export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   /** Свой уровень из редактора: прогресс и лог не пишем, выход — обратно в редактор. */
   private custom: Level | null = null;
+  /** Режим тропы или похода (null — обычный уровень). */
+  private mode: PlayMode | null = null;
+  /** Награды режима этой победы (окно победы). */
+  private trailReward: TrailReward | null = null;
+  private stageReward: StageReward | null = null;
   private state!: GameState;
   private board!: BoardView;
   private cards: TileCard[] = [];
@@ -196,6 +222,9 @@ export class GameScene extends Phaser.Scene {
 
   init(data: GameSceneData) {
     this.custom = data.custom ?? null;
+    this.mode = data.mode ?? null;
+    this.trailReward = null;
+    this.stageReward = null;
     this.levelIndex = Phaser.Math.Clamp(data.levelIndex ?? 0, 0, LEVELS.length - 1);
     this.cards = [];
     this.previews = [];
@@ -212,12 +241,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   private get level(): Level {
-    return this.custom ?? LEVELS[this.levelIndex];
+    return this.mode?.level ?? this.custom ?? LEVELS[this.levelIndex];
   }
 
   /** Данные, чтобы начать этот же уровень заново. */
   private again(): GameSceneData {
-    return this.custom ? { custom: this.custom } : { levelIndex: this.levelIndex };
+    return this.mode ? { mode: this.mode } : this.custom ? { custom: this.custom } : { levelIndex: this.levelIndex };
+  }
+
+  /** Уровень не из обычного списка (редактор, тропа, поход): прогресс уровней не пишется. */
+  private get offList() {
+    return !!this.custom || !!this.mode;
+  }
+
+  /** В походе подсказок нет. */
+  private get noHints() {
+    return this.mode?.kind === 'hike';
   }
 
   /** Лог событий (для своего уровня из редактора — не пишем). */
@@ -245,11 +284,11 @@ export class GameScene extends Phaser.Scene {
       setMusicMood(pal);
       this.events.once('shutdown', () => setMusicMood('night'));
     }
-    this.streak = this.custom ? 0 : lossStreak(level.id);
+    this.streak = this.custom || this.mode?.kind === 'hike' ? 0 : this.mode ? (modeLosses.get(level.id) ?? 0) : lossStreak(level.id);
 
     // Верхняя панель: уровень и строка цели (арка + фонари «зажжено/всего»)
     new Button(this, 90, this.topY, { w: 130, h: 130, icon: 'menu', onClick: () => this.leave('Menu') });
-    text(this, W / 2, this.topY - 22, this.custom ? t('custom_level') : t('level_n', { n: level.num }), 50, C.text, true, { w: 460 });
+    text(this, W / 2, this.topY - 22, this.titleText(), 50, C.text, true, { w: 460 });
     this.badgesG = this.add.graphics().setDepth(1);
     this.goalText = text(this, 0, this.topY + 58, '', 40).setOrigin(0, 0.5).setDepth(2);
     this.ffText = text(this, 0, this.topY + 58, '', 40).setOrigin(0, 0.5).setDepth(2);
@@ -261,7 +300,7 @@ export class GameScene extends Phaser.Scene {
     recordPlayDay(); // если сессия перешла через полночь
     const look = currentLook();
     const ab = abilities();
-    this.board = new BoardView(this, level, { x: 40, y: BOARD_Y - up, w: 1000, h: BOARD_H + up + down }, { look, road: roadStyleOf(look), arch: archStyleOf(look), brightFireflies: this.custom ? 0 : villageBonuses(getEconomy()).brightFireflies, nightLight: this.custom ? 0 : villageBonuses(getEconomy()).nightLight, maxCell: 250, sound: true });
+    this.board = new BoardView(this, level, { x: 40, y: BOARD_Y - up, w: 1000, h: BOARD_H + up + down }, { look, road: roadStyleOf(look), arch: archStyleOf(look), brightFireflies: this.offList ? 0 : villageBonuses(getEconomy()).brightFireflies, nightLight: this.custom ? 0 : villageBonuses(getEconomy()).nightLight, maxCell: 250, sound: true });
 
     // Лоток
     const slotsG = this.add.graphics();
@@ -294,13 +333,20 @@ export class GameScene extends Phaser.Scene {
     this.previews = px.map((x) => new MiniCard(this, x, this.previewY, n <= 2 ? 72 : 60));
 
     // Нижняя панель: подсказка и (после серии поражений) пропуск уровня
-    const showSkip = this.streak >= STUCK.skip;
+    const showSkip = !this.mode && this.streak >= STUCK.skip;
     const hintX = showSkip ? W / 2 - 190 : W / 2;
     this.hintBtn = new Button(this, hintX, this.bottomY, { w: 340, h: 116, icon: 'bulb', label: this.hintLabel(), fontSize: 40, onClick: () => this.onHint() });
     if (showSkip) {
       const skip = new Button(this, W / 2 + 190, this.bottomY, { w: 340, h: 116, icon: 'skip', label: t('skip'), fontSize: 40, onClick: () => this.skipLevel() });
       // Кнопки растут под текст — ставим их рядом по фактической ширине.
       layoutRow([this.hintBtn, skip], W / 2, 30);
+    }
+    // Поход: подсказок нет — вместо кнопки огоньки похода.
+    if (this.noHints) {
+      this.hintBtn.setVisible(false);
+      const st = hikeStatus().state;
+      const fg = this.add.graphics();
+      for (let i = 0; i < HIKE_LIGHTS; i++) drawFlame(fg, W / 2 + (i - 1) * 90, this.bottomY, 34, i < st.lights);
     }
 
     this.hintRing = this.add.graphics().setDepth(9);
@@ -346,7 +392,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Незаметное облегчение после серии поражений (только для уровней с колодой).
-    const extra = !level.tileSet && this.streak >= STUCK.ease ? EASE_TILES : 0;
+    const extra = !level.tileSet && this.mode?.kind !== 'hike' && this.streak >= STUCK.ease ? EASE_TILES : 0;
     let deck = level.deck;
     if (extra > 0) {
       // Обычно колоды посчитаны заранее (npm run ease); если нет — считаем на месте один раз.
@@ -369,7 +415,8 @@ export class GameScene extends Phaser.Scene {
     const m = level.metrics;
     this.usedHint = false;
     this.hintsUsed = 0;
-    this.attempt = this.custom ? 1 : startAttempt(level.id, { ...(m ? { rating: m.rating, trap: m.trap, roads: m.roads } : {}), goal_type: level.goal });
+    this.attempt = this.custom ? 1 : this.mode ? ++modeAttempts : startAttempt(level.id, { ...(m ? { rating: m.rating, trap: m.trap, roads: m.roads } : {}), goal_type: level.goal });
+    if (this.mode?.kind === 'daily') logEvent({ ev: 'daily_start', level: level.id, day: this.mode.number, variant: this.mode.variant, attempt: this.attempt });
     if (extra > 0) this.log({ ev: 'auto_ease', level: level.id, attempt: this.attempt, added: extra, streak: this.streak });
     this.t0 = Date.now();
     this.board.setRoad(this.state);
@@ -377,10 +424,10 @@ export class GameScene extends Phaser.Scene {
     this.refresh(false);
     // Уровень появляется из темноты — свет расходится от фонаря Lumo.
     irisIn(this, this.board.lumo.x, this.board.lumo.y);
-    if (this.streak >= STUCK.pulseHint) this.pulse(this.hintBtn);
+    if (this.streak >= STUCK.pulseHint && !this.noHints) this.pulse(this.hintBtn);
     if (isTutorialActive(level.num)) logTutorialStep(`level_${level.num}_start`, level.id);
     // Новый элемент на уровне — сначала карточка правила с живой анимацией; потом карточка цели и подсказки.
-    const rules = this.custom ? [] : pendingRules(level);
+    const rules = this.offList ? [] : pendingRules(level);
     if (rules.length) {
       this.time.delayedCall(650, () => {
         this.game.events.once(RULES_CLOSED, () => this.showGoalCard(() => this.startTips()));
@@ -700,7 +747,7 @@ export class GameScene extends Phaser.Scene {
       : null;
     if (peaksTip) this.tip(peaksTip[0], above(peaksTip[1]), 'above');
     // Две неудачи подряд — показываем, где подсказка.
-    else if (this.streak >= STUCK.pulseHint) this.tip('hint', { x: this.hintBtn.x, y: this.bottomY - 58 }, 'above');
+    else if (this.streak >= STUCK.pulseHint && !this.noHints) this.tip('hint', { x: this.hintBtn.x, y: this.bottomY - 58 }, 'above');
   }
 
   /** Подсказка обучения по id (один раз за игру). */
@@ -711,7 +758,7 @@ export class GameScene extends Phaser.Scene {
   /** Бездействие 15 с — подсказка про кнопку «Подсказка». */
   private resetIdle() {
     this.idleTimer?.remove();
-    if (hasSeenTip('hint')) return;
+    if (hasSeenTip('hint') || this.noHints) return;
     this.idleTimer = this.time.delayedCall(IDLE_HINT_SECONDS * 1000, () => {
       if (this.state.status === 'playing' && !this.overlay && !this.busy && !this.goalCard) this.tip('hint', { x: this.hintBtn.x, y: this.bottomY - 58 }, 'above');
     });
@@ -963,6 +1010,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onHint() {
+    if (this.noHints) return;
     if (this.busy || this.overlay || this.state.status !== 'playing') return;
     if (this.activeHint) return; // подсказка уже показана
     // Подсказки кончились (3 бесплатные в день + запас) — купить за монеты или «за рекламу».
@@ -1532,6 +1580,34 @@ export class GameScene extends Phaser.Scene {
   }
 
   private leave(scene: 'Menu' | 'Game', data: GameSceneData = {}) {
+    // Поход: выход посреди начатой попытки гасит огонёк (как перезапуск) — сначала спросим.
+    if (this.hikeAttemptAtRisk()) return this.confirmHikeLeave(() => this.leaveNow(scene, data));
+    this.leaveNow(scene, data);
+  }
+
+  /** Попытка похода начата и не закончена: выход или «Заново» погасят огонёк. */
+  private hikeAttemptAtRisk() {
+    return this.mode?.kind === 'hike' && this.state.status === 'playing' && tilesPlaced(this.state) > 0 && !this.ended;
+  }
+
+  private confirmHikeLeave(go: () => void) {
+    if (this.overlay) this.closeOverlay();
+    const { o, top } = this.makeOverlay('rollback', 520);
+    o.add(text(this, W / 2, top + 110, t('hike_leave_title'), 54, C.text, true, { w: 820, lines: 2 }));
+    o.add(text(this, W / 2, top + 220, t('hike_leave_text'), 36, C.textDim, false, { w: 800, lines: 3 }));
+    const yes = new Button(this, 0, top + 400, { w: 380, h: 120, label: t('hike_leave_yes'), onClick: () => {
+      this.closeOverlay();
+      hikeLoseLight();
+      this.logAbandon();
+      go();
+    } });
+    const no = new Button(this, 0, top + 400, { w: 320, h: 120, label: t('cancel'), primary: true, onClick: () => this.closeOverlay() });
+    layoutRow([no, yes], W / 2, 30);
+    o.add([no, yes]);
+    o.on('primary', () => this.closeOverlay());
+  }
+
+  private leaveNow(scene: 'Menu' | 'Game', data: GameSceneData = {}) {
     this.logAbandon();
     sfx.tap();
     this.cameras.main.fadeOut(180, 11, 15, 39);
@@ -1550,6 +1626,8 @@ export class GameScene extends Phaser.Scene {
 
   private restart() {
     if (this.state.status === 'won') return;
+    // Поход: огоньков не осталось — заново нельзя (окно продолжения).
+    if (this.mode?.kind === 'hike' && this.state.status !== 'playing' && hikeStatus().over) return;
     this.leave('Game', this.again());
   }
 
@@ -1581,12 +1659,22 @@ export class GameScene extends Phaser.Scene {
     if (s.level.fireflies.length > 0) {
       this.log({ ev: 'fireflies_collected', level: s.level.id, attempt: this.attempt, fireflies: ff, firefliesTotal: s.level.fireflies.length });
     }
-    const prog = this.custom ? null : loadProgress();
+    const prog = this.offList ? null : loadProgress();
     const before = prog ? { stars: prog.stars[s.level.id] ?? 0, ff: prog.fireflies[s.level.id] ?? 0 } : null;
-    this.reward = this.custom ? { coins: 0, light: 0, bonusCoins: 0, bonusLight: 0 } : recordWinRewards(s.level.id, stars, ff, nextLevelOf(s.level)?.id ?? null);
-    this.challengeGift = this.custom ? null : challengeReward(s.level.id);
-    // Межуровневая реклама: счётчик пройденных уровней (обучение и уровни до 15 не считаются).
-    if (!this.custom) onLevelWin(s.level.num, isTutorialActive(s.level.num));
+    this.reward = this.offList ? { coins: 0, light: 0, bonusCoins: 0, bonusLight: 0 } : recordWinRewards(s.level.id, stars, ff, nextLevelOf(s.level)?.id ?? null);
+    this.challengeGift = this.offList ? null : challengeReward(s.level.id);
+    // Межуровневая реклама: счётчик пройденных уровней (обучение и уровни до 15 не считаются; тропа и поход — тоже).
+    if (!this.offList) onLevelWin(s.level.num, isTutorialActive(s.level.num));
+    // Тропа и поход: свои награды (тропа — только за первое прохождение дня, этап — один раз за выходные).
+    if (this.mode?.kind === 'daily') {
+      modeLosses.delete(s.level.id);
+      this.trailReward = trailWin(this.mode.day, this.mode.variant, stars);
+      if (this.trailReward) this.questsDone = questEvent({ type: 'trail' });
+      void rescheduleTrailReminder();
+    } else if (this.mode?.kind === 'hike') {
+      this.stageReward = hikeStageWin(this.mode.stage);
+      if (this.stageReward) this.questsDone = questEvent({ type: 'hike', stage: this.mode.stage });
+    }
     if (before) {
       // Задания жителей: победа, звёзды, светлячки, улучшенный результат, механики уровня.
       const improved = before.stars > 0 && (stars > before.stars || ff > before.ff);
@@ -1610,7 +1698,17 @@ export class GameScene extends Phaser.Scene {
   private onLose() {
     this.ended = true;
     const s = this.state;
-    this.streak = this.custom ? this.streak + 1 : recordLoss(s.level.id);
+    if (this.mode) {
+      this.streak++;
+      if (this.mode.kind === 'daily') modeLosses.set(s.level.id, this.streak);
+    } else this.streak = this.custom ? this.streak + 1 : recordLoss(s.level.id);
+    // Поход: проигрыш гасит огонёк; «Почти!» и облегчение не действуют — своё окно.
+    if (this.mode?.kind === 'hike') {
+      hikeLoseLight();
+      this.log({ ev: 'lose', level: s.level.id, attempt: this.attempt, ms: this.elapsed(), moves: s.moves, ...this.attemptStats(0) });
+      this.time.delayedCall(lossReason(s) === 'shadow' ? 1200 : 450, () => this.state === s && (sfx.lose(), this.showHikeLose()));
+      return;
+    }
     this.log({ ev: 'lose', level: s.level.id, attempt: this.attempt, ms: this.elapsed(), moves: s.moves, streak: this.streak, ...this.attemptStats(0) });
     this.logFog();
     if (this.streak >= STUCK.pulseHint) this.pulse(this.hintBtn);
@@ -1631,7 +1729,7 @@ export class GameScene extends Phaser.Scene {
       sfx.lose();
       this.showLosePanel();
       // Второе «Почти!» за день — предложить стартовый набор (не чаще раза в 3 дня, не больше 3 раз).
-      if (!this.custom && starterOfferAfterAlmost(canShowModal())) {
+      if (!this.offList && starterOfferAfterAlmost(canShowModal())) {
         const o = this.overlay;
         modalOpened();
         this.time.delayedCall(1200, () => {
@@ -1672,6 +1770,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showWinPanel(stars: number) {
+    if (this.mode) return this.showModeWin(stars);
     const isLast = !this.custom && !nextLevelOf(this.level);
     const ffTotal = this.state.level.fireflies.length;
     const rewardRow = this.reward.coins + this.reward.bonusCoins > 0 || this.reward.light + this.reward.bonusLight > 0 ? 90 : 0;
@@ -1807,6 +1906,145 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Заголовок экрана: «Уровень N», свой уровень, «Тропа дня №N» или «Ночной поход · этап N/5». */
+  private titleText(): string {
+    if (this.mode?.kind === 'daily') return t('trail_level_title', { n: this.mode.number });
+    if (this.mode?.kind === 'hike') return t('hike_level_title', { n: this.mode.stage, total: HIKE_STAGE_COUNT });
+    return this.custom ? t('custom_level') : t('level_n', { n: this.level.num });
+  }
+
+  /** Окно победы тропы и похода: звёзды, награда, серия / огоньки, дальше — на карту или следующий этап. */
+  private showModeWin(stars: number) {
+    const mode = this.mode!;
+    const daily = mode.kind === 'daily';
+    const tr = this.trailReward;
+    const sr = this.stageReward;
+    const coinsGot = daily ? (tr?.coins ?? 0) : (sr?.coins ?? 0);
+    const lightGot = daily ? (tr?.light ?? 0) : (sr?.light ?? 0);
+    const doubleCoins = daily && coinsGot > 0 && rewardedReady() ? coinsGot : 0;
+    const extraRows = (coinsGot + lightGot > 0 ? 90 : 60) + (doubleCoins ? 150 : 0) + 80;
+    const { o, top } = this.makeOverlay('win', 830 + extraRows);
+    o.add(createAvatarBadge(this, W / 2, top, 86, currentLook(), { selected: true, animate: true }).setData('avatarBadge', true));
+    o.add(text(this, W / 2, top + 130, this.titleText(), 44, C.textDim, true, { w: 860 }));
+    o.add(text(this, W / 2, top + 205, t(daily ? 'trail_win_title' : 'hike_win_title', { n: mode.kind === 'hike' ? mode.stage : 0 }), 72, C.text, true, { w: 860, lines: 1 }));
+    const starG = this.add.graphics();
+    o.add(starG);
+    const xs = [W / 2 - 190, W / 2, W / 2 + 190];
+    const ys = [top + 400, top + 360, top + 400];
+    xs.forEach((x, i) => drawShinyStar(starG, x, ys[i], 82, true));
+    for (let i = 0; i < stars; i++) {
+      const sg = this.add.graphics().setPosition(xs[i], ys[i]).setScale(0);
+      drawShinyStar(sg, 0, 0, 86);
+      o.add(sg);
+      this.tweens.add({ targets: sg, scale: 1, duration: 380, delay: 300 + i * 260, ease: 'Back.out', onStart: () => sfx.star(i) });
+    }
+    let y = top + 520;
+    if (coinsGot + lightGot > 0) {
+      const parts: { icon: 'coin' | 'light'; n: number }[] = [];
+      if (coinsGot) parts.push({ icon: 'coin', n: coinsGot });
+      if (lightGot) parts.push({ icon: 'light', n: lightGot });
+      const rg = this.add.graphics();
+      o.add(rg);
+      parts.forEach((p, i) => {
+        const x = W / 2 + (i - (parts.length - 1) / 2) * 260;
+        if (p.icon === 'coin') drawCoin(rg, x - 60, y, 26);
+        else drawLight(rg, x - 60, y, 26);
+        o.add(text(this, x - 20, y, t('plus_n', { n: p.n }), 48, p.icon === 'coin' ? '#ffd45a' : '#ffc65c').setOrigin(0, 0.5));
+      });
+      y += 90;
+    } else {
+      o.add(text(this, W / 2, y, t(daily ? 'trail_already' : 'hike_stage_already'), 34, C.textDim, false, { w: 820, lines: 2 }));
+      y += 60;
+    }
+    // Тропа — серия (и снежинка, если пропуск закрыла заморозка); поход — огоньки.
+    if (daily) {
+      const line = tr ? (tr.frozen ? t('trail_win_streak_frozen', { n: tr.streak }) : t('trail_win_streak', { n: tr.streak })) : '';
+      if (line) o.add(text(this, W / 2, y, line, 38, '#ffd36b', true, { w: 820, lines: 2 }));
+    } else {
+      const fg = this.add.graphics();
+      const lights = sr?.lights ?? hikeStatus().state.lights;
+      for (let i = 0; i < HIKE_LIGHTS; i++) drawFlame(fg, W / 2 + (i - 1) * 90, y, 30, i < lights);
+      o.add(fg);
+    }
+    y += 80;
+    if (doubleCoins) {
+      const ad = rewardedRichButton(this, W / 2, y + 40, {
+        place: 'trail_double',
+        level: this.state.level.id,
+        rich: t('double_coins_ad', { n: doubleCoins }),
+        w: 520,
+        h: 110,
+        fontSize: 40,
+        toastY: top - 70,
+        onReward: () => {
+          trailDouble(doubleCoins);
+          sfx.star(2);
+          toast(this, t('double_coins_done', { n: doubleCoins }), top - 70);
+        },
+      });
+      if (ad) o.add(ad);
+      y += 150;
+    }
+    // Дальше: следующий этап похода или карта. Межуровневой рекламы после тропы и похода нет.
+    const hm = mode.kind === 'hike' ? mode : null;
+    const nextStage = hm && hm.stage < HIKE_STAGE_COUNT ? hm.levels[hm.stage] : null;
+    const go = hm && nextStage ? () => this.go('Game', { mode: { ...hm, stage: hm.stage + 1, level: nextStage } }) : () => this.go('Menu');
+    const by = y + 90;
+    o.add(new Button(this, W / 2, by, { w: 520, h: 140, icon: 'play', label: nextStage ? t('hike_next_stage', { n: (hm?.stage ?? 0) + 1 }) : t('menu'), primary: true, onClick: go }));
+    if (nextStage) o.add(new Button(this, W / 2, by + 185, { w: 120, h: 100, icon: 'menu', onClick: () => this.go('Menu') }));
+    else if (daily) o.add(new Button(this, W / 2, by + 185, { w: 120, h: 100, icon: 'restart', onClick: () => this.go('Game', this.again()) }));
+    o.on('primary', go);
+    if (this.questsDone.length) {
+      const n = this.questsDone.length;
+      this.questsDone = [];
+      this.time.delayedCall(1700, () => this.overlay === o && toast(this, t('quest_done_toast', { n }), top - 70));
+    }
+    // Вещь коллекции: «Путник» за 7 дней серии, сундук «Ночного похода» за 5-й этап.
+    const item = daily ? tr?.item ?? null : sr?.item ?? null;
+    const chest = daily ? !!tr?.item : !!sr?.chest;
+    if (chest) {
+      modalOpened();
+      this.time.delayedCall(1400, () => {
+        if (this.overlay !== o) return modalClosed();
+        showChestReveal(this, {
+          item,
+          light: 3,
+          title: t(daily ? 'trail_item_title' : 'hike_chest_title'),
+          note: t(daily ? 'trail_item_note' : 'hike_chest_note'),
+          accent: daily ? 0xffb84d : 0x9cc8ff,
+          onClose: () => modalClosed(),
+        });
+      });
+    } else if (daily && tr && trailsDone() >= 3) {
+      // После 3-й пройденной тропы — своё окно «Напоминать вечером?» (в приложении, один раз).
+      this.time.delayedCall(1600, () => this.overlay === o && maybeAskReminder(this));
+    }
+  }
+
+  /** Поход: огонёк погас. Остались огоньки — ещё раз; нет — продолжить (за ролик или свет) или поход окончен. */
+  private showHikeLose() {
+    const h = hikeStatus();
+    const { o, top } = this.makeOverlay('lose', h.over ? 700 : 640);
+    o.add(text(this, W / 2, top + 100, t(h.over ? 'hike_lose_out' : 'hike_lose_title'), 64, C.text, true, { w: 860, lines: 2 }));
+    const fg = this.add.graphics();
+    for (let i = 0; i < HIKE_LIGHTS; i++) drawFlame(fg, W / 2 + (i - 1) * 100, top + 240, 40, i < h.state.lights);
+    o.add(fg);
+    const toMenu = () => this.go('Menu', { openHike: true });
+    if (!h.over) {
+      o.add(text(this, W / 2, top + 340, t('hike_lights', { n: h.state.lights }), 38, C.textDim, false, { w: 820, lines: 2 }));
+      const again = () => this.go('Game', this.again());
+      o.add(new Button(this, W / 2, top + 470, { w: 520, h: 140, icon: 'restart', label: t('again'), primary: true, onClick: again }));
+      o.add(new Button(this, W / 2, top + 600, { w: 120, h: 100, icon: 'menu', onClick: toMenu }));
+      o.on('primary', again);
+      return;
+    }
+    o.add(text(this, W / 2, top + 350, t(h.canContinue ? 'hike_out_of_lights' : 'hike_over'), 36, '#ffb3a0', true, { w: 820, lines: 3 }));
+    // Продолжить — в окне похода на карте (ролик или свет); здесь — кнопка туда.
+    const primary = new Button(this, W / 2, top + 500, { w: 560, h: 140, label: t(h.canContinue ? 'hike_continue' : 'menu'), primary: true, onClick: toMenu });
+    o.add(primary);
+    o.on('primary', toMenu);
+  }
+
   /** Экран «Почти!»: сколько фонарей зажжено, сколько осталось до выхода, +3 плитки, заново, отменить. */
   private showLosePanel() {
     const s = this.state;
@@ -1819,7 +2057,7 @@ export class GameScene extends Phaser.Scene {
       : plus3Offer({ usedInAttempt: this.extraUsed ? (this.chapelUsed ? 2 : 1) : 0, chapelUsedInAttempt: this.chapelUsed, freeToday: freePlus3Available(), chapelLeft: chapelAvailable() ? 1 : 0, adReady: rewardedReady() });
     const chapelPlus = offer === 'chapel';
     const extra = offer ? findExtraTiles(s, 3) : null;
-    const showSkip = this.streak >= STUCK.skip;
+    const showSkip = !this.mode && this.streak >= STUCK.skip;
     // «Сигнальные огни»: вместо фонарей (их на таких уровнях обычно нет) — костры «горит из всех».
     const fires = s.level.fires.length;
     const total = fires > 0 ? fires : s.level.lanterns.length;

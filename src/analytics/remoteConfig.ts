@@ -18,6 +18,14 @@ export const REMOTE_DEFAULTS = {
   economy_coin_multiplier: 1,
   /** Задания жителей включены. */
   quests_enabled: true,
+  /** «Ежедневная тропа» включена (Р3б). */
+  daily_enabled: true,
+  /** «Ночной поход» включён (Р3б). */
+  hike_enabled: true,
+  /** Монеты за тропу: × монеты среднего уровня текущего мира. */
+  daily_coin_mult: 1.5,
+  /** Продолжить поход после погасших огоньков — за ролик (false — за свет, как в вебе). */
+  hike_continue_by_ad: true,
 } as const;
 
 export type RemoteKey = keyof typeof REMOTE_DEFAULTS;

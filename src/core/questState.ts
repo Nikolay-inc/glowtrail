@@ -1,7 +1,7 @@
 // Состояние заданий жителей (типы, нормализация, слияние с облаком). Логика — src/core/quests.ts.
 
-export type QuestKind = 'win' | 'stars' | 'three' | 'fireflies' | 'improve' | 'tiles' | 'jump' | 'stash' | 'nohint' | 'night' | 'turnbridge' | 'fade';
-export const QUEST_KINDS: readonly QuestKind[] = ['win', 'stars', 'three', 'fireflies', 'improve', 'tiles', 'jump', 'stash', 'nohint', 'night', 'turnbridge', 'fade'];
+export type QuestKind = 'win' | 'stars' | 'three' | 'fireflies' | 'improve' | 'tiles' | 'jump' | 'stash' | 'nohint' | 'night' | 'turnbridge' | 'fade' | 'trail' | 'hike3';
+export const QUEST_KINDS: readonly QuestKind[] = ['win', 'stars', 'three', 'fireflies', 'improve', 'tiles', 'jump', 'stash', 'nohint', 'night', 'turnbridge', 'fade', 'trail', 'hike3'];
 
 export interface Quest {
   /** Уникален в пределах дня/недели (для замены и слияния). */

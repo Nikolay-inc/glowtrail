@@ -47,6 +47,7 @@ describe('SaveService', () => {
       analytics: '',
       worlds: ['valley'],
       privacyAsked: false,
+      reminder: '',
     });
     expect('hints' in d.progress).toBe(false); // подсказки теперь бесплатные
     expect(d.log).toHaveLength(1);

@@ -51,6 +51,7 @@ export function mergeSaves(local: SaveData, cloud: CloudPayload | null): SaveDat
     analytics: lp.analytics, // согласие на статистику — выбор на этом устройстве
     worlds: [...new Set([...lp.worlds, ...cp.worlds])], // миры, куда уже вошли, — объединение
     privacyAsked: lp.privacyAsked, // согласие на рекламу и ATT — на этом устройстве
+    reminder: lp.reminder, // напоминание о тропе — разрешение уведомлений на этом устройстве
   };
 
   const l = local.profile;

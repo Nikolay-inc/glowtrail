@@ -22,7 +22,12 @@ import { setMusicMood, sfx, worldMood } from '../audio';
 import { hasEnteredWorld, isUnlocked, loadProgress, type Progress } from '../storage';
 import { displayName, getProfile } from '../profile';
 import { showNameDialog } from '../ui/NameDialog';
-import { canShowModal, currencyIntroDue, DAILY_GAP_MS, dailyPrompt, isTutorialDone, markCurrencyIntroSeen, modalClosed, modalOpened } from '../tutorial';
+import { canShowModal, currencyIntroDue, DAILY_GAP_MS, dailyPrompt, hasSeenTip, isTutorialDone, markCurrencyIntroSeen, modalClosed, modalOpened, TIP_TEXT } from '../tutorial';
+import { hikeBegin, hikeLevels, hikeUnlocked, trailLevel, trailSync, trailUnlocked } from '../modes';
+import { addModeCards } from '../ui/modeCards';
+import { showTrailPanel } from '../ui/trailPanel';
+import { showHikePanel } from '../ui/hikePanel';
+import { TipManager } from '../ui/LumoTip';
 import { Account } from '../cloud/account';
 import { openAuthDialog } from '../ui/AuthDialog';
 import { addBackground, Button, createAvatarBadge, createLumo, drawFireflyIcon, drawIcon, drawShinyStar, text } from '../ui/draw';
@@ -113,7 +118,7 @@ export class MenuScene extends Phaser.Scene {
     super('Menu');
   }
 
-  create(data: { focus?: number } = {}) {
+  create(data: { focus?: number; openHike?: boolean } = {}) {
     this.velocity = 0;
     this.drag = null;
     this.regions = [];
@@ -137,7 +142,11 @@ export class MenuScene extends Phaser.Scene {
     this.title = null;
     this.shownWorld = '';
 
-    this.hudTop = topY + 260;
+    // Карточки «Тропа дня» и «Ночной поход» — под шапкой (только открытые режимы); шапка тогда длиннее.
+    trailSync();
+    const modesShown = trailUnlocked() || hikeUnlocked();
+    const cardsY = topY + 300;
+    this.hudTop = modesShown ? topY + 400 : topY + 260;
     // Снизу — кнопка «Играть» и панель вкладок (Карта / Деревня / Магазин / Профиль).
     this.hudBottom = rowY - 340;
     this.buildMap(progress, next);
@@ -148,11 +157,12 @@ export class MenuScene extends Phaser.Scene {
       hud.clear();
       // Шапка (аватар, имя, «Войти», мир, валюты) — на своей сплошной подложке с мягким краем:
       // карта прокручивается под ней. Край — ниже счётчиков, чтобы не резать название мира.
-      const headEnd = topY + 225;
-      hud.fillStyle(C.bgBottom, 0.97);
+      // Подложка непрозрачная: узлы уровней и таблички миров не просвечивают сквозь заголовок, монеты и карточки.
+      const headEnd = modesShown ? cardsY + 72 : topY + 225;
+      hud.fillStyle(C.bgBottom, 1);
       hud.fillRect(v.x, v.y, v.w, headEnd - v.y);
-      hud.fillGradientStyle(C.bgBottom, C.bgBottom, C.bgBottom, C.bgBottom, 0.97, 0.97, 0, 0);
-      hud.fillRect(v.x, headEnd, v.w, 90);
+      hud.fillGradientStyle(C.bgBottom, C.bgBottom, C.bgBottom, C.bgBottom, 1, 1, 0, 0);
+      hud.fillRect(v.x, headEnd, v.w, 70);
       // Низ: «Играть» и вкладки — тоже на подложке, кружки уровней уходят под неё мягко.
       const footStart = rowY - 245;
       hud.fillGradientStyle(C.bgBottom, C.bgBottom, C.bgBottom, C.bgBottom, 0, 0, 0.97, 0.97);
@@ -186,6 +196,20 @@ export class MenuScene extends Phaser.Scene {
     title.setShadow(0, 0, '#ffc65c', 24, true, true);
     this.title = title;
     addWallet(this, W / 2, topY + 175);
+    const cards = addModeCards(this, W / 2, cardsY, 21, () => this.openTrail(), () => this.openHike());
+    // Первое появление режима — короткая подсказка Lumo у карточки (одна за раз, не вместе с окнами).
+    if (cards.height) {
+      const tips = new TipManager(this);
+      const firstTip = (['trail', 'hike'] as const).find((k) => cards.container.list.some((c) => c.getData('modeCard') === k) && !hasSeenTip(k));
+      if (firstTip) {
+        this.time.delayedCall(1400, () => {
+          if (!this.scene.isActive() || !canShowModal()) return;
+          const card = cards.container.list.find((c) => c.getData('modeCard') === firstTip) as Phaser.GameObjects.Container;
+          tips.show({ id: firstTip, text: t(TIP_TEXT[firstTip]), target: { x: card.x, y: card.y + 70 }, side: 'below' });
+        });
+      }
+    }
+    if (data.openHike) this.time.delayedCall(450, () => this.openHike());
 
     const loggedIn = !!Account.user;
     const authBtn = new Button(this, loggedIn ? W - 100 : W - 150, topY, {
@@ -1259,6 +1283,44 @@ export class MenuScene extends Phaser.Scene {
   // -------------------------------------------------------------------------
 
   /** Первый открытый непройденный и непропущенный уровень, иначе последний открытый (индекс в LEVELS, через все миры). */
+  /** Окно «Ежедневной тропы» → уровень дня. */
+  private openTrail() {
+    sfx.tap();
+    modalOpened();
+    showTrailPanel(this, {
+      onClose: () => modalClosed(),
+      onGo: () => {
+        modalClosed();
+        void trailLevel().then((pick) => {
+          if (!pick || !this.scene.isActive()) return;
+          this.go('Game', { mode: { kind: 'daily', level: pick.level, day: pick.day, variant: pick.variant, number: pick.number } });
+        });
+      },
+    });
+  }
+
+  /** Окно «Ночного похода» → этап цепочки выходных. */
+  private openHike() {
+    if (!this.scene.isActive()) return;
+    sfx.tap();
+    modalOpened();
+    showHikePanel(this, {
+      onClose: () => modalClosed(),
+      reopen: () => {
+        modalClosed();
+        this.time.delayedCall(250, () => this.openHike());
+      },
+      onGo: (stage) => {
+        modalClosed();
+        void hikeLevels().then((h) => {
+          if (!h || !this.scene.isActive()) return;
+          hikeBegin(h.variant, stage);
+          this.go('Game', { mode: { kind: 'hike', level: h.levels[stage - 1], stage, variant: h.variant, levels: h.levels } });
+        });
+      },
+    });
+  }
+
   private nextLevel(p: Progress): number {
     const levels = LEVELS;
     let lastOpen = 0;

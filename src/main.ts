@@ -28,6 +28,8 @@ import { Preferences } from '@capacitor/preferences';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { APP_PAUSE, APP_RESUME, initLifecycle } from './lifecycle';
+import { rescheduleTrailReminder } from './notify';
+import { setModesClock } from './modes';
 import { isNative, platform } from './platform';
 import { createPreferencesBackend } from './save/preferencesBackend';
 import { SaveService } from './save/SaveService';
@@ -124,6 +126,15 @@ async function boot() {
   });
 
   initLifecycle(game);
+  // Отладка режимов Р3б (только при разработке и проверке вёрстки): ?now=2026-12-12T12:00 — «часы» тропы и похода.
+  const nowParam = new URLSearchParams(location.search).get('now');
+  if (nowParam && (import.meta.env.DEV || new URLSearchParams(location.search).has('audit'))) {
+    const shift = new Date(nowParam).getTime() - Date.now();
+    if (Number.isFinite(shift)) setModesClock(() => Date.now() + shift);
+  }
+  // Напоминание о тропе в 19:00 — перепланировать при запуске и при возврате в приложение.
+  void rescheduleTrailReminder();
+  game.events.on(APP_RESUME, () => void rescheduleTrailReminder());
   // Ночная музыка — после первого касания (политика автозапуска iOS).
   initMusic();
   // Заставку прячем, когда первая сцена уже нарисовалась.

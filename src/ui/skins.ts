@@ -5,8 +5,8 @@ import Phaser from 'phaser';
 import type { Look } from '../core/wardrobe';
 import { getEconomy } from '../meta';
 
-export type RoadStyle = 'glow' | 'moon' | 'firefly' | 'sunset' | 'aurora' | 'stars' | 'stones' | 'planks' | 'ember' | 'mint' | 'ice';
-export type ArchStyle = 'portal' | 'moon' | 'sunset' | 'stone' | 'flowers' | 'gold' | 'crystal' | 'leaves';
+export type RoadStyle = 'glow' | 'moon' | 'firefly' | 'sunset' | 'aurora' | 'stars' | 'stones' | 'planks' | 'ember' | 'mint' | 'ice' | 'wander' | 'night';
+export type ArchStyle = 'portal' | 'moon' | 'sunset' | 'stone' | 'flowers' | 'gold' | 'crystal' | 'leaves' | 'wander' | 'night';
 
 /** Цвета ленты света для светящихся стилей дороги: сияние, полоса, сердцевина. */
 export const ROAD_COLORS: Record<Exclude<RoadStyle, 'stones' | 'planks'>, { glow: number; band: number; core: number }> = {
@@ -19,6 +19,10 @@ export const ROAD_COLORS: Record<Exclude<RoadStyle, 'stones' | 'planks'>, { glow
   aurora: { glow: 0x5affd0, band: 0x8ab8ff, core: 0xe8fff8 },
   stars: { glow: 0xd8b8ff, band: 0xc9a8ff, core: 0xffffff },
   ice: { glow: 0x48c8ff, band: 0xbdeeff, core: 0xffffff },
+  // Коллекция «Путник»: тропа цвета вечерней пыли и травы.
+  wander: { glow: 0xd8c068, band: 0xc8b878, core: 0xfff4d0 },
+  // Коллекция «Ночной поход»: глубокий синий с лунной сердцевиной.
+  night: { glow: 0x5a6aff, band: 0x7a8aff, core: 0xe8f0ff },
 };
 
 /**
@@ -74,6 +78,8 @@ export const ARCH_COLORS: Record<ArchStyle, { ring: number; rim: number; open: n
   gold: { ring: 0xc99a2a, rim: 0xffe08a, open: 0xfff1cc, closed: 0xc9a040 },
   crystal: { ring: 0x5a8ac8, rim: 0xbfefff, open: 0xd8f6ff, closed: 0x7aa8e0 },
   leaves: { ring: 0x2e5a36, rim: 0x9ad86a, open: 0xd8ffb0, closed: 0x6a9a5a },
+  wander: { ring: 0x6a5a3a, rim: 0xe8c07a, open: 0xfff0c8, closed: 0xa8885a },
+  night: { ring: 0x232c60, rim: 0x9cc8ff, open: 0xc8ff7a, closed: 0x5a6aaa },
 };
 
 /** Что сейчас надето (образ Lumo и стили поля). */
@@ -162,6 +168,27 @@ export function decorateArch(g: Phaser.GameObjects.Graphics, style: ArchStyle, x
       const cy = y + Math.sin(a) * r * 1.1;
       g.fillTriangle(cx - r * 0.07, cy, cx + r * 0.07, cy, cx, cy - r * 0.2);
     }
+  } else if (style === 'wander') {
+    // Путник: верёвка с флажками-вымпелами по верху арки
+    const flags = [0xd04a5e, 0xe8c07a, 0x3e6e4a, 0x3d5bd9, 0xe8c07a];
+    flags.forEach((c, i) => {
+      const a = Math.PI * (1.15 + (i * 0.7) / (flags.length - 1));
+      const cx = x + Math.cos(a) * r * 1.12;
+      const cy = y + Math.sin(a) * r * 1.12;
+      g.fillStyle(c, 1);
+      g.fillTriangle(cx - r * 0.08, cy, cx + r * 0.08, cy, cx, cy + r * 0.18);
+    });
+  } else if (style === 'night') {
+    // Ночной поход: звёзды и месяц на ободке
+    g.fillStyle(0xe8f0ff, 1);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      g.fillCircle(x + Math.cos(a) * r * 1.14, y + Math.sin(a) * r * 1.14, r * (i % 2 ? 0.04 : 0.07));
+    }
+    g.fillStyle(0xc8ff7a, 1);
+    g.fillCircle(x, y - r * 1.14, r * 0.13);
+    g.fillStyle(0x232c60, 1);
+    g.fillCircle(x + r * 0.06, y - r * 1.18, r * 0.11);
   } else if (style === 'gold' || style === 'moon') {
     g.fillStyle(style === 'gold' ? 0xffe08a : 0xe8f0ff, 1);
     for (let i = 0; i < 4; i++) {

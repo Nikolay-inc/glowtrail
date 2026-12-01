@@ -6,8 +6,11 @@ export type PartSlot = 'hat' | 'face' | 'outfit' | 'staff' | 'accessory' | 'pet'
 export type FieldSlot = 'lamp' | 'road' | 'arch';
 export type Slot = PartSlot | FieldSlot;
 export type Rarity = 'common' | 'rare' | 'epic' | 'special';
-/** Откуда берётся вещь: монеты, постройки и уровни деревни, награда дня, задания жителей, сундуки, уют, стартовый набор (покупка, Р4); «особые» — позже. */
-export type ItemSource = 'start' | 'coins' | 'village' | 'daily' | 'quest' | 'chest' | 'cozy' | 'starter' | 'special';
+/**
+ * Откуда берётся вещь: монеты, постройки и уровни деревни, награда дня, задания жителей, сундуки, уют, стартовый набор
+ * (покупка, Р4), серия «Ежедневной тропы» (коллекция «Путник») и сундук «Ночного похода» (Р3б); «особые» — позже.
+ */
+export type ItemSource = 'start' | 'coins' | 'village' | 'daily' | 'quest' | 'chest' | 'cozy' | 'starter' | 'special' | 'trail' | 'hike';
 
 export const PART_SLOTS: readonly PartSlot[] = ['hat', 'face', 'outfit', 'staff', 'accessory', 'pet', 'trail'];
 export const FIELD_SLOTS: readonly FieldSlot[] = ['lamp', 'road', 'arch'];
@@ -161,6 +164,22 @@ export const WARDROBE: readonly WardrobeItem[] = [
   item('pet-snowowl', 'pet', 'epic', 'coins', 600),
   item('road-ice', 'road', 'rare', 'coins', 200),
   item('lamp-icicle', 'lamp', 'rare', 'coins', 210),
+  // Коллекция «Путник» (Р3б) — награды серии «Ежедневной тропы»: каждые 7 дней подряд — следующая вещь по порядку.
+  item('hat-wanderer', 'hat', 'rare', 'trail'),
+  item('acc-bedroll', 'accessory', 'common', 'trail'),
+  item('road-wander', 'road', 'rare', 'trail'),
+  item('outfit-wanderer', 'outfit', 'rare', 'trail', 240, [P(0x6a5a3a, 0x463a22, 0xe8c07a), P(0x3a5a4a, 0x22382e, 0xe8d8a8), P(0x5a3a3a, 0x3a2222, 0xffd0a8)]),
+  item('trail-footprints', 'trail', 'common', 'trail'),
+  item('staff-wanderer', 'staff', 'rare', 'trail'),
+  item('acc-compass', 'accessory', 'rare', 'trail'),
+  item('arch-wander', 'arch', 'epic', 'trail'),
+  // Коллекция «Ночной поход» (Р3б) — сундук за 5-й этап похода выходных, по порядку.
+  item('hat-headlamp', 'hat', 'epic', 'hike'),
+  item('road-night', 'road', 'rare', 'hike'),
+  item('outfit-parka', 'outfit', 'rare', 'hike', 260, [P(0x24305a, 0x141c3a, 0xc8ff7a), P(0x8a3a2a, 0x5a2218, 0xfff1cc), P(0x2a5a5a, 0x163838, 0xffd36b)]),
+  item('trail-moonbeams', 'trail', 'rare', 'hike'),
+  item('pet-nightmoth', 'pet', 'epic', 'hike'),
+  item('arch-night', 'arch', 'epic', 'hike'),
 ];
 
 export const itemById = (id: string) => WARDROBE.find((w) => w.id === id);
@@ -170,6 +189,12 @@ export const CHEST_ITEMS: readonly string[] = ['staff-crook', 'face-monocle', 'r
 /** Вещи «за задания» — по одной за каждое большое задание недели, по порядку: части Lumo и стили поля вперемешку. */
 /** Вещи «за уют» — награда уровня деревни «вещь», по порядку: части Lumo и стиль поля. */
 export const COZY_ITEMS: readonly string[] = ['face-freckles', 'arch-leaves', 'acc-badge', 'pet-mushroom'];
+/** Коллекция «Путник» — награды серии тропы (каждые 7 дней), по порядку. */
+export const TRAIL_ITEMS: readonly string[] = WARDROBE.filter((w) => w.source === 'trail').map((w) => w.id);
+/** Коллекция «Ночной поход» — сундук за 5-й этап похода, по порядку. */
+export const HIKE_ITEMS: readonly string[] = WARDROBE.filter((w) => w.source === 'hike').map((w) => w.id);
+/** Следующая вещь коллекции, которой у игрока нет (null — собрана вся). */
+export const nextOf = (list: readonly string[], owned: readonly string[]) => list.find((id) => !owned.includes(id)) ?? null;
 export const QUEST_ITEMS: readonly string[] = ['hat-miner', 'lamp-crystal', 'face-mustache', 'outfit-vest', 'road-mint', 'acc-satchel', 'pet-moth', 'trail-leaves'];
 
 // ---------------------------------------------------------------------------

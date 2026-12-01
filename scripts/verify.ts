@@ -4,6 +4,8 @@
 // Обучающие уровни 1–10 сверяются со своей таблицей (CURVE ниже), уровни 11–90 — с планами миров (src/levels/curve.ts).
 // До уровня 81 — не больше одной цепочки «ветер → лёд» на уровень.
 // Уровни с туманом проверяются на «без угадывания» (fogFair): осторожный игрок, видящий только раскрытое, доходит до цели.
+// Пачки «Ежедневной тропы» (120 дней × 3 варианта) и «Ночного похода» (26 выходных × 5 этапов × 3 варианта) — все уровни,
+// сводка по рейтингу, решениям и длине; у похода рейтинг растёт по цепочке.
 //   --world forest — в таблице только уровни этого мира; --md — таблица в Markdown (для отчёта).
 
 import { LEVELS } from '../src/levels/index';
@@ -17,6 +19,10 @@ import { TIP_TEXT } from '../src/tutorial';
 import { ALL_SLOTS, WIND_CHAIN_FREE_FROM, MEDIUM_MIN_ROADS, needsChoice, BREATHER_MAX_RATING, BREATHER_MIN_ROADS, EASY_MAX_RATING, EASY_MIN_ROADS, mustBeEasy, FIREFLY_FROM, MAX_H, MAX_W, NOVELTY, RATING_TOLERANCE, slotOf, type NoveltyTest, type Role } from '../src/levels/curve';
 import { fogFair } from '../src/core/fog';
 import { WORLDS, worldOf } from '../src/levels/worlds';
+import { readFileSync, existsSync } from 'node:fs';
+import { parseLevel } from '../src/core/level';
+import type { LevelData } from '../src/core/types';
+import { DAILY_DAYS, DAILY_RULES, HIKE_RULES, HIKE_STAGES, HIKE_WEEKENDS, PACK_FEATURES, PACK_LEVEL_NUM, VARIANTS, type Variant } from '../src/levels/packs';
 
 const onlyWorld = process.argv.includes('--world') ? process.argv[process.argv.indexOf('--world') + 1] : null;
 const md = process.argv.includes('--md');
@@ -329,6 +335,134 @@ console.log('Тупики — доля случайных допустимых �
 console.log('Рейтинг 1–10 = 1 + тупики (до 4) + мало решений (до 2) + малый запас (до 1,5) + длина пути (до 1,5), формула — ratingOf в src/core/difficulty.ts.');
 console.log('Звёзды: с колодой — по оставшимся плиткам (3 — от макс. − 1, 2 — от половины); без лимита — 0 отмен 3, 1–2 отмены 2, больше 1.');
 if (avgLines.length) console.log(`Средний рейтинг по десяткам: ${avgLines.join('; ')}`);
+// ---------------------------------------------------------------------------
+// Пачки «Ежедневной тропы» и «Ночного похода» (Р3б): все уровни решаемы, метрики и звёзды актуальны, рейтинг и
+// число решений по правилам режима, механики — только разрешённые варианту, у похода рейтинг растёт по цепочке.
+const packNotes: string[] = [];
+const packRows: string[][] = [];
+const stageRows: string[][] = [];
+let packErrors = 0;
+function checkPackLevel(data: LevelData, pack: 'daily' | 'hike', v: Variant, where: string): { rating: number; roads: number; minTiles: number } | null {
+  const err: string[] = [];
+  let level;
+  try {
+    level = parseLevel(data, PACK_LEVEL_NUM);
+  } catch (e) {
+    packNotes.push(`✗ ${where}: не разбирается — ${(e as Error).message}`);
+    packErrors++;
+    return null;
+  }
+  const r = analyzeLevel({ ...level, easeDecks: undefined, metrics: undefined });
+  const m = r.metrics;
+  if (!r.solvable) err.push('НЕ РЕШАЕТСЯ');
+  if (!r.solvableWithoutStash) err.push('требует «отложить»');
+  if (r.states > 60_000) err.push(`решатель перебирает ${r.states} состояний`);
+  const jm = level.metrics;
+  if (!jm || jm.rating !== m.rating || jm.roads !== m.roads || jm.minTiles !== m.minTiles || jm.reserve !== m.reserve || jm.trap !== m.trap) err.push(`метрики в JSON устарели (рейтинг ${jm?.rating} → ${m.rating})`);
+  const want = starThresholds(r.maxLeftover);
+  if (level.stars.two !== want.two || level.stars.three !== want.three) err.push(`звёзды ${level.stars.two}/${level.stars.three}, по формуле ${want.two}/${want.three}`);
+  if (level.stars.two >= level.stars.three) err.push('пороги 2★ и 3★ не различаются');
+  if (level.fireflies.length && r.firefliesWithoutStash < level.fireflies.length) err.push(`светлячков ${level.fireflies.length}, без «отложить» собрать ${r.firefliesWithoutStash}`);
+  if (level.fog && !fogFair(level).ok) err.push('туман: без угадывания не решить');
+  const allow = PACK_FEATURES[pack][v];
+  const extra = featuresOf(level).filter((f) => !allow.features.includes(f));
+  if (extra.length) err.push(`механики не для варианта «${v}»: ${extra.join(', ')}`);
+  if (!allow.goals.includes(level.goal)) err.push(`цель ${level.goal} не для варианта «${v}»`);
+  if (pack === 'daily') {
+    if (m.rating < DAILY_RULES.minRating || m.rating > DAILY_RULES.maxRating) err.push(`рейтинг ${m.rating}, нужно ${DAILY_RULES.minRating}–${DAILY_RULES.maxRating}`);
+    if (r.roads < DAILY_RULES.minRoads) err.push(`решений ${r.roads}, нужно ≥ ${DAILY_RULES.minRoads}`);
+    if (r.minTiles > DAILY_RULES.maxMinTiles) err.push(`минимум ходов ${r.minTiles}, нужно ≤ ${DAILY_RULES.maxMinTiles}`);
+    // Колоды облегчения (после 2 поражений подряд) — +1 и +2 плитки, решаемы.
+    if (!level.easeDecks || level.easeDecks.length < 2) err.push('нет колод облегчения');
+    else level.easeDecks.forEach((d, k) => {
+      if (d.length !== level.deck.length + k + 1 || !isSubsequence(level.deck, d)) err.push(`колода облегчения +${k + 1} не продолжает исходную`);
+      else if (!solveLevel(level, { deck: d, countRoads: false }).solvable) err.push(`колода облегчения +${k + 1} не решается`);
+    });
+  } else if (r.roads < HIKE_RULES.minRoads) err.push(`решений ${r.roads}, нужно ≥ ${HIKE_RULES.minRoads}`);
+  for (const x of err) packNotes.push(`✗ ${where} (${data.id}): ${x}`);
+  if (err.length) packErrors++;
+  return { rating: m.rating, roads: r.roads, minTiles: r.minTiles };
+}
+const stat = (xs: number[]) => {
+  const sorted = [...xs].sort((a, b) => a - b);
+  return { min: sorted[0], max: sorted[sorted.length - 1], avg: xs.reduce((a, b) => a + b, 0) / xs.length, med: sorted[Math.floor(sorted.length / 2)] };
+};
+const hist = (xs: number[]) => [2.5, 3, 3.5, 4].map((lo) => xs.filter((x) => x >= lo && (lo === 4 ? x <= 4.5 : x < lo + 0.5)).length).join(' / ');
+const t0Packs = performance.now();
+for (const v of VARIANTS) {
+  const f = `src/levels/daily/${v}.json`;
+  if (!existsSync(f)) {
+    packNotes.push(`✗ нет пачки тропы ${f} — npm run gen-daily`);
+    packErrors++;
+    continue;
+  }
+  const pack = JSON.parse(readFileSync(f, 'utf8')) as { variant: string; levels: LevelData[] };
+  if (pack.variant !== v || pack.levels.length !== DAILY_DAYS) {
+    packNotes.push(`✗ ${f}: вариант ${pack.variant}, уровней ${pack.levels.length} (нужно ${DAILY_DAYS})`);
+    packErrors++;
+  }
+  const seen = new Set<string>();
+  const res = pack.levels.map((d, i) => {
+    const key = d.grid.join('/') + d.deck.join(',');
+    if (seen.has(key)) (packNotes.push(`✗ тропа/${v} день ${i + 1}: повтор уровня`), packErrors++);
+    seen.add(key);
+    return checkPackLevel(d, 'daily', v, `тропа/${v} день ${i + 1}`);
+  }).filter((x): x is NonNullable<typeof x> => !!x);
+  const R = stat(res.map((x) => x.rating));
+  const N = stat(res.map((x) => x.roads));
+  const T = stat(res.map((x) => x.minTiles));
+  packRows.push([`тропа · ${v}`, String(res.length), `${R.min.toFixed(1)} / ${R.avg.toFixed(2)} / ${R.max.toFixed(1)}`, hist(res.map((x) => x.rating)), `${N.min} / ${N.med >= 500 ? '500+' : N.med}`, `${T.avg.toFixed(1)} / ${T.max}`]);
+}
+for (const v of VARIANTS) {
+  const f = `src/levels/hike/${v}.json`;
+  if (!existsSync(f)) {
+    packNotes.push(`✗ нет пачки похода ${f} — npm run gen-daily`);
+    packErrors++;
+    continue;
+  }
+  const pack = JSON.parse(readFileSync(f, 'utf8')) as { variant: string; chains: LevelData[][] };
+  if (pack.variant !== v || pack.chains.length !== HIKE_WEEKENDS || pack.chains.some((c) => c.length !== HIKE_STAGES)) {
+    packNotes.push(`✗ ${f}: вариант ${pack.variant}, выходных ${pack.chains.length} (нужно ${HIKE_WEEKENDS} × ${HIKE_STAGES})`);
+    packErrors++;
+  }
+  const byStage: number[][] = Array.from({ length: HIKE_STAGES }, () => []);
+  const all: { rating: number; roads: number; minTiles: number }[] = [];
+  pack.chains.forEach((chain, k) => {
+    const rs = chain.map((d, s) => checkPackLevel(d, 'hike', v, `поход/${v} выходные ${k + 1} этап ${s + 1}`));
+    rs.forEach((x, s) => {
+      if (!x) return;
+      all.push(x);
+      byStage[s].push(x.rating);
+      if (Math.abs(x.rating - HIKE_RULES.targets[s]) > HIKE_RULES.tolerance) {
+        packNotes.push(`✗ поход/${v} выходные ${k + 1} этап ${s + 1}: рейтинг ${x.rating}, нужно ${HIKE_RULES.targets[s]} ± ${HIKE_RULES.tolerance}`);
+        packErrors++;
+      }
+      const prev = rs[s - 1];
+      if (s > 0 && prev && !(x.rating > prev.rating)) {
+        packNotes.push(`✗ поход/${v} выходные ${k + 1}: рейтинг не растёт (этап ${s} — ${prev.rating}, этап ${s + 1} — ${x.rating})`);
+        packErrors++;
+      }
+    });
+  });
+  const R = stat(all.map((x) => x.rating));
+  const N = stat(all.map((x) => x.roads));
+  const T = stat(all.map((x) => x.minTiles));
+  packRows.push([`поход · ${v}`, String(all.length), `${R.min.toFixed(1)} / ${R.avg.toFixed(2)} / ${R.max.toFixed(1)}`, '—', `${N.min} / ${N.med >= 500 ? '500+' : N.med}`, `${T.avg.toFixed(1)} / ${T.max}`]);
+  stageRows.push([v, ...byStage.map((xs) => (xs.length ? `${stat(xs).avg.toFixed(2)} (${stat(xs).min.toFixed(1)}–${stat(xs).max.toFixed(1)})` : '—'))]);
+}
+const mdRow = (r: string[]) => `| ${r.join(' | ')} |`;
+console.log('\n### Пачки «Ежедневной тропы» и «Ночного похода»\n');
+console.log(mdRow(['Пачка', 'Уровней', 'Рейтинг мин / ср / макс', 'Рейтинг 2,5 / 3 / 3,5 / 4+', 'Решений мин / медиана', 'Мин. ходов ср / макс']));
+console.log(mdRow(['---', '---', '---', '---', '---', '---']));
+for (const r of packRows) console.log(mdRow(r));
+console.log('\nПоход — средний рейтинг этапов (мин–макс):\n');
+console.log(mdRow(['Вариант', ...Array.from({ length: HIKE_STAGES }, (_, i) => `Этап ${i + 1}`)]));
+console.log(mdRow(['---', ...Array.from({ length: HIKE_STAGES }, () => '---')]));
+for (const r of stageRows) console.log(mdRow(r));
+console.log(`\nПравила: тропа — рейтинг ${DAILY_RULES.minRating}–${DAILY_RULES.maxRating}, решений ≥ ${DAILY_RULES.minRoads}, мин. ходов ≤ ${DAILY_RULES.maxMinTiles}; поход — цели этапов ${HIKE_RULES.targets.join(' → ')} ± ${HIKE_RULES.tolerance}, рост внутри цепочки, решений ≥ ${HIKE_RULES.minRoads}. Проверено за ${Math.round((performance.now() - t0Packs) / 1000)} с.`);
+if (packNotes.length) console.log('\n' + packNotes.slice(0, 60).join('\n') + (packNotes.length > 60 ? `\n… ещё ${packNotes.length - 60}` : ''));
+if (packErrors) errors += packErrors;
+
 if (notes.length) console.log('\n' + notes.join('\n'));
 if (errors) {
   console.error(`\nОшибок: ${errors}`);
