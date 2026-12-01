@@ -11,6 +11,14 @@
   не крутили боевую рекламу.
 - `GADApplicationIdentifier` в `ios/App/App/Info.plist` — боевой ID приложения в обоих режимах.
 
+## Почта поддержки: severgamessupport@gmail.com
+
+- В игре: профиль → «Написать в поддержку» (письмо с версией, сборкой, id игрока и статистикой; `SUPPORT_EMAIL`
+  в `src/feedback.ts`).
+- Политика конфиденциальности: https://nikolay-inc.github.io/glowtrail/privacy.html — адрес в разделе «Контакт»
+  / «Contact» (`site/privacy.html`).
+- App Store Connect: этот адрес — контакт для App Review, ссылка выше — Privacy Policy URL.
+
 ## Перед архивом
 
 - `npm run ios:check` — всё зелёное. Для TestFlight красные только «боевые блоки AdMob» и «ключ RevenueCat»

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
-import { buildFeedback, PRIVACY_URL } from '../src/feedback';
+import { buildFeedback, PRIVACY_URL, SUPPORT_EMAIL } from '../src/feedback';
 import { APP_VERSION, versionLabel } from '../src/version';
 
 describe('подготовка к TestFlight', () => {
@@ -48,16 +48,21 @@ describe('подготовка к TestFlight', () => {
     expect(html).toContain('id="en"');
     expect(html).toContain('Удалить аккаунт');
     expect(html).toContain('Delete account');
-    expect(html).toContain('%CONTACT_EMAIL%');
-    expect(html).not.toMatch(/mailto:[^%"]+@/); // адреса в репозитории нет
+    // Почта поддержки — в контактах обоих языков (RU и EN), та же, что в кнопке «Написать в поддержку».
+    expect(html.split(`<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`).length - 1).toBe(2);
+    expect(html).not.toContain('%CONTACT_EMAIL%');
     expect(PRIVACY_URL).toBe('https://nikolay-inc.github.io/glowtrail/privacy.html');
   });
 
-  it('письмо с отзывом: версия, устройство, статистика (длинная — обрезана, полная — для буфера)', () => {
+  it('письмо в поддержку: версия, сборка, id игрока, устройство, статистика (длинная — обрезана, полная — для буфера)', () => {
     const stats = 'x'.repeat(5000);
-    const fb = buildFeedback('dev@example.com', stats, { version: '0.1.0 (сборка 26)', platform: 'ios', device: 'iPhone' });
-    expect(fb.url.startsWith('mailto:dev@example.com?subject=')).toBe(true);
-    expect(fb.subject).toContain('0.1.0');
+    const fb = buildFeedback(SUPPORT_EMAIL, stats, { version: '0.2.0', build: 42, playerId: 'p-123', platform: 'ios', device: 'iPhone' });
+    expect(SUPPORT_EMAIL).toBe('severgamessupport@gmail.com');
+    expect(fb.url.startsWith('mailto:severgamessupport@gmail.com?subject=')).toBe(true);
+    expect(fb.subject).toContain('0.2.0 (42)');
+    expect(fb.body).toContain('Версия: 0.2.0');
+    expect(fb.body).toContain('Сборка: 42');
+    expect(fb.body).toContain('ID игрока: p-123');
     expect(fb.body).toContain('Платформа: ios');
     expect(fb.body.length).toBeLessThan(2000);
     expect(fb.full).toContain(stats);

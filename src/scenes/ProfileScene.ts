@@ -196,7 +196,7 @@ export class ProfileScene extends Phaser.Scene {
       },
     });
     text(this, W / 2, rowY - 115, t('profile_id_version', { id: profile.playerId.slice(0, 8), version: versionLabel() }), 24, C.textDim, false, { w: W - 80 }).setAlpha(0.5);
-    // Для тестеров: отзыв на почту (со статистикой и версией) и политика конфиденциальности.
+    // «Написать в поддержку» (письмо с версией, сборкой, id игрока и статистикой) и политика конфиденциальности.
     const feedbackBtn = new Button(this, W / 2 - 200, rowY - 320, {
       w: 380,
       h: 96,
@@ -205,7 +205,7 @@ export class ProfileScene extends Phaser.Scene {
       fontSize: 32,
       onClick: () => {
         sfx.tap();
-        void sendFeedback().then((ok) => toast(this, ok ? t('feedback_ok') : t('feedback_no_address'), rowY - 440));
+        void sendFeedback().then(() => toast(this, t('feedback_ok'), rowY - 440));
       },
     });
     const privacyBtn = new Button(this, W / 2 + 200, rowY - 320, { w: 380, h: 96, icon: 'lock', label: t('privacy'), fontSize: 30, onClick: () => (sfx.tap(), this.showPrivacy()) });

@@ -81,9 +81,8 @@ appId: `com.severgames.glowtrail`. Его нельзя менять после �
 **Один раз — подготовка**
 
 1. Адрес для «Отправить отзыв» и контакта в политике конфиденциальности:
-   - адрес поддержки игры — `VITE_CONTACT_EMAIL` в `.env.production` (сайт) и `.env.app` (приложение), уже задан;
-   - заменить на время — строка в `.env.local` или секрет репозитория `VITE_CONTACT_EMAIL` (они важнее файлов;
-     пустой секрет не мешает). Страница — https://nikolay-inc.github.io/glowtrail/privacy.html.
+   - почта поддержки **severgamessupport@gmail.com** — записана в `site/privacy.html` (RU/EN) и `SUPPORT_EMAIL`
+     в `src/feedback.ts` (тест сверяет). Страница — https://nikolay-inc.github.io/glowtrail/privacy.html.
 2. В [App Store Connect](https://appstoreconnect.apple.com) → «Приложения» → «+» → «Новое приложение»:
    платформа iOS, имя **«Glowtrail: Light the Path»** (название в App Store; под иконкой на телефоне будет
    просто «Glowtrail» — это `CFBundleDisplayName` и `appName`), основной язык — русский, Bundle ID `com.severgames.glowtrail`

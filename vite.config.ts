@@ -5,23 +5,14 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 
 // Версия и номер сборки (scripts/app-version.ts) — показываем в профиле и прикладываем к отзыву.
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
-// CI передаёт секрет VITE_CONTACT_EMAIL; если секрета нет, приходит пустая строка, а переменные окружения у Vite
-// важнее .env-файлов — пустая строка затёрла бы адрес из .env.production. Пустую переменную убираем.
-if (!process.env.VITE_CONTACT_EMAIL) delete process.env.VITE_CONTACT_EMAIL;
 const appBuild = existsSync('app-build.json') ? (JSON.parse(readFileSync('app-build.json', 'utf8')) as { build: number }).build : 0;
 
 /**
- * Страница политики конфиденциальности: site/privacy.html → privacy.html в сборке (и в dev-сервере),
- * контактный адрес подставляется из VITE_CONTACT_EMAIL (.env.production / .env.app — адрес поддержки игры).
+ * Страница политики конфиденциальности: site/privacy.html → privacy.html в сборке (и в dev-сервере).
+ * Почта поддержки записана в самой странице (та же, что SUPPORT_EMAIL в src/feedback.ts — сверяет тест).
  */
-function privacyPage(mode: string): Plugin {
-  const render = () => {
-    const email = loadEnv(mode, process.cwd(), 'VITE_').VITE_CONTACT_EMAIL ?? '';
-    const html = readFileSync('site/privacy.html', 'utf8');
-    return email
-      ? html.split('%CONTACT_EMAIL%').join(email)
-      : html.replace(/<a href="mailto:%CONTACT_EMAIL%">%CONTACT_EMAIL%<\/a>/g, '«Отправить отзыв» в профиле игры / “Send feedback” in the game profile');
-  };
+function privacyPage(): Plugin {
+  const render = () => readFileSync('site/privacy.html', 'utf8');
   return {
     name: 'privacy-page',
     generateBundle() {
@@ -62,7 +53,7 @@ export default defineConfig(({ command, mode }) => {
 });
 
 const config = (command: string, mode: string, maps: Plugin[]) => ({
-  plugins: [privacyPage(mode), ...maps],
+  plugins: [privacyPage(), ...maps],
   // GitHub Pages: игра живёт по адресу /glowtrail/. Приложение (Capacitor, mode app): относительные пути.
   // Локально — в корне.
   base: command !== 'build' ? '/' : mode === 'app' ? './' : '/glowtrail/',

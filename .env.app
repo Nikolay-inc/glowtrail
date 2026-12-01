@@ -8,6 +8,3 @@ VITE_SUPABASE_ANON_KEY=sb_publishable_n1kD18VCGt54-z_wZogaMw_95GCpecK
 # Сборка для App Store — VITE_ADMOB_TEST=0 (см. docs/release-checklist.md).
 VITE_ADMOB_IOS_REWARDED=ca-app-pub-3850971552291763/1641752597
 VITE_ADMOB_IOS_INTERSTITIAL=ca-app-pub-3850971552291763/6289950759
-
-# Адрес поддержки игры: «Отправить отзыв» в профиле и контакт в политике конфиденциальности (privacy.html).
-VITE_CONTACT_EMAIL=severgamessupport@gmail.com
