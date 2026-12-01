@@ -4,7 +4,7 @@
 // Игра и тесты работают без нативной части: SDK подгружается лениво и только в приложении.
 
 import { isNative, platform } from '../platform';
-import { AD_LOAD_TIMEOUT_MS, AD_REQUEST, adUnits, TEST_MODE, type AdPlatform } from './config';
+import { AD_LOAD_TIMEOUT_MS, AD_REQUEST, adUnits, CONSENT_INFO_TIMEOUT_MS, TEST_MODE, type AdPlatform } from './config';
 import { analyticsFromTcf } from './rules';
 
 export type RewardedResult = 'rewarded' | 'dismissed' | 'failed';
@@ -170,7 +170,12 @@ function admobAds(os: AdPlatform): AdsProvider {
       try {
         const { a } = await api();
         const m = await load();
-        const info = await consentInfo();
+        // Таймаут — только на запрос о согласии; форма ниже ждёт ответа игрока сколько нужно (иначе запрос ATT
+        // всплывал поверх формы, если её читали дольше 10 с).
+        const info = await Promise.race([
+          consentInfo(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('consent info timeout')), CONSENT_INFO_TIMEOUT_MS)),
+        ]);
         let formShown = false;
         let can = info.canRequestAds;
         if (info.isConsentFormAvailable && info.status === m.AdmobConsentStatus.REQUIRED) {

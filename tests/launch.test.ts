@@ -19,12 +19,16 @@ function capacitorLikeProxy(methods: Record<string, (...a: unknown[]) => Promise
 }
 
 const calls: string[] = [];
+/** Поведение формы согласия UMP в моке AdMob (меняют тесты). */
+const ump = { info: (): Promise<unknown> => Promise.reject(new Error('no consent setup')), formMs: 0 };
 
 vi.mock('../src/platform', () => ({ isNative: () => true, platform: () => 'ios', WEB_URL: 'https://example.invalid/' }));
 vi.mock('@capacitor-community/admob', () => ({
   AdMob: capacitorLikeProxy({
     trackingAuthorizationStatus: async () => (calls.push('att-status'), { status: 'notDetermined' }),
     requestTrackingAuthorization: async () => void calls.push('att-request'),
+    requestConsentInfo: () => ump.info(),
+    showConsentForm: () => new Promise((res) => setTimeout(() => res({ canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' }), ump.formMs)),
   }),
   AdmobConsentDebugGeography: { EEA: 1 },
   AdmobConsentStatus: { REQUIRED: 'REQUIRED' },
@@ -40,6 +44,14 @@ vi.mock('@capacitor/local-notifications', () => ({
 vi.mock('../src/ui/draw', () => ({ Button: class {} }));
 vi.mock('../src/ui/Modal', () => ({ Modal: class {} }));
 vi.mock('../src/ui/theme', () => ({ C: {} }));
+
+/** Фальшивое время мелкими шагами: модуль плагина подгружается асинхронно, таймер встаёт не сразу. */
+async function advance(ms: number) {
+  for (let t = 0; t < ms; t += 100) {
+    await vi.advanceTimersByTimeAsync(100);
+    await new Promise((r) => setImmediate(r)); // настоящий цикл событий: загрузка модуля успевает завершиться
+  }
+}
 
 const within = <T>(p: Promise<T>, ms = 1000) =>
   Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`не выполнилось за ${ms} мс`)), ms))]);
@@ -77,6 +89,40 @@ describe('запуск iOS-приложения', () => {
     expect((await within(ads.gatherConsent())).canRequestAds).toBe(true);
   });
 
+  it('форма UMP: игрок читает её сколько нужно (таймаут не обрывает форму, ATT — только после неё)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { createAds } = await import('../src/monetization/ads');
+      ump.info = async () => ({ status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false, privacyOptionsRequirementStatus: 'REQUIRED' });
+      ump.formMs = 30_000;
+      let result: { formShown: boolean } | null = null;
+      void createAds().gatherConsent().then((r) => (result = r));
+      await advance(15_000);
+      expect(result).toBeNull(); // форма ещё на экране — ждём игрока
+      await advance(15_500);
+      expect(result).toMatchObject({ formShown: true, canRequestAds: true });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('форма UMP: запрос о согласии без сети висит — через 10 с идём дальше без формы', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { createAds } = await import('../src/monetization/ads');
+      ump.info = () => new Promise(() => undefined);
+      let result: { formShown: boolean; canRequestAds: boolean } | null = null;
+      void createAds().gatherConsent().then((r) => (result = r));
+      await advance(9_000);
+      expect(result).toBeNull();
+      await advance(3_000); // 10 с таймаута + ответ tcf() после него
+
+      expect(result).toMatchObject({ formShown: false, canRequestAds: true });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('напоминание о тропе: плагин уведомлений вызывается, а не висит', async () => {
     vi.stubGlobal('navigator', { language: 'ru', languages: ['ru'] });
     const { rescheduleTrailReminder } = await import('../src/notify');
@@ -92,6 +138,10 @@ describe('запуск iOS-приложения', () => {
     expect(main).toMatch(/void boot\(\)\.catch\(/);
     expect(main).toMatch(/appReadyForSdks\(this\.game\)\s*\.then\(\(\) => gatherConsent\(\)\)/);
     expect(main).toMatch(/appReadyForSdks\(game\)[\s\S]{0,200}startStore/);
-    expect(readFileSync('src/scenes/ConsentScene.ts', 'utf8')).toContain('await appReadyForSdks(this.game)');
+    const consent = readFileSync('src/scenes/ConsentScene.ts', 'utf8');
+    expect(consent).toContain('await appReadyForSdks(this.game)');
+    // Форму UMP не обрываем таймаутом снаружи (иначе ATT всплывал поверх неё) — таймаут только внутри gatherConsent.
+    expect(consent).toContain('const r = await gatherConsent();');
+    expect(consent).not.toMatch(/Promise\.race\(\[gatherConsent\(\)/);
   });
 });

@@ -50,6 +50,12 @@ export const productId = (key: string) => `${APP_ID}.${key}`;
  */
 export const AD_REQUEST = { maxAdContentRating: 'ParentalGuidance', tagForChildDirectedTreatment: false, tagForUnderAgeOfConsent: false } as const;
 
+/**
+ * Сколько ждём ответа о согласии (requestConsentInfo: страна, нужна ли форма). Без сети запрос может висеть —
+ * тогда идём дальше без формы. Саму форму UMP, пока она на экране, не ограничиваем: игрок её читает.
+ */
+export const CONSENT_INFO_TIMEOUT_MS = 10_000;
+
 /** Сколько ждём загрузки ролика по нажатию кнопки, прежде чем сказать «не загрузился». */
 export const AD_LOAD_TIMEOUT_MS = 8000;
 /** На сколько прячем кнопки роликов, если ролик не загрузился. */

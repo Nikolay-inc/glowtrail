@@ -12,7 +12,6 @@ import { analyticsChoice, consentScreenDue, setAnalyticsChoice } from '../analyt
 import { sfx } from '../audio';
 import { openPrivacy } from '../feedback';
 import { adsProvider, gatherConsent, requestTracking, startAds, trackingStatus } from '../monetization/index';
-import type { ConsentResult } from '../monetization/ads';
 import { appReadyForSdks } from '../lifecycle';
 import { SaveService } from '../save/SaveService';
 import { addBackground, Button } from '../ui/draw';
@@ -59,8 +58,9 @@ export class ConsentScene extends Phaser.Scene {
       // Форма UMP и запрос ATT — только когда экран уже нарисован и приложение активно (ATT в неактивном
       // приложении iOS отклоняет без показа).
       await appReadyForSdks(this.game);
-      // 1. Форма Google UMP (если нужна в этой стране). Без сети запрос может долго висеть — не держим игру дольше 10 с.
-      const r = await Promise.race([gatherConsent(), new Promise<ConsentResult>((res) => setTimeout(() => res({ formShown: false, analytics: null, canRequestAds: true }), 10_000))]);
+      // 1. Форма Google UMP (если нужна в этой стране). Запрос о согласии без сети ограничен 10 с внутри gatherConsent
+      // (CONSENT_INFO_TIMEOUT_MS); сама форма — сколько игрок её читает: ATT спрашиваем только после неё.
+      const r = await gatherConsent();
       applyConsentAnalytics(r.analytics);
       // Формы не было, а согласие на статистику нужно — наш экран (тогда он первый из двух).
       if (!r.formShown && !r.analytics && consentScreenDue()) {
