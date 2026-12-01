@@ -6,7 +6,7 @@
 // пропустить — npm run ios:check -- --no-launch).
 
 import { existsSync, readFileSync } from 'node:fs';
-import { iosLaunchCheck } from './launch-check';
+import { iosLaunchCheck, sceneLifecycleProblems } from './launch-check';
 
 const errors: string[] = [];
 const ok = (cond: boolean, msg: string) => (cond ? console.log(`✓ ${msg}`) : errors.push(msg));
@@ -51,7 +51,8 @@ ok(/^VITE_ADMOB_TEST=0/m.test(appEnv) && /^VITE_ADMOB_IOS_REWARDED=ca-app-pub-.+
 ok(/^VITE_REVENUECAT_IOS_KEY=appl_.+/m.test(appEnv), 'ключ RevenueCat (VITE_REVENUECAT_IOS_KEY=appl_… в .env.app)');
 
 // Запуск: без сценового цикла UIScene сборка Xcode 27 на iOS 27 закрывается сразу (отказ App Review, сборка 41).
-ok(/<key>UIApplicationSceneManifest<\/key>/.test(plist) && /UISceneDelegateClassName/.test(plist), 'сценовый жизненный цикл (UIApplicationSceneManifest, SceneDelegate)');
+const scene = sceneLifecycleProblems(plist, ['ios/App/App/AppDelegate.swift', 'ios/App/App/SceneDelegate.swift'].map((f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')).join('\n'));
+ok(scene.length === 0, `сценовый жизненный цикл UIScene${scene.length ? `: ${scene.join('; ')}` : ''}`);
 if (!process.argv.includes('--no-launch')) errors.push(...(await iosLaunchCheck()));
 
 if (errors.length) {

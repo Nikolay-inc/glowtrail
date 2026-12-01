@@ -70,6 +70,19 @@ describe('запуск iOS-приложения', () => {
     expect(swift).toContain('ApplicationDelegateProxy.shared');
   });
 
+  it('ios-check: строгая проверка манифеста сцен и класса SceneDelegate (Apple TN3187)', async () => {
+    const { sceneLifecycleProblems } = await import('../scripts/launch-check');
+    const plist = readFileSync('ios/App/App/Info.plist', 'utf8');
+    const swift = readFileSync('ios/App/App/AppDelegate.swift', 'utf8');
+    expect(sceneLifecycleProblems(plist, swift)).toEqual([]);
+    // Ломаем по одному — каждая поломка находится.
+    expect(sceneLifecycleProblems(plist.replace('$(PRODUCT_MODULE_NAME).SceneDelegate', 'SceneDelegate'), swift).join()).toContain('$(PRODUCT_MODULE_NAME).SceneDelegate');
+    expect(sceneLifecycleProblems(plist.replace('UIWindowSceneSessionRoleApplication', 'UIWindowSceneSessionRoleExternalDisplay'), swift).join()).toContain('UIWindowSceneSessionRoleApplication');
+    expect(sceneLifecycleProblems(plist.replace(/<key>UIApplicationSceneManifest<\/key>/, '<key>Nope</key>'), swift)).toEqual(['в Info.plist нет UIApplicationSceneManifest']);
+    expect(sceneLifecycleProblems(plist, swift.replace('UIWindowSceneDelegate', 'UISceneDelegate')).join()).toContain('SceneDelegate: UIWindowSceneDelegate');
+    expect(sceneLifecycleProblems(plist.replace('<key>UILaunchStoryboardName</key>', '<key>UIMainStoryboardFile</key><string>Main</string>\n\t<key>UILaunchStoryboardName</key>'), swift).join()).toContain('UIMainStoryboardFile');
+  });
+
   it('нативный Sentry стартует в AppDelegate (до веб-вью) и только с DSN из capacitor.config', () => {
     const swift = readFileSync('ios/App/App/AppDelegate.swift', 'utf8');
     expect(swift).toMatch(/willFinishLaunchingWithOptions[\s\S]*NativeSentry\.start\(\)/);
@@ -99,7 +112,7 @@ describe('запуск iOS-приложения', () => {
       void createAds().gatherConsent().then((r) => (result = r));
       await advance(15_000);
       expect(result).toBeNull(); // форма ещё на экране — ждём игрока
-      await advance(15_500);
+      for (let t = 0; t < 30_000 && !result; t += 100) await advance(100);
       expect(result).toMatchObject({ formShown: true, canRequestAds: true });
     } finally {
       vi.useRealTimers();
@@ -114,8 +127,9 @@ describe('запуск iOS-приложения', () => {
       let result: { formShown: boolean; canRequestAds: boolean } | null = null;
       void createAds().gatherConsent().then((r) => (result = r));
       await advance(9_000);
-      expect(result).toBeNull();
-      await advance(3_000); // 10 с таймаута + ответ tcf() после него
+      expect(result).toBeNull(); // до 10 с ещё ждём ответа
+      // Таймаут 10 с + ответ tcf(); загрузка модуля плагина идёт в настоящем времени — двигаем часы до результата.
+      for (let t = 0; t < 20_000 && !result; t += 100) await advance(100);
 
       expect(result).toMatchObject({ formShown: false, canRequestAds: true });
     } finally {

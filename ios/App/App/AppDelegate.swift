@@ -66,11 +66,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         (UIApplication.shared.delegate as? AppDelegate)?.window = window
 
         // Приложение открыли ссылкой или Universal Link — передаём в Capacitor (App.getLaunchUrl, appUrlOpen).
-        if let context = connectionOptions.urlContexts.first {
-            open(context)
-        }
-        if let activity = connectionOptions.userActivities.first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb }) {
-            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: activity) { _ in }
+        // На следующем витке главного цикла: окно уже показано, мост и плагины созданы (как в Capacitor 9).
+        let urls = connectionOptions.urlContexts
+        let activities = connectionOptions.userActivities.filter { $0.activityType == NSUserActivityTypeBrowsingWeb }
+        if !urls.isEmpty || !activities.isEmpty {
+            DispatchQueue.main.async { [weak self] in
+                urls.forEach { self?.open($0) }
+                activities.forEach { _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: $0) { _ in } }
+            }
         }
     }
 

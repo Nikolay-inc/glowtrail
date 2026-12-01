@@ -118,11 +118,35 @@ async function checkDevice(app: string, runtime: Runtime, type: DeviceType, shot
   }
 }
 
+/**
+ * Сценовый жизненный цикл (Apple TN3187): в Info.plist — UIApplicationSceneManifest, в нём для роли
+ * UIWindowSceneSessionRoleApplication конфигурация с делегатом именно `$(PRODUCT_MODULE_NAME).SceneDelegate`
+ * (и storyboard Main), без UIMainStoryboardFile; в Swift — класс `SceneDelegate: …UIWindowSceneDelegate`.
+ * Возвращает список проблем (пусто — всё на месте).
+ */
+export function sceneLifecycleProblems(plist: string, swift: string): string[] {
+  const out: string[] = [];
+  const manifest = /<key>UIApplicationSceneManifest<\/key>\s*<dict>([\s\S]*?)\n\t<\/dict>/.exec(plist)?.[1];
+  if (!manifest) return ['в Info.plist нет UIApplicationSceneManifest'];
+  const role = /<key>UIWindowSceneSessionRoleApplication<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(manifest)?.[1];
+  if (!role) out.push('в манифесте нет конфигурации UIWindowSceneSessionRoleApplication');
+  else {
+    if (!/<key>UISceneDelegateClassName<\/key>\s*<string>\$\(PRODUCT_MODULE_NAME\)\.SceneDelegate<\/string>/.test(role))
+      out.push('делегат сцены в UIWindowSceneSessionRoleApplication — не $(PRODUCT_MODULE_NAME).SceneDelegate');
+    if (!/<key>UISceneStoryboardFile<\/key>\s*<string>Main<\/string>/.test(role)) out.push('у сцены нет UISceneStoryboardFile = Main');
+  }
+  if (!/<key>UIApplicationSupportsMultipleScenes<\/key>\s*<false\/>/.test(manifest)) out.push('UIApplicationSupportsMultipleScenes должно быть NO');
+  if (/<key>UIMainStoryboardFile<\/key>/.test(plist)) out.push('UIMainStoryboardFile лишний при сценовом цикле');
+  if (!/class\s+SceneDelegate\s*:[^{]*\bUIWindowSceneDelegate\b/.test(swift)) out.push('нет класса SceneDelegate: UIWindowSceneDelegate (AppDelegate.swift или SceneDelegate.swift)');
+  return out;
+}
+
 /** Возвращает список ошибок (пусто — всё запустилось). */
 export async function iosLaunchCheck(): Promise<string[]> {
   const plist = readFileSync('ios/App/App/Info.plist', 'utf8');
   const errors: string[] = [];
-  if (!plist.includes('<key>UIApplicationSceneManifest</key>')) errors.push('Info.plist: нет UIApplicationSceneManifest — iOS 27 не запустит сборку Xcode 27');
+  const swift = ['ios/App/App/AppDelegate.swift', 'ios/App/App/SceneDelegate.swift'].map((f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')).join('\n');
+  for (const p of sceneLifecycleProblems(plist, swift)) errors.push(`UIScene: ${p} — iOS 27 не запустит сборку Xcode 27`);
   if (!existsSync('ios/App/App/public/index.html')) return [...errors, 'нет ios/App/App/public — сначала npm run cap:sync'];
   const derived = mkdtempSync(join(tmpdir(), 'glowtrail-launch-'));
   const shots = 'artifacts/ios-launch';

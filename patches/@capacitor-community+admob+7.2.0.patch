@@ -28,7 +28,7 @@ index b8b36c7..4a87364 100644
      public void requestTrackingAuthorization(final PluginCall call) {
          call.resolve();
 diff --git a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
-index 529fbaa..89ce2d2 100644
+index 529fbaa..ba978ac 100644
 --- a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
 +++ b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
 @@ -28,7 +28,9 @@ public class AdMobPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -42,7 +42,20 @@ index 529fbaa..89ce2d2 100644
      ]
  
      var testingDevices: [String] = []
-@@ -56,6 +58,21 @@ public class AdMobPlugin: CAPPlugin, CAPBridgedPlugin {
+@@ -39,6 +41,12 @@ public class AdMobPlugin: CAPPlugin, CAPBridgedPlugin {
+     private let adRewardInterstitialExecutor = AdRewardInterstitialExecutor()
+     private let consentExecutor = ConsentExecutor()
+ 
++    // Glowtrail: consent (UMP) runs before initialize(), so the consent executor needs its plugin right away;
++    // otherwise showConsentForm/showPrivacyOptionsForm reject with "No ViewController" until ads are initialized.
++    override public func load() {
++        self.consentExecutor.plugin = self
++    }
++
+     /**
+      * Enable SKAdNetwork to track conversions
+      * https://developers.google.com/admob/ios/ios14
+@@ -56,6 +64,21 @@ public class AdMobPlugin: CAPPlugin, CAPBridgedPlugin {
          call.resolve([:])
      }
  
