@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { t } from '../i18n';
 import { hikeAvailable, hikeStatus, hikeUnlocked, trailAvailable, trailStatus, trailUnlocked } from '../modes';
 import { C, FONT } from './theme';
-import { uiText } from './UIText';
+import { setFitted, uiText, type UITextOpts } from './UIText';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -129,7 +129,9 @@ export function addModeCards(scene: Phaser.Scene, cx: number, y: number, depth: 
     if (kind === 'trail') drawTrailLantern(icon, -cw / 2 + 62, 6, 30, true);
     else drawHikeIcon(icon, -cw / 2 + 60, 4, 38);
     const title = uiText(scene, -cw / 2 + 116, -22, t(kind === 'trail' ? 'trail_title' : 'hike_title'), { w: cw - 170, lines: 1, size: 34, color: C.text, bold: true, originX: 0, align: 'left' });
-    const sub = uiText(scene, -cw / 2 + 116, 24, '', { w: cw - 140, lines: 1, size: 26, color: C.textDim, bold: false, originX: 0, align: 'left' });
+    // Подпись с таймером меняется каждую секунду — всегда через подгонку под контейнер (иначе длинный перевод вылезает).
+    const subOpts: UITextOpts = { w: cw - 140, lines: 1, size: 26, color: C.textDim, bold: false, originX: 0, align: 'left' };
+    const sub = uiText(scene, -cw / 2 + 116, 24, '', subOpts);
     const badge = scene.add.container(cw / 2 - 18, -ch / 2 + 14);
     const bb = scene.add.graphics();
     bb.fillStyle(0xff6b4a, 1);
@@ -150,7 +152,7 @@ export function addModeCards(scene: Phaser.Scene, cx: number, y: number, depth: 
     const update = () => {
       if (kind === 'trail') {
         const s = trailStatus();
-        sub.setText(s.done ? t('trail_card_done', { time: timerText(s.msToNext) }) : s.streak > 0 ? t('trail_card_streak', { n: s.streak }) : t('trail_card_go'));
+        setFitted(sub, s.done ? t('trail_card_done', { time: timerText(s.msToNext) }) : s.streak > 0 ? t('trail_card_streak', { n: s.streak }) : t('trail_card_go'), subOpts);
         badge.setVisible(trailAvailable());
       } else {
         const h = hikeStatus();
@@ -159,7 +161,7 @@ export function addModeCards(scene: Phaser.Scene, cx: number, y: number, depth: 
         else if (h.complete) line = t('hike_card_done');
         else if (h.over && !h.canContinue) line = t('hike_card_over');
         else line = t('hike_card_stage', { n: h.state.stage + 1, time: timerText(h.msLeft) });
-        sub.setText(line);
+        setFitted(sub, line, subOpts);
         badge.setVisible(hikeAvailable());
       }
     };
