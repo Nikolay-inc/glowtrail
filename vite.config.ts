@@ -5,11 +5,14 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 
 // Версия и номер сборки (scripts/app-version.ts) — показываем в профиле и прикладываем к отзыву.
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+// CI передаёт секрет VITE_CONTACT_EMAIL; если секрета нет, приходит пустая строка, а переменные окружения у Vite
+// важнее .env-файлов — пустая строка затёрла бы адрес из .env.production. Пустую переменную убираем.
+if (!process.env.VITE_CONTACT_EMAIL) delete process.env.VITE_CONTACT_EMAIL;
 const appBuild = existsSync('app-build.json') ? (JSON.parse(readFileSync('app-build.json', 'utf8')) as { build: number }).build : 0;
 
 /**
  * Страница политики конфиденциальности: site/privacy.html → privacy.html в сборке (и в dev-сервере),
- * контактный адрес подставляется из VITE_CONTACT_EMAIL (в репозитории адреса нет).
+ * контактный адрес подставляется из VITE_CONTACT_EMAIL (.env.production / .env.app — адрес поддержки игры).
  */
 function privacyPage(mode: string): Plugin {
   const render = () => {

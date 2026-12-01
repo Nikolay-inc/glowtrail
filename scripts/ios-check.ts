@@ -33,7 +33,7 @@ const h = icon.readUInt32BE(20);
 ok(w === 1024 && h === 1024, `иконка ${w}×${h}`);
 ok(icon[25] === 2 || icon[25] === 0, 'иконка без прозрачности');
 const env = ['.env.local', '.env.app.local', '.env.app'].map((f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')).join('\n');
-ok(/^VITE_CONTACT_EMAIL=.+@.+/m.test(env) || /.+@.+/.test(process.env.VITE_CONTACT_EMAIL ?? ''), 'адрес для отзывов (VITE_CONTACT_EMAIL в .env.local)');
+ok(/^VITE_CONTACT_EMAIL=.+@.+/m.test(env) || /.+@.+/.test(process.env.VITE_CONTACT_EMAIL ?? ''), 'адрес для отзывов (VITE_CONTACT_EMAIL в .env.app)');
 
 // Аналитика и ошибки (Р5): GoogleService-Info.plist лежит в ios/App/App и добавлен в ресурсы App (перетащить в Xcode),
 // DSN Sentry задан для сборки приложения. Без них игра работает, но статистики и отчётов о сбоях не будет.

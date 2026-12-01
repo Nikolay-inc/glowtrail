@@ -327,7 +327,9 @@ describe('файлы iOS', () => {
   const plist = readFileSync('ios/App/App/Info.plist', 'utf8');
 
   it('Info.plist: ID приложения AdMob, SKAdNetwork, текст ATT; комментария «ATT не нужен» больше нет', () => {
-    expect(plist).toContain(`<key>GADApplicationIdentifier</key>\n\t<string>${GOOGLE_TEST_IDS.ios.app}</string>`);
+    const admobApp = /<key>GADApplicationIdentifier<\/key>\s*<string>([^<]+)<\/string>/.exec(plist)?.[1] ?? '';
+    expect(admobApp).toMatch(/^ca-app-pub-\d{16}~\d{10}$/);
+    expect(admobApp).not.toBe(GOOGLE_TEST_IDS.ios.app);
     expect(plist).toContain('<key>NSUserTrackingUsageDescription</key>');
     expect((plist.match(/\.skadnetwork<\/string>/g) ?? []).length).toBeGreaterThanOrEqual(50);
     expect(plist).toContain('cstr6suwn9.skadnetwork');

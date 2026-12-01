@@ -2,3 +2,12 @@
 # Публичный (publishable) ключ можно хранить в коде: данные защищены правилами RLS в базе.
 VITE_SUPABASE_URL=https://tsxdbfjlrdyyvemhpqbz.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_n1kD18VCGt54-z_wZogaMw_95GCpecK
+
+# AdMob iOS — боевые ID рекламных блоков (не секрет: они вшиваются в приложение).
+# Тестовый режим НЕ выключен (VITE_ADMOB_TEST не задан): на наших телефонах и в TestFlight — тестовые блоки Google.
+# Сборка для App Store — VITE_ADMOB_TEST=0 (см. docs/release-checklist.md).
+VITE_ADMOB_IOS_REWARDED=ca-app-pub-3850971552291763/1641752597
+VITE_ADMOB_IOS_INTERSTITIAL=ca-app-pub-3850971552291763/6289950759
+
+# Адрес поддержки игры: «Отправить отзыв» в профиле и контакт в политике конфиденциальности (privacy.html).
+VITE_CONTACT_EMAIL=severgamessupport@gmail.com
