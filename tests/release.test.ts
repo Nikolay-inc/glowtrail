@@ -36,8 +36,10 @@ describe('подготовка к TestFlight', () => {
     const pm = readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8');
     expect(pm).toContain('NSPrivacyAccessedAPICategoryUserDefaults');
     expect(pm).toContain('CA92.1');
-    // Р4: реклама AdMob с IDFA (только по разрешению ATT) — отслеживание объявлено.
-    expect(pm).toMatch(/<key>NSPrivacyTracking<\/key>\s*<true\/>/);
+    // ITMS-91064 (отказ сборки 43): при NSPrivacyTracking = true Apple требует непустой NSPrivacyTrackingDomains,
+    // а домены рекламы iOS блокирует без ATT. Отслеживание — false, объявляется в анкете App Privacy.
+    expect(pm).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+    expect(pm).not.toMatch(/<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<true\/>/);
     for (const t of ['EmailAddress', 'UserID', 'GameplayContent']) expect(pm).toContain(`NSPrivacyCollectedDataType${t}`);
   });
 

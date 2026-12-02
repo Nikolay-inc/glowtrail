@@ -431,9 +431,9 @@ describe('файлы iOS', () => {
     for (const lang of IOS_LANGS) expect(pbx).toContain(`path = ${lang}.lproj/InfoPlist.strings;`);
   });
 
-  it('PrivacyInfo: отслеживание (реклама с разрешения ATT), рекламные данные, история покупок', () => {
+  it('PrivacyInfo: рекламные данные, история покупок; отслеживание без доменов не объявлено (ITMS-91064)', () => {
     const pi = readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8');
-    expect(pi).toMatch(/<key>NSPrivacyTracking<\/key>\s*<true\/>/);
+    expect(pi).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/);
     for (const k of ['AdvertisingData', 'PurchaseHistory', 'DeviceID']) expect(pi).toContain(`NSPrivacyCollectedDataType${k}</string>`);
     expect((pi.match(/NSPrivacyCollectedDataTypeDeviceID<\/string>/g) ?? []).length).toBe(1);
     expect(pi).toContain('NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising');

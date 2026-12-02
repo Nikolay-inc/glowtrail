@@ -37,6 +37,13 @@
 - Проверка покупок без App Store Connect — StoreKit-файл `ios/App/Glowtrail.storekit` (выбран в схеме `App`): запуск
   из Xcode (Product → Run), не из `simctl`.
 
+## Конфиденциальность
+
+- `ios/App/App/PrivacyInfo.xcprivacy`: `NSPrivacyTracking` = false. True — только вместе с непустым
+  `NSPrivacyTrackingDomains`, иначе Apple отклоняет сборку (ITMS-91064); `ios:check` это проверяет.
+- Анкета App Privacy в App Store Connect: отметить «Data Used to Track You» — идентификатор устройства и рекламные
+  данные (AdMob с IDFA после разрешения ATT).
+
 ## Перед архивом
 
 - `npm run ios:check` — всё зелёное. Для TestFlight красные только «боевые блоки AdMob» (ожидаемо, пока не

@@ -3,11 +3,13 @@
 <plist version="1.0">
 <dict>
 	<!-- Реклама (Р4): Google AdMob (сторонний SDK GoogleMobileAds) показывает рекламу; рекламный идентификатор (IDFA)
-	     используется только если игрок разрешил отслеживание в запросе ATT — поэтому NSPrivacyTracking = true.
-	     Домены отслеживания объявлены в манифесте самого SDK GoogleMobileAds (пакет SPM), как и его «required reason» API.
-	     RevenueCat (покупки) приносит свой манифест; сама статистика Firebase — без отслеживания (см. ниже). -->
+	     доступен только если игрок разрешил отслеживание в запросе ATT (его система показывает сама).
+	     NSPrivacyTracking = false: при true Apple требует непустой NSPrivacyTrackingDomains (ITMS-91064, отказ
+	     сборки 43), а iOS блокирует запросы к этим доменам у всех без разрешения ATT — реклама перестала бы грузиться.
+	     Отслеживание объявляется в анкете App Privacy в App Store Connect («Data Used to Track You»).
+	     RevenueCat (покупки) и GoogleMobileAds приносят свои манифесты; статистика Firebase — без отслеживания. -->
 	<key>NSPrivacyTracking</key>
-	<true/>
+	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<!-- «Required reason» API: UserDefaults — @capacitor/preferences хранит сохранение игры и сессию входа
@@ -108,7 +110,7 @@
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<true/>
+			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
@@ -159,7 +161,7 @@
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<true/>
+			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising</string>

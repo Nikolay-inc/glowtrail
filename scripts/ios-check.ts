@@ -22,6 +22,13 @@ ok(/DEVELOPMENT_TEAM = [A-Z0-9]{10};/.test(pbx), 'команда разрабо�
 ok(pbx.includes('CODE_SIGN_STYLE = Automatic;'), 'автоматическая подпись');
 ok(pbx.includes('PRODUCT_BUNDLE_IDENTIFIER = com.severgames.glowtrail;'), 'Bundle ID com.severgames.glowtrail');
 ok(pbx.includes('PrivacyInfo.xcprivacy in Resources') && existsSync('ios/App/App/PrivacyInfo.xcprivacy'), 'PrivacyInfo.xcprivacy в ресурсах');
+// ITMS-91064 (отказ сборки 43): NSPrivacyTracking = true допустим только с непустым NSPrivacyTrackingDomains.
+{
+  const pm = existsSync('ios/App/App/PrivacyInfo.xcprivacy') ? readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8') : '';
+  const tracking = /<key>NSPrivacyTracking<\/key>\s*<true\/>/.test(pm);
+  const domains = /<key>NSPrivacyTrackingDomains<\/key>\s*<array>\s*<string>/.test(pm);
+  ok(!tracking || domains, 'PrivacyInfo: NSPrivacyTracking = true только вместе с NSPrivacyTrackingDomains (ITMS-91064)');
+}
 const plist = readFileSync('ios/App/App/Info.plist', 'utf8');
 // Под иконкой — «Glowtrail» (название в App Store «Glowtrail: Light the Path» задаётся в App Store Connect).
 ok(/<key>CFBundleDisplayName<\/key>\s*<string>Glowtrail<\/string>/.test(plist), 'имя под иконкой: Glowtrail (CFBundleDisplayName)');
