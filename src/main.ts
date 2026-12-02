@@ -23,6 +23,7 @@ import { openAuthDialog } from './ui/AuthDialog';
 import { loadProgress, logEvent } from './storage';
 import { LEVELS } from './levels/index';
 import { createTextures } from './ui/draw';
+import { refreshScaleOnRotate } from './ui/viewport';
 import { C, H, W } from './ui/theme';
 import { Preferences } from '@capacitor/preferences';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -30,7 +31,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { APP_PAUSE, APP_RESUME, appReadyForSdks, initLifecycle } from './lifecycle';
 import { rescheduleTrailReminder } from './notify';
 import { setModesClock } from './modes';
-import { isNative, platform } from './platform';
+import { isNative } from './platform';
 import { createPreferencesBackend } from './save/preferencesBackend';
 import { SaveService } from './save/SaveService';
 
@@ -119,12 +120,9 @@ async function boot() {
     // Preferences не ответил — играем на localStorage WebView (бэкенд по умолчанию), чем висеть на заставке.
     const prefs = await safeNative('preferences', () => createPreferencesBackend(Preferences, { legacyLocalStorage: localStorage }), null, 5000);
     if (prefs) SaveService.setBackend(prefs);
-    // Светлые значки статус-бара на тёмном фоне.
+    // Светлые значки статус-бара на тёмном фоне. Android: edge-to-edge и отступы веб-вью под системные панели,
+    // вырез и клавиатуру ставит MainActivity — статус-бар поверх веб-вью здесь не переключаем (сбило бы отступы).
     await safeNative('status bar', () => StatusBar.setStyle({ style: Style.Dark }), undefined);
-    if (platform() === 'android') {
-      await safeNative('status bar overlay', () => StatusBar.setOverlaysWebView({ overlay: false }), undefined);
-      await safeNative('status bar color', () => StatusBar.setBackgroundColor({ color: '#0b0f27' }), undefined);
-    }
   }
 
   initLocale();
@@ -156,6 +154,8 @@ async function boot() {
   });
 
   initLifecycle(game);
+  // Поворот экрана: Phaser сам не всегда перестраивает холст (src/ui/viewport.ts).
+  refreshScaleOnRotate(game);
   // Отладка режимов Р3б (только при разработке и проверке вёрстки): ?now=2026-12-12T12:00 — «часы» тропы и похода.
   const nowParam = new URLSearchParams(location.search).get('now');
   if (nowParam && (import.meta.env.DEV || new URLSearchParams(location.search).has('audit'))) {

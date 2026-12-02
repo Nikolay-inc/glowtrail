@@ -131,15 +131,42 @@ npm run ios:check
 
 ### Android
 
-Нужны Android Studio (в ней есть JDK и Android SDK).
+Нужны JDK 17+ и Android SDK: Android Studio (в ней есть оба) или Homebrew —
+`brew install openjdk@21` и `brew install --cask android-commandlinetools android-platform-tools`, затем
+`sdkmanager "platforms;android-36" "build-tools;36.0.0"` (скрипты сами находят JDK и SDK в обычных местах,
+`scripts/android-env.ts`).
 
 ```bash
 npm run cap:android
 ```
 
 В Android Studio дождись синхронизации Gradle и нажми ▶. Подойдёт эмулятор или телефон с включённой
-отладкой по USB. Собрать отладочный APK без Android Studio можно командой
-`cd android && ./gradlew assembleDebug` (нужны JDK 21 и Android SDK).
+отладкой по USB. Без Android Studio: `cd android && ./gradlew assembleDebug`, затем
+`adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+
+Проект: AGP 8.13.2, Gradle 8.14.3, compileSdk и targetSdk 36 (Android 16), minSdk 23. Edge-to-edge на всех
+версиях: отступы веб-вью под статус-бар, панель навигации (жесты и 3 кнопки), вырез и клавиатуру ставит
+`MainActivity`; полосы под панелями — цвет игры. `android:appCategory="game"` — Android 16 не поворачивает игру
+на планшетах, остаётся портрет. Системный размер шрифта на вёрстку не влияет (`textZoom = 100`).
+
+### Google Play: AAB
+
+- **Upload key** — `android/keystore/glowtrail-upload.jks`, пароли — `android/keystore.properties` (оба в
+  `.gitignore`, в git не попадают). Храните копию файла и пароль в менеджере паролей: без них обновление в Play не
+  выпустить (только сброс ключа через поддержку Google Play). Подпись приложения — Play App Signing (ключ подписи
+  у Google, этот ключ — только для загрузки).
+- **Сборка:** `npm run android:bundle` — веб-часть (`vite --mode app`), `cap sync android`, `gradlew bundleRelease`;
+  подписанный AAB — `artifacts/android/glowtrail-<версия>-<сборка>.aab` (и `android/app/build/outputs/bundle/release/`).
+  Номер сборки не поднимает: `versionCode` = номер из `app-build.json` (тот же, что у iOS), `versionName` — версия
+  из `package.json`. `-- --apk` — ещё и release APK для установки на телефон.
+- **Проверка:** `npm run android:check` — targetSdk 36, категория «игра», разрешения, подпись вне git, боевые ID
+  AdMob при `VITE_ADMOB_TEST=0`, RevenueCat `goog_…` без `test_…`, `google-services.json`, DSN Sentry, монохромная
+  иконка, выравнивание нативных библиотек под 16 КБ (в AAB; в APK — ещё `zipalign -c -P 16`).
+- **Ключи Android** (в `.env.app`): `ADMOB_ANDROID_APP_ID` (ID приложения AdMob, `ca-app-pub-…~…`; без него —
+  тестовый ID Google), `VITE_ADMOB_ANDROID_REWARDED` / `VITE_ADMOB_ANDROID_INTERSTITIAL`,
+  `VITE_REVENUECAT_ANDROID_KEY` (`goog_…`). Firebase — `android/app/google-services.json` (без файла плагин
+  google-services не подключается, статистики нет, игра работает). Sentry — DSN тот же (`VITE_SENTRY_DSN`); mapping
+  R8 загружается при сборке release, если заданы `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`.
 
 ### Что делает приложение
 
@@ -147,8 +174,9 @@ npm run cap:android
   Расчёт — `src/ui/viewport.ts`.
 - **Только портретная ориентация, светлый статус-бар** на тёмном фоне.
 - **Сворачивание:** пауза, звук выключается, сохранение дописывается на диск и в облако. При возврате игра
-  продолжается, время в фоне в попытку не считается (`src/lifecycle.ts`). На Android кнопка «Назад»
-  ведёт с уровня в меню, а из меню сворачивает приложение.
+  продолжается, время в фоне в попытку не считается (`src/lifecycle.ts`). На Android «Назад» (кнопка
+  и жест, predictive back) закрывает открытое окно, с экрана возвращает на карту, а на карте спрашивает
+  «Выйти из игры?» (`src/backNav.ts`).
 - **Сохранение** в приложении хранится в `@capacitor/preferences`, в браузере — в localStorage. Вход в
   аккаунт и синхронизация с Supabase работают и там, и там.
 - **Вибрация:** лёгкая при постановке плитки, короткая при ошибке, радостная при победе. Выключается в меню.

@@ -1,20 +1,26 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- appCategory="game": на планшетах и складных Android 16 не поворачивает игры принудительно (портрет остаётся).
+         enableOnBackInvokedCallback: predictive back — «Назад» обрабатывает игра (@capacitor/app backButton). -->
     <application
         android:allowBackup="true"
+        android:appCategory="game"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        tools:targetApi="36">
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density|fontScale"
             android:name=".MainActivity"
             android:screenOrientation="portrait"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -35,13 +41,22 @@
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_ssaid_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
-        <!-- AdMob (Р4): ID приложения. Сейчас — тестовый ID Google; боевой — из AdMob вместе с блоками (.env.app). -->
-        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />
+        <!-- AdMob (Р4): ID приложения — ADMOB_ANDROID_APP_ID в .env.app (app/build.gradle), пока нет — тестовый ID Google. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />
+        <!-- Sentry запускает игра сама (MainActivity — NativeSentry, затем JS), без DSN — не запускается. -->
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Рекламный идентификатор — для рекламы AdMob (разрешение приносит SDK). Статистика Firebase его не собирает
-         (google_analytics_adid_collection_enabled = false выше). -->
+    <!-- Рекламный идентификатор — для рекламы AdMob (Android 13+ требует объявить явно; в форме Play — «да, реклама»).
+         Статистика Firebase его не собирает (google_analytics_adid_collection_enabled = false выше). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+    <!-- Напоминание о «Ежедневной тропе» (Android 13+ спрашиваем после своего окна, src/notify.ts). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Точные будильники не нужны: напоминание приходит примерно в 19:00 (setAndAllowWhileIdle). Убираем, если их
+         принесёт какая-нибудь библиотека: в Play это отдельная декларация. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
 </manifest>

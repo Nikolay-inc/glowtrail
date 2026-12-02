@@ -19,3 +19,21 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# --- Glowtrail ---
+# Стеки падений в Play и Sentry — с номерами строк (mapping расшифровывает имена).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions
+
+# Мост Capacitor вызывает плагины и их методы по именам из JS — плагины и их классы не переименовываем.
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.plugins.** { *; }
+-keep class com.getcapacitor.community.admob.** { *; }
+-keep class com.revenuecat.purchases.capacitor.** { *; }
+-keep class io.capawesome.capacitorjs.plugins.** { *; }
+-keep class io.sentry.capacitor.** { *; }
+-keep class com.severgames.glowtrail.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

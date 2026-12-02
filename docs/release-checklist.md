@@ -43,3 +43,39 @@
   `VITE_ADMOB_TEST=0`); для App Store — всё зелёное.
 - Номер сборки вырос (`npm run build:app` поднимает его сам; `npm run version:bump -- --build N` — задать вручную).
 - В `ios/App/App/public/index.html` пути вида `./assets/…` (сборка приложения, не сайта с `/glowtrail/…`).
+
+# Чек-лист релиза Android (Google Play)
+
+Сборка и ключи — README, разделы «Android» и «Google Play: AAB».
+
+## Перед загрузкой
+
+- `npm run android:bundle` → `artifacts/android/glowtrail-<версия>-<сборка>.aab`. `versionCode` — номер из
+  `app-build.json` (общий с iOS, `android:bundle` его не поднимает), `versionName` — из `package.json`.
+- `npm run android:check` — всё зелёное. До ключей красные (так и задумано): `ADMOB_ANDROID_APP_ID`,
+  `VITE_ADMOB_ANDROID_*` и `VITE_ADMOB_TEST=0`, `VITE_REVENUECAT_ANDROID_KEY` (`goog_…`), `google-services.json`,
+  DSN Sentry.
+- Как с iOS: для внутреннего тестирования — тестовый режим рекламы (`VITE_ADMOB_TEST` не задан), для выпуска —
+  `VITE_ADMOB_TEST=0`, потом вернуть.
+- Upload key (`android/keystore/glowtrail-upload.jks` + `android/keystore.properties`) — копия и пароль в менеджере
+  паролей. В git их нет (`git check-ignore android/keystore.properties android/keystore/glowtrail-upload.jks`).
+
+## Play Console (один раз)
+
+- Создать приложение «Glowtrail: Light the Path», пакет `com.severgames.glowtrail`, тип — игра (головоломка),
+  бесплатно, с рекламой и покупками.
+- Play App Signing — включить (по умолчанию), при первой загрузке AAB загрузить подпись upload key (берётся из AAB).
+- «Содержание приложения»: Privacy Policy URL https://nikolay-inc.github.io/glowtrail/privacy.html; реклама — да;
+  рекламный идентификатор — да (AdMob, `AD_ID`); Data safety — как в `PrivacyInfo.xcprivacy` (почта для аккаунта,
+  ID игрока, игровой прогресс, взаимодействие, рекламный ID, покупки; шифрование при передаче; удаление аккаунта в
+  игре); целевая аудитория — решение владельца (рейтинг игры 4+, но приложение не «для детей»: реклама с
+  `tagForChildDirectedTreatment` false — если выбрать возраст до 13, нужна политика Families); рейтинг IARC — анкета.
+- Карточка: иконка 512×512 (`assets/icon-only.png`), графика 1024×500, скриншоты телефона (9:16) и планшета 7"/10".
+- Товары (Monetize → Products) с теми же ID, что в iOS: `com.severgames.glowtrail.noads`, `.starter`,
+  `.hints_10`, `.hints_30`, `.coins_s`, `.coins_l`; в RevenueCat — приложение Play (ключ `goog_…`), сервисный
+  аккаунт Google Cloud для проверки покупок, entitlement `no_ads` ← `noads`, `starter`; offering `default`.
+- AdMob: приложение Android → ID приложения в `ADMOB_ANDROID_APP_ID`, блоки rewarded и interstitial — в
+  `VITE_ADMOB_ANDROID_*`; app-ads.txt на сайте разработчика; форма UMP (GDPR) для Android в Privacy & messaging.
+- Firebase: приложение Android с пакетом `com.severgames.glowtrail` → `google-services.json` в `android/app`.
+- Если аккаунт разработчика личный и создан после ноября 2023: закрытое тестирование — не меньше 12 тестеров 14 дней подряд, потом заявка
+  на выпуск в рабочую версию.

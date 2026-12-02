@@ -14,3 +14,9 @@ artifacts/
 # Конфигурация Firebase для приложения (кладёт пользователь, в git не идёт)
 ios/App/App/GoogleService-Info*.plist
 android/app/google-services.json
+
+# Ключ подписи Android (upload key для Google Play) и его пароли — только локально, никогда в git
+android/keystore/
+android/keystore.properties
+*.jks
+*.keystore

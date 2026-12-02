@@ -36,8 +36,9 @@ const config: CapacitorConfig = {
   },
   android: {
     backgroundColor: '#0b0f27',
-    // Android 15 рисует приложение под системными панелями — Capacitor сдвигает веб-вью внутрь.
-    adjustMarginsForEdgeToEdge: 'auto',
+    // Edge-to-edge (Android 15+ требует, на 16 не отключить): отступы веб-вью под системные панели, вырез и
+    // клавиатуру ставит MainActivity сама на всех версиях Android — встроенные отступы Capacitor выключены.
+    adjustMarginsForEdgeToEdge: 'disable',
   },
   plugins: {
     // Не плагин — настройки для нативного кода приложения: AppDelegate (iOS) запускает Sentry до веб-вью,
@@ -53,10 +54,16 @@ const config: CapacitorConfig = {
       backgroundColor: '#0b0f27',
       showSpinner: false,
     },
+    // Напоминание о тропе (src/notify.ts): белый фонарь (scripts/make-icons.ts → res/drawable-*/ic_stat_glowtrail.png)
+    // и тёплый цвет значка на Android.
+    LocalNotifications: {
+      smallIcon: 'ic_stat_glowtrail',
+      iconColor: '#FFB648',
+    },
     StatusBar: {
       style: 'DARK', // светлый текст на тёмном фоне
       backgroundColor: '#0b0f27',
-      // iOS: фон игры виден и под статус-баром; на Android веб-вью под статус-баром не заходит (main.ts).
+      // iOS: фон игры виден и под статус-баром; на Android статус-бар не трогаем — отступы ставит MainActivity.
       overlaysWebView: true,
     },
   },

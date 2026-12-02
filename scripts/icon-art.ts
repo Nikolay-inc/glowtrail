@@ -220,3 +220,22 @@ ${body}
 
 /** Сцена, уменьшенная в k раз вокруг точки (cx, cy) и поставленная в центр холста. */
 export const scaled = (k: number, inner: string, cx = 512, cy = 512) => `<g transform="translate(512 512) scale(${k}) translate(${-cx} ${-cy})">${inner}</g>`;
+
+/** Фильтр «всё белое, прозрачность как есть» — для одноцветных значков Android. */
+export const whiteFilter = `<filter id="toWhite" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>`;
+
+/**
+ * Одноцветный Lumo с посохом и фонарём, без ореолов и свечения: монохромный слой адаптивной иконки Android 13+
+ * (тематические значки — система перекрашивает по прозрачности). Белый на прозрачном.
+ */
+export function heroMono(): string {
+  return `<g filter="url(#toWhite)">
+  <path d="M 572 800 L ${LX - 2} ${LY + LH / 2 + 22}" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+  <use href="#cLumo" fill="#fff"/>
+  <circle cx="582" cy="192" r="22" fill="#fff"/>
+  ${lantern(LX, LY, LH, 'mL')}
+  </g>`;
+}
+
+/** Одноцветный фонарь (значок уведомления: маленький, белый на прозрачном — так требует Android). */
+export const lanternMono = (cx: number, cy: number, h: number) => `<g filter="url(#toWhite)">${lantern(cx, cy, h, 'nL')}</g>`;

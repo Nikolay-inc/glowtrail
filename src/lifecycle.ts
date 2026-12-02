@@ -1,10 +1,12 @@
 // Жизненный цикл: приложение свернули — пауза, звук выключен, сохранение дописано на диск и в облако;
 // вернулись — продолжаем. В браузере то же по visibilitychange. Сцены слушают game.events:
-// 'app-pause' / 'app-resume' (например, чтобы не считать время в фоне) и 'app-back' (кнопка «Назад» на Android).
+// 'app-pause' / 'app-resume' (например, чтобы не считать время в фоне) и 'app-back' (кнопка «Назад» на Android:
+// с уровня — на карту; порядок «окно → экран → карта → выйти?» — src/backNav.ts).
 
 import type Phaser from 'phaser';
 import { App } from '@capacitor/app';
 import { resumeAudio, suspendAudio } from './audio';
+import { backAction, openWindows, popBack } from './backNav';
 import { Account } from './cloud/account';
 import { isNative } from './platform';
 import { SaveService } from './save/SaveService';
@@ -74,13 +76,34 @@ export function initLifecycle(game: Phaser.Game) {
   void App.addListener('appStateChange', ({ isActive }) => (isActive ? resumeApp(game) : pauseApp(game)));
   void App.addListener('pause', () => pauseApp(game));
   void App.addListener('resume', () => resumeApp(game));
-  // Android: «Назад» — с уровня в меню; в меню — свернуть приложение.
-  void App.addListener('backButton', () => {
-    const scenes = game.scene.getScenes(true);
-    const active = scenes.map((s) => s.scene.key);
-    if (active.includes('Rules') || active.includes('Intro') || document.querySelector('.gt-auth')) return;
-    if (active.includes('Menu')) void App.minimizeApp();
-    else if (active.includes('Game')) game.events.emit(APP_BACK);
-    else scenes[0]?.scene.start('Menu'); // статистика, профиль
-  });
+  // Android: «Назад» (и жест predictive back) — закрыть окно → на карту → на карте «Выйти из игры?».
+  void App.addListener('backButton', () => handleBack(game));
+}
+
+/** Кнопка «Назад» на Android (src/backNav.ts — порядок действий). */
+export function handleBack(game: Phaser.Game) {
+  const scenes = game.scene.getScenes(true);
+  const act = backAction(
+    scenes.map((s) => s.scene.key),
+    openWindows(),
+    !!document.querySelector('.gt-auth'),
+  );
+  switch (act.kind) {
+    case 'auth':
+      return void (document.querySelector('.gt-auth__close') as HTMLButtonElement | null)?.click();
+    case 'rules':
+      return void (game.scene.getScene('Rules') as unknown as { close: () => void }).close();
+    case 'window':
+      return void popBack();
+    case 'level':
+      return void game.events.emit(APP_BACK);
+    case 'exit': {
+      const menu = game.scene.getScene('Menu');
+      return void import('./ui/exitDialog').then((m) => m.showExitDialog(menu));
+    }
+    case 'go':
+      return void scenes[0]?.scene.start(act.scene);
+    case 'ignore':
+      return;
+  }
 }

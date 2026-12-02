@@ -15,6 +15,7 @@ import { SaveService } from '../save/SaveService';
 import { ALL_RULES } from '../tutorial';
 import { showCurrencyIntro, showDailyDialog } from '../ui/meta';
 import { showNameDialog } from '../ui/NameDialog';
+import { showExitDialog } from '../ui/exitDialog';
 import { showNotEnough } from '../ui/notEnough';
 import { showBloomGift } from '../ui/bloomGift';
 import { showConsent } from '../scenes/ConsentScene';
@@ -89,6 +90,12 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     name: async () => {
       const s = await start('Menu');
       showNameDialog(s, { title: t('name_title'), withAvatars: true, secondary: 'skip', onClose: () => undefined });
+      await sleep(500);
+    },
+    // «Назад» на карте (Android): «Выйти из игры?».
+    'menu-exit': async () => {
+      const s = await start('Menu');
+      showExitDialog(s);
       await sleep(500);
     },
     village: async () => void (await start('Village')),

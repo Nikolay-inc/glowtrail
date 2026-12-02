@@ -24,6 +24,8 @@
     "ios:check": "vite-node scripts/ios-check.ts",
     "ios:launch-check": "vite-node scripts/ios-launch-check.ts",
     "ios:strings": "vite-node scripts/ios-strings.ts",
+    "android:bundle": "vite-node scripts/android-bundle.ts",
+    "android:check": "vite-node scripts/android-check.ts",
     "i18n-check": "vite-node scripts/i18n-check.ts",
     "postinstall": "patch-package"
   },

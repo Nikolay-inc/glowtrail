@@ -193,7 +193,8 @@ export class RulesScene extends Phaser.Scene {
     this.scene.restart({ ...this.data0, phase: ((this.data0.phase ?? 0) + 1) % phases, loop: (this.data0.loop ?? 0) + 1 });
   }
 
-  private close() {
+  /** Закрыть карточки (крестик, Esc, «Назад» на Android — src/lifecycle.ts). */
+  close() {
     markRulesSeen(this.data0.cards);
     sfx.tap();
     const from = this.data0.from;

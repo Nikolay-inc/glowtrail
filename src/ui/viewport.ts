@@ -136,6 +136,13 @@ export function boundsChanged(a: LayoutBounds, b: LayoutBounds, eps = 8): boolea
   return Math.abs(a.top - b.top) > eps || Math.abs(a.bottom - b.bottom) > eps;
 }
 
+/** Фокус в поле ввода (имя, форма аккаунта) — значит, на экране клавиатура. */
+function typingNow(): boolean {
+  if (typeof document === 'undefined') return false;
+  const el = document.activeElement as HTMLElement | null;
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+}
+
 /**
  * Растянуть раскладку сцены на высокий экран (вызывать в начале create, до addBackground).
  * Возвращает границы: элементы сверху ставим от top, снизу — до bottom.
@@ -160,6 +167,9 @@ export function stretchLayout(
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (!scene.sys.isActive() || sceneBounds.get(scene) !== bounds) return;
+        // Открыта клавиатура (Android сжимает веб-вью под неё, MainActivity): не перестраиваем экран посреди ввода —
+        // поле имени пропало бы. Клавиатура закроется — размер вернётся прежним.
+        if (typingNow()) return;
         if (!boundsChanged(stretchBounds(measureView(scene), maxExtra), bounds)) return;
         scene.scene.restart(opts.restartData?.() ?? {});
       }, 150);
@@ -199,4 +209,27 @@ export function keepFitted(scene: Phaser.Scene, onChange?: (v: ViewRect) => void
  */
 export function edgeRows(bounds: LayoutBounds): { topY: number; rowY: number } {
   return { topY: bounds.top + 85, rowY: bounds.bottom - 135 };
+}
+
+/**
+ * Поворот экрана (планшет, складной телефон, Android WebView). Phaser 3.90 на orientationchange вызывает refresh
+ * со старым размером родителя, а в конце updateScale уже запоминает новый размер (getParentBounds, результат
+ * отброшен) — опрос размеров потом не видит перемены, и холст остаётся прежним: игра в уголке, вокруг пустота.
+ * Поэтому после поворота и resize ещё раз перечитываем размер и перестраиваем масштаб сами.
+ */
+export function refreshScaleOnRotate(game: Phaser.Game) {
+  if (typeof window === 'undefined') return;
+  let timers: ReturnType<typeof setTimeout>[] = [];
+  const kick = () => {
+    timers.forEach(clearTimeout);
+    timers = [150, 600].map((ms) =>
+      setTimeout(() => {
+        game.scale.getParentBounds();
+        game.scale.refresh();
+      }, ms),
+    );
+  };
+  screen.orientation?.addEventListener?.('change', kick);
+  window.addEventListener('orientationchange', kick);
+  window.addEventListener('resize', kick);
 }

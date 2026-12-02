@@ -19,16 +19,9 @@ export interface Area {
   h: number;
 }
 
-/**
- * Слабое устройство (простой признак): не больше 4 ядер или не больше 3 ГБ памяти. Тогда эффектов
- * (снежинок) — вдвое меньше. nav — для теста; по умолчанию navigator.
- */
-export function isLowEndDevice(nav: { hardwareConcurrency?: number; deviceMemory?: number } | undefined = globalThis.navigator as never): boolean {
-  if (!nav) return false;
-  const cores = nav.hardwareConcurrency;
-  const mem = nav.deviceMemory;
-  return (typeof cores === 'number' && cores > 0 && cores <= 4) || (typeof mem === 'number' && mem > 0 && mem <= 3);
-}
+// Слабое устройство (ядра, память, бюджетный GPU) — src/ui/device.ts.
+export { gpuRenderer, isLowEndDevice, isWeakGpu } from './device';
+import { isLowEndDevice } from './device';
 
 /** Снежинок в секунду на полный экран раскладки (1080×1920) при density 1: ~60–70 одновременно — «редкий снег». */
 const BASE_RATE = 9;

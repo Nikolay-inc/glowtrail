@@ -5,6 +5,7 @@
 
 import Phaser from 'phaser';
 import { sfx } from '../audio';
+import { pushBack } from '../backNav';
 import { drawIcon, layoutRow, type Button } from './draw';
 import { richText } from './meta';
 import { C, H, W } from './theme';
@@ -33,6 +34,8 @@ export class Modal {
   private panel: Phaser.GameObjects.Graphics;
   private dim: Phaser.GameObjects.Rectangle;
   private closed = false;
+  /** Снять окно из очереди «Назад» (Android). */
+  private offBack: () => void;
   height = 0;
 
   constructor(
@@ -53,6 +56,9 @@ export class Modal {
     let downOnDim = false;
     this.dim.on('pointerdown', () => (downOnDim = true));
     if (opts.closable !== false) this.dim.on('pointerup', () => downOnDim && this.close());
+    // «Назад» на Android закрывает окно, как крестик; окно без крестика (нужно выбрать) — «Назад» ждёт выбора.
+    this.offBack = pushBack(() => opts.closable !== false && this.close());
+    this.root.once(Phaser.GameObjects.Events.DESTROY, () => this.offBack());
   }
 
   /** Ширина содержимого (без полей). */
@@ -146,6 +152,7 @@ export class Modal {
   close(silent = false) {
     if (this.closed) return;
     this.closed = true;
+    this.offBack();
     if (!silent) sfx.tap();
     this.scene.tweens.add({ targets: this.root, alpha: 0, duration: 140, onComplete: () => this.root.destroy() });
     this.opts.onClose?.();

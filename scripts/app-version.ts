@@ -1,8 +1,8 @@
 // npm run version:bump — номер сборки приложения (CFBundleVersion / versionCode) увеличивается при каждой
 // сборке приложения (npm run build:app). Хранится в app-build.json (в git); стартует не ниже числа коммитов.
 // Задать явно: npm run version:bump -- --build 42.
-// Версия (CFBundleShortVersionString / versionName) — из package.json (0.1.0). Пишет оба значения в iOS- и
-// Android-проекты; игра показывает их в профиле (vite.config.ts → __APP_VERSION__, __APP_BUILD__).
+// Версия (CFBundleShortVersionString / versionName) — из package.json (0.1.0). Пишет оба значения в iOS-проект
+// (Android-проект читает app-build.json и package.json сам — android/app/build.gradle); игра показывает их в профиле (vite.config.ts → __APP_VERSION__, __APP_BUILD__).
 
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -36,12 +36,5 @@ if (existsSync(pbx)) {
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${build};`);
   writeFileSync(pbx, s);
 }
-// Android: versionCode и versionName.
-const gradle = 'android/app/build.gradle';
-if (existsSync(gradle)) {
-  const s = readFileSync(gradle, 'utf8')
-    .replace(/versionCode \d+/, `versionCode ${build}`)
-    .replace(/versionName "[^"]*"/, `versionName "${version}"`);
-  writeFileSync(gradle, s);
-}
+// Android: versionCode и versionName android/app/build.gradle читает сам из app-build.json и package.json.
 console.log(`Версия ${version}, сборка ${build}`);

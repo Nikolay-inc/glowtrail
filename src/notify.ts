@@ -9,7 +9,7 @@ import { nextReminder } from './core/calendar';
 import { streakOf } from './core/trail';
 import { t, type StringKey } from './i18n';
 import { nowMs, todayStr, trailUnlocked } from './modes';
-import { isNative } from './platform';
+import { isNative, platform } from './platform';
 import { SaveService, type ReminderChoice } from './save/SaveService';
 import { canShowModal, modalClosed, modalOpened } from './tutorial';
 import { Button } from './ui/draw';
@@ -19,6 +19,10 @@ import { addDays } from './core/calendar';
 
 /** id уведомления тропы. */
 export const TRAIL_NOTIFICATION_ID = 7301;
+/** Канал уведомлений Android (8+): название и описание — на языке игры, видны в настройках уведомлений. */
+export const TRAIL_CHANNEL_ID = 'trail';
+/** Значок уведомления Android — белый фонарь (scripts/make-icons.ts → res/drawable-<плотность>/ic_stat_glowtrail.png). */
+export const NOTIFICATION_ICON = 'ic_stat_glowtrail';
 
 /** Текст напоминания: 4 варианта по кругу (по номеру дня), с серией; без серии — отдельный. */
 export function reminderText(day: string, streak: number): { title: string; body: string } {
@@ -60,7 +64,16 @@ export async function rescheduleTrailReminder(): Promise<void> {
     const day = doneToday ? addDays(today, 1) : today;
     const streak = streakOf(trail, doneToday ? today : addDays(today, -1));
     const { title, body } = reminderText(day, streak);
-    await p.schedule({ notifications: [{ id: TRAIL_NOTIFICATION_ID, title, body, schedule: { at: new Date(at), allowWhileIdle: true } }] });
+    // Android: свой канал (повторное создание обновляет название под язык). Время — примерно 19:00: без разрешения
+    // на точные будильники (его не просим) система может сдвинуть на несколько минут — для напоминания это нормально.
+    if (platform() === 'android') {
+      await p.createChannel({ id: TRAIL_CHANNEL_ID, name: t('notif_channel_name'), description: t('notif_channel_desc'), importance: 3, visibility: 1 });
+    }
+    await p.schedule({
+      notifications: [
+        { id: TRAIL_NOTIFICATION_ID, title, body, channelId: TRAIL_CHANNEL_ID, smallIcon: NOTIFICATION_ICON, iconColor: '#FFB648', schedule: { at: new Date(at), allowWhileIdle: true } },
+      ],
+    });
   } catch {
     /* уведомления недоступны — игра работает и без них */
   }
