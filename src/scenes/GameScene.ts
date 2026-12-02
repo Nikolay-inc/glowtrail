@@ -268,7 +268,8 @@ export class GameScene extends Phaser.Scene {
     const level = this.level;
     this.L = trayLayout(level.allowStash);
     // Высокий экран: верхняя панель — к верху безопасной зоны, лоток и подсказка — к низу, поле крупнее.
-    const bounds = stretchLayout(this);
+    // Уровень не перестраиваем при смене размера (позиция игры): камера держит прежние границы.
+    const bounds = stretchLayout(this, 320, { restart: false });
     const up = -bounds.top;
     const down = bounds.bottom - H;
     this.topY = TOP_Y - up;

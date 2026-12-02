@@ -63,7 +63,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create() {
-    const bounds = stretchLayout(this);
+    const bounds = stretchLayout(this, 320, { restartData: () => ({ tab: this.tab, part: this.part, quiet: true }) });
     addBackground(this, { evening: true });
     if (!this.quiet) this.cameras.main.fadeIn(150, 11, 15, 39);
     const { topY, rowY } = edgeRows(bounds);

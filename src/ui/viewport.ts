@@ -82,6 +82,24 @@ export function readSafeInsets(): Insets {
   return { top: px(cs.paddingTop), right: px(cs.paddingRight), bottom: px(cs.paddingBottom), left: px(cs.paddingLeft) };
 }
 
+/**
+ * Подписка на смену безопасной зоны и размера страницы. Отступы env(safe-area-inset-*) меняются без события
+ * resize (iOS выставляет их уже после первой раскладки, поворот, панель Safari), поэтому следим за самим
+ * зондом: ResizeObserver видит, как его content-box ужимается под новые отступы.
+ */
+const insetListeners = new Set<() => void>();
+let insetObserver: ResizeObserver | null = null;
+
+export function onInsetsChange(cb: () => void): () => void {
+  if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined' && !insetObserver) {
+    readSafeInsets();
+    insetObserver = new ResizeObserver(() => insetListeners.forEach((f) => f()));
+    if (probe) insetObserver.observe(probe);
+  }
+  insetListeners.add(cb);
+  return () => insetListeners.delete(cb);
+}
+
 const views = new WeakMap<Phaser.Scene, ViewRect>();
 const sceneBounds = new WeakMap<Phaser.Scene, LayoutBounds>();
 
@@ -90,8 +108,8 @@ export function currentView(scene: Phaser.Scene): ViewRect {
   return views.get(scene) ?? computeView(W, H, { top: 0, right: 0, bottom: 0, left: 0 });
 }
 
-/** Поставить камеру сцены так, чтобы раскладка была в безопасной зоне. Возвращает видимую область. */
-export function fitView(scene: Phaser.Scene): ViewRect {
+/** Видимая область сцены при текущем размере экрана и отступах (камеру не трогает). */
+function measureView(scene: Phaser.Scene, bounds?: LayoutBounds): ViewRect {
   const gameW = scene.scale.width;
   const gameH = scene.scale.height;
   const css = readSafeInsets();
@@ -100,7 +118,12 @@ export function fitView(scene: Phaser.Scene): ViewRect {
   const kx = canvas.clientWidth ? gameW / canvas.clientWidth : 1;
   const ky = canvas.clientHeight ? gameH / canvas.clientHeight : 1;
   const insets = { top: css.top * ky, bottom: css.bottom * ky, left: css.left * kx, right: css.right * kx };
-  const view = computeView(gameW, gameH, insets, sceneBounds.get(scene));
+  return computeView(gameW, gameH, insets, bounds);
+}
+
+/** Поставить камеру сцены так, чтобы раскладка была в безопасной зоне. Возвращает видимую область. */
+export function fitView(scene: Phaser.Scene): ViewRect {
+  const view = measureView(scene, sceneBounds.get(scene));
   const cam = scene.cameras.main;
   cam.setZoom(view.zoom);
   cam.centerOn(view.cx, view.cy);
@@ -108,17 +131,48 @@ export function fitView(scene: Phaser.Scene): ViewRect {
   return view;
 }
 
+/** Границы заметно разошлись (больше чем на несколько пикселей раскладки). */
+export function boundsChanged(a: LayoutBounds, b: LayoutBounds, eps = 8): boolean {
+  return Math.abs(a.top - b.top) > eps || Math.abs(a.bottom - b.bottom) > eps;
+}
+
 /**
  * Растянуть раскладку сцены на высокий экран (вызывать в начале create, до addBackground).
- * Возвращает границы: элементы сверху ставим от top, снизу — до bottom. При изменении размера окна
- * камера держит именно эти границы в безопасной зоне (если не влезают — уменьшает).
+ * Возвращает границы: элементы сверху ставим от top, снизу — до bottom.
+ *
+ * Экран или безопасная зона изменились уже после create (окно браузера, поворот, iOS выставил отступы позже):
+ * - restart (по умолчанию) — сцена перестраивается с новыми границами (данные для restart — restartData);
+ *   иначе старая раскладка стоит по центру с пустыми полосами сверху и снизу;
+ * - restart: false (уровень — там позиция игры) — камера держит прежние границы и уменьшает их, если не влезают.
  */
-export function stretchLayout(scene: Phaser.Scene, maxExtra = 320): LayoutBounds {
+export function stretchLayout(
+  scene: Phaser.Scene,
+  maxExtra = 320,
+  opts: { restart?: boolean; restartData?: () => object } = {},
+): LayoutBounds {
   sceneBounds.delete(scene);
   const bounds = stretchBounds(fitView(scene), maxExtra);
   sceneBounds.set(scene, bounds);
-  scene.events.once('shutdown', () => sceneBounds.delete(scene));
   fitView(scene);
+  if (opts.restart !== false) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!scene.sys.isActive() || sceneBounds.get(scene) !== bounds) return;
+        if (!boundsChanged(stretchBounds(measureView(scene), maxExtra), bounds)) return;
+        scene.scene.restart(opts.restartData?.() ?? {});
+      }, 150);
+    };
+    scene.scale.on('resize', check);
+    const offInsets = onInsetsChange(check);
+    scene.events.once('shutdown', () => {
+      clearTimeout(timer);
+      scene.scale.off('resize', check);
+      offInsets();
+    });
+  }
+  scene.events.once('shutdown', () => sceneBounds.delete(scene));
   return bounds;
 }
 
@@ -130,7 +184,11 @@ export function keepFitted(scene: Phaser.Scene, onChange?: (v: ViewRect) => void
   const view = fitView(scene);
   const handler = () => onChange?.(fitView(scene));
   scene.scale.on('resize', handler);
-  scene.events.once('shutdown', () => scene.scale.off('resize', handler));
+  const offInsets = onInsetsChange(handler);
+  scene.events.once('shutdown', () => {
+    scene.scale.off('resize', handler);
+    offInsets();
+  });
   return view;
 }
 

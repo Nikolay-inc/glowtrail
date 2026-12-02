@@ -1,6 +1,6 @@
 // Приложение (Capacitor): раскладка в безопасной зоне, сохранение в Preferences, вибрация.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computeView, edgeRows, stretchBounds } from '../src/ui/viewport';
+import { boundsChanged, computeView, edgeRows, stretchBounds } from '../src/ui/viewport';
 import { createPreferencesBackend, type PrefsApi } from '../src/save/preferencesBackend';
 import { memoryBackend, SAVE_KEY, SaveService } from '../src/save/SaveService';
 import { haptics, isVibrationOn, setVibration, WEB_PATTERNS } from '../src/haptics';
@@ -60,6 +60,20 @@ describe('computeView — раскладка 1080×1920 в безопасной 
     expect(tall).toEqual({ top: -320, bottom: H + 320 });
     expect(stretchBounds(computeView(W, H, none), 320)).toEqual({ top: 0, bottom: H });
     expect(stretchBounds(computeView(3000, 1500, none), 320)).toEqual({ top: 0, bottom: H });
+  });
+
+  it('экран вытянулся после открытия (окно, поворот, отступы iOS) — границы другие, сцену надо перестроить', () => {
+    // Сцену открыли на квадратном окне — растягивать было некуда; потом окно стало телефонным 375×812.
+    const opened = stretchBounds(computeView(1920, 1920, none), 320);
+    expect(opened).toEqual({ top: 0, bottom: H });
+    const now = stretchBounds(computeView(1080, 2339, none), 320);
+    expect(boundsChanged(now, opened)).toBe(true);
+    // Пересчитанные границы: заголовок и вкладки — у краёв видимой области, без пустых полос.
+    const v = computeView(1080, 2339, none, now);
+    expect(edgeRows(now).topY - 85).toBeCloseTo(v.y);
+    expect(edgeRows(now).rowY + 135).toBeCloseTo(v.y + v.h);
+    // Мелкое дрожание (пара пикселей) не перестраивает.
+    expect(boundsChanged(now, { top: now.top + 3, bottom: now.bottom - 3 })).toBe(false);
   });
 
   it('окно стало ниже — растянутая раскладка целиком помещается (камера уменьшает)', () => {
