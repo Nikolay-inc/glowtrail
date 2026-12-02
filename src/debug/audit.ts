@@ -66,17 +66,20 @@ async function settleMap(s: unknown) {
 function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   const start = async (key: string, data?: object, wait = 900) => {
     for (const s of game.scene.getScenes(true)) if (s.scene.key !== key) s.scene.stop();
-    let created = Date.now();
-    const scene = game.scene.getScene(key);
-    const onCreate = () => (created = Date.now());
-    scene.sys.events.on(Phaser.Scenes.Events.CREATE, onCreate);
     game.scene.start(key, data);
+    // Сцены вроде Rules добавляются в игру только при первом запуске — берём сцену после start.
+    const scene = game.scene.getScene(key) as Phaser.Scene | null;
+    let created = Date.now();
+    const onCreate = () => (created = Date.now());
+    scene?.sys.events.on(Phaser.Scenes.Events.CREATE, onCreate);
     await sleep(wait);
     // Экран мог перестроиться (смена размера/отступов → stretchLayout делает restart): окно, нарисованное на
     // выключающейся сцене, падает (displayList = null). Ждём, пока сцена активна и 400 мс не перезапускалась.
-    for (let n = 0; n < 60 && (!scene.sys.isActive() || !scene.sys.displayList || Date.now() - created < 400); n++) await sleep(100);
-    scene.sys.events.off(Phaser.Scenes.Events.CREATE, onCreate);
-    return scene;
+    if (scene) {
+      for (let n = 0; n < 60 && (!scene.sys.isActive() || !scene.sys.displayList || Date.now() - created < 400); n++) await sleep(100);
+      scene.sys.events.off(Phaser.Scenes.Events.CREATE, onCreate);
+    }
+    return game.scene.getScene(key);
   };
   const v: Record<string, () => Promise<void>> = {
     map: async () => void (await start('Menu')),
