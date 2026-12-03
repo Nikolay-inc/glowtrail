@@ -3,6 +3,9 @@ ext {
     minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36
+    // NDK — только чтобы AGP вынул таблицы символов нативных библиотек в AAB (debugSymbolLevel, Play Console:
+    // читаемые сбои и ANR). Без установленного NDK AGP молча пропускает этот шаг. Версия — по умолчанию у AGP 8.13.
+    ndkVersion = '27.0.12077973'
     androidxActivityVersion = '1.11.0'
     androidxAppCompatVersion = '1.7.1'
     androidxCoordinatorLayoutVersion = '1.3.0'

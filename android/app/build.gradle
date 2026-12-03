@@ -38,6 +38,7 @@ def canSign = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every { 
 android {
     namespace "com.severgames.glowtrail"
     compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion rootProject.ext.ndkVersion
     defaultConfig {
         applicationId "com.severgames.glowtrail"
         minSdkVersion rootProject.ext.minSdkVersion

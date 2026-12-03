@@ -8,9 +8,11 @@ import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from 'vite';
-import { buildTools } from './android-env';
+import { buildTools, sdkRoot } from './android-env';
 import {
   admobAndroidProblems,
+  bundleMetadataProblems,
+  elfHasSymbols,
   elfLoadAlign,
   googleServicesProblems,
   gradleExt,
@@ -76,7 +78,10 @@ list(googleServicesProblems(existsSync('android/app/google-services.json') ? rea
 ok(ignored('android/app/google-services.json'), 'google-services.json в .gitignore');
 ok(/^https:\/\/[^@]+@[^/]+\/\d+$/.test((env.VITE_SENTRY_DSN ?? '').trim()), 'VITE_SENTRY_DSN для сборки приложения (нативный Sentry)');
 
-// Собранный AAB: манифест и 16 КБ.
+const ndk = gradleExt(read('android/variables.gradle'), 'ndkVersion');
+ok(!!ndk && existsSync(join(sdkRoot(), 'ndk', ndk)), `NDK ${ndk || '?'} установлен (символы нативных библиотек в AAB)`);
+
+// Собранный AAB: манифест, 16 КБ, символы и mapping.
 const aab = 'android/app/build/outputs/bundle/release/app-release.aab';
 if (!existsSync(aab)) errors.push('нет собранного AAB — npm run android:bundle');
 else {
@@ -90,6 +95,15 @@ else {
   if (existsSync(merged)) list(mergedManifestProblems(read(merged)), 'собранный манифест: minSdk 24+, targetSdk 36, «игра», без точных будильников');
   const signed = /META-INF\/[^/\n]+\.(RSA|DSA|EC)$/m.test(entries.join('\n'));
   ok(signed, 'AAB подписан (upload key)');
+  const minify = /release\s*\{[^}]*minifyEnabled\s+true/.test(read('android/app/build.gradle'));
+  // Библиотеки, пришедшие из SDK уже без символов (Sentry): AGP пропускает их («already been stripped»), Play
+  // предупреждает в консоли — решено оставить предупреждение (символов взять неоткуда).
+  const mergedLibs = 'android/app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib';
+  const prestripped = existsSync(mergedLibs)
+    ? readdirSync(mergedLibs).flatMap((abi) => readdirSync(join(mergedLibs, abi)).filter((f) => f.endsWith('.so')).map((f) => `${abi}/${f}`)).filter((l) => elfHasSymbols(readFileSync(join(mergedLibs, l))) === false)
+    : [];
+  if (prestripped.length) console.log(`  ⚠ без символов из SDK (Play предупредит, не ошибка): ${[...new Set(prestripped.map((l) => l.split('/')[1]))].join(', ')}`);
+  list(bundleMetadataProblems(entries, minify, prestripped), `в AAB символы нативных библиотек${minify ? ' и mapping R8' : ''} (Play Console: читаемые сбои и ANR)`);
 }
 const apk = 'android/app/build/outputs/apk/release/app-release.apk';
 const zipalign = join(buildTools(), 'zipalign');

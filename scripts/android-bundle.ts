@@ -6,7 +6,9 @@
 
 import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { androidEnv } from './android-env';
+import { join } from 'node:path';
+import { androidEnv, sdkRoot } from './android-env';
+import { gradleExt } from './android-checks';
 
 const { env, missing } = androidEnv();
 if (missing.length) {
@@ -21,6 +23,12 @@ if (!existsSync('android/keystore.properties')) {
 const storeFile = /^storeFile=(.+)$/m.exec(readFileSync('android/keystore.properties', 'utf8'))?.[1]?.trim() ?? '';
 if (!storeFile || !existsSync(`android/${storeFile}`)) {
   console.error(`Нет файла upload key android/${storeFile || '<storeFile>'} (путь из keystore.properties) — верните его на место.`);
+  process.exit(1);
+}
+// Без NDK AGP молча не кладёт символы нативных библиотек в AAB (Play предупреждает, сбои нечитаемы).
+const ndk = gradleExt(readFileSync('android/variables.gradle', 'utf8'), 'ndkVersion');
+if (!ndk || !existsSync(join(sdkRoot(), 'ndk', ndk))) {
+  console.error(`Нет Android NDK ${ndk} — установите: sdkmanager "ndk;${ndk}"`);
   process.exit(1);
 }
 const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;

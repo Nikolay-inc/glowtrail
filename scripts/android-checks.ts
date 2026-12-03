@@ -28,6 +28,38 @@ export function elfLoadAlign(buf: Uint8Array): number | null {
   return Number.isFinite(min) ? min : null;
 }
 
+/**
+ * Есть ли в ELF-библиотеке таблица символов или отладочная информация (.symtab / .debug_*) — из чего AGP может вынуть
+ * символы для Play (debugSymbolLevel). Библиотеки сторонних SDK (Sentry) приходят уже без них. null — не ELF.
+ */
+export function elfHasSymbols(buf: Uint8Array): boolean | null {
+  if (buf.length < 52 || buf[0] !== 0x7f || buf[1] !== 0x45 || buf[2] !== 0x4c || buf[3] !== 0x46) return null;
+  const is64 = buf[4] === 2;
+  const le = buf[5] === 1;
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const shoff = is64 ? Number(view.getBigUint64(0x28, le)) : view.getUint32(0x20, le);
+  const shentsize = view.getUint16(is64 ? 0x3a : 0x2e, le);
+  const shnum = view.getUint16(is64 ? 0x3c : 0x30, le);
+  const shstrndx = view.getUint16(is64 ? 0x3e : 0x32, le);
+  if (!shoff || shstrndx >= shnum || shoff + shnum * shentsize > buf.length) return false;
+  const offOf = (i: number) => {
+    const at = shoff + i * shentsize;
+    return is64 ? Number(view.getBigUint64(at + 0x18, le)) : view.getUint32(at + 0x10, le);
+  };
+  const strtab = offOf(shstrndx);
+  const nameAt = (i: number) => {
+    let at = strtab + view.getUint32(shoff + i * shentsize, le);
+    let s = '';
+    while (at < buf.length && buf[at] !== 0 && s.length < 64) s += String.fromCharCode(buf[at++]);
+    return s;
+  };
+  for (let i = 0; i < shnum; i++) {
+    const n = nameAt(i);
+    if (n === '.symtab' || n.startsWith('.debug_')) return true;
+  }
+  return false;
+}
+
 /** Библиотеки (путь → выравнивание), не выровненные под 16 КБ. */
 export function misaligned16k(libs: Record<string, number | null>): string[] {
   return Object.entries(libs)
@@ -105,4 +137,20 @@ export function googleServicesProblems(json: string | null, appId = 'com.severga
 /** Значение ext из android/variables.gradle (minSdkVersion = 24). */
 export function gradleExt(src: string, key: string): string {
   return new RegExp(`${key}\\s*=\\s*['"]?([^'"\\s]+)`).exec(src)?.[1] ?? '';
+}
+
+/**
+ * Метаданные AAB для Play Console: таблицы символов нативных библиотек (debugSymbolLevel 'SYMBOL_TABLE' — читаемые
+ * сбои и ANR) для каждой ABI с .so и mapping R8 (minifyEnabled — расшифровка Java/Kotlin-стеков).
+ */
+export function bundleMetadataProblems(entries: string[], minify: boolean, prestripped: string[] = []): string[] {
+  const out: string[] = [];
+  const skip = new Set(prestripped);
+  // Библиотеки, которые пришли уже без символов (`<abi>/<имя>.so`, Sentry), не в счёт: вынуть из них нечего —
+  // Play про них предупредит, это не ошибка сборки.
+  const libs = entries.map((e) => /^base\/lib\/([^/]+\/[^/]+\.so)$/.exec(e)?.[1]).filter((l): l is string => !!l && !skip.has(l));
+  const noSym = libs.filter((l) => !entries.includes(`BUNDLE-METADATA/com.android.tools.build.debugsymbols/${l}.sym`));
+  if (noSym.length) out.push(`нет символов нативных библиотек (${noSym.join(', ')}) — нужен NDK (ndkVersion в android/variables.gradle)`);
+  if (minify && !entries.includes('BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map')) out.push('нет mapping R8 (proguard.map)');
+  return out;
 }

@@ -5,6 +5,8 @@ import { isLowEndDevice, isWeakGpu } from '../src/ui/device';
 import { renderScale } from '../src/ui/viewport';
 import {
   admobAndroidProblems,
+  bundleMetadataProblems,
+  elfHasSymbols,
   elfLoadAlign,
   googleServicesProblems,
   gradleExt,
@@ -92,6 +94,49 @@ describe('android:check', () => {
     expect(gradle).toContain("'app-build.json'");
     expect(gradle).toContain('versionCode appBuild');
     expect(gradle).toContain('versionName appVersion');
+  });
+
+  it('AAB: символы нативных библиотек и mapping R8 для Play Console', () => {
+    const libs = ['base/lib/arm64-v8a/libsentry.so', 'base/lib/x86_64/libsentry.so'];
+    const map = 'BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map';
+    const syms = ['BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libsentry.so.sym', 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/x86_64/libsentry.so.sym'];
+    expect(bundleMetadataProblems([...libs, map, ...syms], true)).toEqual([]);
+    expect(bundleMetadataProblems([...libs, map, syms[0]], true)[0]).toContain('x86_64');
+    expect(bundleMetadataProblems([...libs, ...syms], true)).toEqual(['нет mapping R8 (proguard.map)']);
+    expect(bundleMetadataProblems([...libs, ...syms], false)).toEqual([]);
+    // Библиотеки SDK, пришедшие уже без символов (Sentry), не в счёт — Play только предупредит.
+    expect(bundleMetadataProblems([...libs, map], true, ['arm64-v8a/libsentry.so', 'x86_64/libsentry.so'])).toEqual([]);
+    expect(bundleMetadataProblems([...libs, map], true, ['arm64-v8a/libsentry.so'])[0]).toContain('x86_64/libsentry.so');
+    // Release: таблица символов и R8, NDK закреплён (без него AGP молча пропускает символы).
+    const gradle = readFileSync('android/app/build.gradle', 'utf8');
+    expect(gradle).toMatch(/release\s*\{[^}]*minifyEnabled true[^}]*debugSymbolLevel 'SYMBOL_TABLE'/s);
+    expect(gradle).toContain('ndkVersion rootProject.ext.ndkVersion');
+    expect(gradleExt(readFileSync('android/variables.gradle', 'utf8'), 'ndkVersion')).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('ELF: есть ли таблица символов (.symtab / .debug_*)', () => {
+    // Минимальный 64-битный ELF: заголовок + таблица строк секций + 3 заголовка секций (пустая, .shstrtab, именованная).
+    const elf = (name: string) => {
+      const names = `\0.shstrtab\0${name}\0`;
+      const strOff = 64;
+      const shoff = strOff + 64;
+      const buf = new Uint8Array(shoff + 3 * 64);
+      const v = new DataView(buf.buffer);
+      buf.set([0x7f, 0x45, 0x4c, 0x46, 2, 1], 0);
+      for (let i = 0; i < names.length; i++) buf[strOff + i] = names.charCodeAt(i);
+      v.setBigUint64(0x28, BigInt(shoff), true);
+      v.setUint16(0x3a, 64, true);
+      v.setUint16(0x3c, 3, true);
+      v.setUint16(0x3e, 1, true);
+      v.setUint32(shoff + 64, 1, true); // имя .shstrtab
+      v.setBigUint64(shoff + 64 + 0x18, BigInt(strOff), true);
+      v.setUint32(shoff + 128, 11, true); // имя третьей секции
+      return buf;
+    };
+    expect(elfHasSymbols(elf('.symtab'))).toBe(true);
+    expect(elfHasSymbols(elf('.debug_info'))).toBe(true);
+    expect(elfHasSymbols(elf('.dynsym'))).toBe(false);
+    expect(elfHasSymbols(new Uint8Array([1, 2, 3]))).toBeNull();
   });
 
   it('AdMob: боевые ID и выключенный тестовый режим', () => {
