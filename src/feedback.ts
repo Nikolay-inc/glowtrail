@@ -12,6 +12,8 @@ import { APP_BUILD, APP_VERSION } from './version';
 /** Почта поддержки игры (публичный адрес; он же — в site/privacy.html, проверяет тест). */
 export const SUPPORT_EMAIL = 'severgamessupport@gmail.com';
 export const PRIVACY_URL = `${WEB_URL}privacy.html`;
+/** Условия использования (public/terms.html). */
+export const TERMS_URL = `${WEB_URL}terms.html`;
 /** Сколько символов статистики кладём прямо в письмо (длинные mailto-ссылки почтовые программы обрезают). */
 const BODY_STATS = 1400;
 
@@ -60,4 +62,9 @@ export async function sendFeedback(): Promise<void> {
 /** Политика конфиденциальности — в браузере (в приложении откроется Safari). */
 export function openPrivacy() {
   window.open(PRIVACY_URL, '_blank');
+}
+
+/** Условия использования — в браузере (в приложении откроется Safari / браузер). */
+export function openTerms() {
+  window.open(TERMS_URL, '_blank');
 }

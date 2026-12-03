@@ -43,6 +43,20 @@ describe('подготовка к TestFlight', () => {
     for (const t of ['EmailAddress', 'UserID', 'GameplayContent']) expect(pm).toContain(`NSPrivacyCollectedDataType${t}`);
   });
 
+  it('условия использования (EN/RU/UK): лицензия, валюта без денежной стоимости, покупки, контакт, ссылки', () => {
+    const html = readFileSync('public/terms.html', 'utf8');
+    for (const id of ['en', 'ru', 'uk']) expect(html).toContain(`<section id="${id}" lang="${id}">`);
+    expect(html).toMatch(/<title>[^<]*Glowtrail: Light the Path[^<]*Sever Games/);
+    expect(html).toContain('no monetary value');
+    expect(html).toContain('не имеют денежной стоимости');
+    expect(html).toContain('не мають грошової вартості');
+    expect(html).toContain('non-commercial');
+    expect(html.match(/mailto:severgamessupport@gmail\.com/g)).toHaveLength(3);
+    expect(readFileSync('site/privacy.html', 'utf8')).toContain('href="terms.html');
+    expect(readFileSync('src/scenes/ProfileScene.ts', 'utf8')).toContain('openTerms()');
+    expect(readFileSync('src/feedback.ts', 'utf8')).toContain("`${WEB_URL}terms.html`");
+  });
+
   it('страница удаления аккаунта для Google Play (EN/RU/UK): игра, разработчик, шаги, сроки, ссылки', () => {
     const html = readFileSync('public/delete-account.html', 'utf8');
     for (const id of ['en', 'ru', 'uk']) expect(html).toContain(`<section id="${id}" lang="${id}">`);

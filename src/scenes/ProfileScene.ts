@@ -23,7 +23,7 @@ import { ALL_RULES } from '../tutorial';
 import { addBackground, Button, createAvatarBadge, layoutRow, text, type IconName } from '../ui/draw';
 import { showNameDialog } from '../ui/NameDialog';
 import { addTabBar, toast } from '../ui/meta';
-import { openPrivacy, sendFeedback } from '../feedback';
+import { openPrivacy, openTerms, sendFeedback } from '../feedback';
 import { versionLabel } from '../version';
 import { isNative } from '../platform';
 import { reminderChoice, setReminderOn } from '../notify';
@@ -268,7 +268,7 @@ export class ProfileScene extends Phaser.Scene {
   }
 
   /** Выбор языка: ru / en / uk; «как в системе» — снять выбор. */
-  /** «Конфиденциальность»: политика, «Настройки конфиденциальности» (форма Google UMP, в приложении), анонимная статистика. */
+  /** «Конфиденциальность»: политика, условия использования, «Настройки конфиденциальности» (форма Google UMP, в приложении), анонимная статистика. */
   showPrivacy() {
     const m = new Modal(this, { w: 900 });
     m.title(t('privacy'), 56);
@@ -305,6 +305,7 @@ export class ProfileScene extends Phaser.Scene {
     }
     m.buttons([stats]);
     m.buttons([new Button(this, 0, 0, { w: 700, h: 96, icon: 'lock', label: t('privacy_policy'), fontSize: 32, onClick: () => (sfx.tap(), openPrivacy()) })]);
+    m.buttons([new Button(this, 0, 0, { w: 700, h: 96, icon: 'scroll', label: t('terms_of_use'), fontSize: 32, onClick: () => (sfx.tap(), openTerms()) })]);
     m.open();
     return m;
   }
