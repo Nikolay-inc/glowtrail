@@ -17,6 +17,12 @@ if (!existsSync('android/keystore.properties')) {
   console.error('Нет android/keystore.properties (upload key) — без него AAB не подписать. См. README «Google Play».');
   process.exit(1);
 }
+// Без файла ключа Gradle молча соберёт НЕподписанный AAB — останавливаемся сразу.
+const storeFile = /^storeFile=(.+)$/m.exec(readFileSync('android/keystore.properties', 'utf8'))?.[1]?.trim() ?? '';
+if (!storeFile || !existsSync(`android/${storeFile}`)) {
+  console.error(`Нет файла upload key android/${storeFile || '<storeFile>'} (путь из keystore.properties) — верните его на место.`);
+  process.exit(1);
+}
 const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
 const build = (JSON.parse(readFileSync('app-build.json', 'utf8')) as { build: number }).build;
 const run = (cmd: string, cwd = '.') => execSync(cmd, { stdio: 'inherit', cwd, env });

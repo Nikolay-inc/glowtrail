@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { backAction, openWindows, popBack, pushBack } from '../src/backNav';
 import { isLowEndDevice, isWeakGpu } from '../src/ui/device';
+import { renderScale } from '../src/ui/viewport';
 import {
   admobAndroidProblems,
   elfLoadAlign,
@@ -126,5 +127,26 @@ describe('слабые устройства', () => {
     expect(isLowEndDevice({ hardwareConcurrency: 8, deviceMemory: 4 }, 'Mali-G52 MC2')).toBe(true);
     expect(isLowEndDevice({ hardwareConcurrency: 8, deviceMemory: 8 }, 'Adreno (TM) 740')).toBe(false);
     expect(isLowEndDevice({ hardwareConcurrency: 4 }, '')).toBe(true);
+  });
+});
+
+describe('холст не больше экрана', () => {
+  it('DPR не выше 2, на больших экранах — как раньше', () => {
+    expect(renderScale(412, 915, 1.75)).toBeCloseTo(721 / 1080, 2); // moto g06
+    expect(renderScale(390, 844, 3)).toBeCloseTo(780 / 1080, 2); // iPhone: DPR 3 → 2
+    expect(renderScale(800, 1280, 2)).toBe(1); // планшет
+    expect(renderScale(1512, 982, 2)).toBe(1); // ноутбук
+    expect(renderScale(0, 0, 2)).toBe(1);
+  });
+});
+
+describe('патч Phaser для слабых GPU', () => {
+  it('дуги по длине на экране и ADD без смены режима — в том файле, который берёт Vite (browser → dist/phaser.js)', () => {
+    const pkg = JSON.parse(readFileSync('node_modules/phaser/package.json', 'utf8')) as { browser: string };
+    const dist = readFileSync(`node_modules/phaser/${pkg.browser}`, 'utf8');
+    expect(dist).toContain('arcStep = Math.min(0.25');
+    expect(dist).toContain("'    if (additive > 0.5)'");
+    const patch = readFileSync('patches/phaser+3.90.0.patch', 'utf8');
+    for (const f of ['dist/phaser.js', 'dist/phaser.esm.js', 'GraphicsWebGLRenderer.js', 'Multi-frag.js']) expect(patch).toContain(f);
   });
 });

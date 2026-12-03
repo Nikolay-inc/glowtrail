@@ -23,7 +23,9 @@ import { openAuthDialog } from './ui/AuthDialog';
 import { loadProgress, logEvent } from './storage';
 import { LEVELS } from './levels/index';
 import { createTextures } from './ui/draw';
-import { refreshScaleOnRotate } from './ui/viewport';
+import { refreshScaleOnRotate, renderScale } from './ui/viewport';
+import { installGraphicsCache } from './ui/graphicsCache';
+import { installAdditiveBlend } from './ui/additiveBlend';
 import { C, H, W } from './ui/theme';
 import { Preferences } from '@capacitor/preferences';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -129,11 +131,18 @@ async function boot() {
   // Sentry, Firebase и Remote Config (таймаут 2 с) — параллельно со шрифтами; сбой телеметрии игру не держит.
   await Promise.all([loadFonts(), safeNative('telemetry', () => initTelemetry(), undefined, 4000)]);
 
+  // Геометрия фигур Graphics — один раз, а не в каждом кадре (src/ui/graphicsCache.ts).
+  installGraphicsCache();
+  // Холст не больше экрана (DPR до 2): раскладка 1080×1920 остаётся, её уменьшает камера (src/ui/viewport.ts).
+  // По размеру экрана, а не окна: окно браузера потом можно растянуть (игра портретная — ширина по короткой стороне).
+  const sw = screen.width || innerWidth;
+  const sh = screen.height || innerHeight;
+  const k = renderScale(Math.min(sw, sh), Math.max(sw, sh), devicePixelRatio);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
-    width: W,
-    height: H,
+    width: Math.round(W * k),
+    height: Math.round(H * k),
     backgroundColor: C.bgBottom,
     scale: {
       // EXPAND: холст на весь экран без полос; раскладку 1080×1920 ставит камера (src/ui/viewport.ts).
@@ -150,6 +159,8 @@ async function boot() {
     // DOM-элементы поверх холста — для поля ввода имени (масштабируются вместе с игрой).
     dom: { createContainer: true },
     render: { antialias: true },
+    // Свечения (ADD) без смены режима WebGL на каждом — src/ui/additiveBlend.ts.
+    callbacks: { postBoot: (g) => installAdditiveBlend(g) },
     scene: [BootScene, ConsentScene, MenuScene, GameScene, StatsScene, ProfileScene, IntroScene, ForestIntroScene, PeaksIntroScene, RulesScene, VillageScene, WorkshopScene, ShopScene],
   });
 

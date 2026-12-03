@@ -87,8 +87,8 @@ else {
   console.log(`  библиотеки: ${[...new Set(Object.keys(libs).map((p) => p.split('/').pop()))].join(', ') || 'нет'}`);
   const merged = 'android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml';
   if (existsSync(merged)) list(mergedManifestProblems(read(merged)), 'собранный манифест: targetSdk 36, «игра», без точных будильников');
-  const signed = execFileSync('unzip', ['-Z1', aab]).toString().includes('META-INF/');
-  ok(signed, 'AAB подписан');
+  const signed = /META-INF\/[^/\n]+\.(RSA|DSA|EC)$/m.test(entries.join('\n'));
+  ok(signed, 'AAB подписан (upload key)');
 }
 const apk = 'android/app/build/outputs/apk/release/app-release.apk';
 const zipalign = join(buildTools(), 'zipalign');

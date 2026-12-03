@@ -94,6 +94,9 @@ export interface BoardOptions {
   palette?: Palette;
 }
 
+/** Номер текстуры клеток поля (ключ уникален для каждого поля, см. drawCells). */
+let cellsTextureSeq = 0;
+
 export class BoardView {
   readonly cell: number;
   readonly ox: number;
@@ -512,9 +515,10 @@ export class BoardView {
     this.update(0);
   }
 
+  /** Свет вырезается в темноте пакетом: все источники — один проход стирания (см. update). */
   private light(x: number, y: number, diameter: number, alpha: number) {
     this.lightImg.setScale(diameter / 128).setAlpha(Math.min(1, alpha));
-    this.dark.erase(this.lightImg, x - this.darkX, y - this.darkY);
+    this.dark.batchDraw(this.lightImg, x - this.darkX, y - this.darkY);
   }
 
   /** Каждый кадр: перерисовать темноту и «вырезать» в ней свет (с лёгким мерцанием пламени). */
@@ -538,8 +542,11 @@ export class BoardView {
     if (!this.dark) return;
     const { cell } = this;
     const flicker = 1 + Math.sin(time * 0.006) * 0.03 + Math.sin(time * 0.0173) * 0.02;
+    // Темнота и свет — два прохода на кадр, а не по проходу на каждый источник: каждый draw/erase в Phaser —
+    // отдельный захват в framebuffer и копия всей текстуры (на Mali это дороже всей остальной сцены).
     this.dark.clear();
     this.dark.draw(this.darkShape, 0, 0);
+    this.dark.beginDraw();
     for (const p of this.roadLights) this.light(p.x, p.y, cell * 2.7, 0.9);
     for (const l of this.lanterns) {
       if (l.state === 'off') continue;
@@ -561,13 +568,14 @@ export class BoardView {
     // Конус света на конце дороги тоже разгоняет темноту.
     if (this.cone.visible && this.cone.alpha > 0.02) {
       this.coneErase.setRotation(this.cone.rotation).setScale(this.cone.scaleX * flicker, this.cone.scaleY).setAlpha(0.85);
-      this.dark.erase(this.coneErase, this.cone.x - this.darkX, this.cone.y - this.darkY);
+      this.dark.batchDraw(this.coneErase, this.cone.x - this.darkX, this.cone.y - this.darkY);
     }
     this.flashes = this.flashes.filter((f) => time - f.t0 < f.dur);
     for (const f of this.flashes) {
       const k = 1 - (time - f.t0) / f.dur;
       this.light(f.x, f.y, f.d * (1.4 - k * 0.4), k);
     }
+    this.dark.endDraw(true);
   }
 
   /** Вспышка света в точке (новая плитка, фонарь). */
@@ -658,11 +666,14 @@ export class BoardView {
         g.fillEllipse(cx - s * 0.2, cy - s * 0.35, s * 0.5, s * 0.22);
       }
     });
-    const key = `board-cells-${this.level.id}`;
-    if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    // Свой ключ на каждое поле и освобождение при закрытии сцены: раньше текстура (~1,5 МБ видеопамяти) оставалась
+    // от каждого сыгранного уровня — за сессию это сотни МБ на телефоне с 4 ГБ.
+    const key = `board-cells-${this.level.id}-${++cellsTextureSeq}`;
     g.generateTexture(key, bw, bh);
     g.destroy();
     this.scene.add.image(bx, by, key).setOrigin(0).setDepth(0);
+    const textures = this.scene.textures;
+    this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => setTimeout(() => textures.exists(key) && textures.remove(key), 0));
   }
 
   private addWaves(x: number, y: number) {

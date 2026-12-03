@@ -647,10 +647,20 @@ export function install(game: Phaser.Game) {
   setMonetization({ ads: fakeAds({ ms: 0 }), store: testStore({ confirm: async () => false }) });
   void loadProducts();
   const v = views(game);
+  // Boot сам запускает карту (scene.start('Menu')), когда отработает create. На свежей вкладке медленной машины (CI)
+  // это бывает уже после того, как проверка открыла свой экран: карта перезапускается, и окно, открытое на ней,
+  // падает (displayList = null). Поэтому первый экран открываем только после того, как Boot закончил.
+  const booted = (async () => {
+    for (let n = 0; n < 300 && !((game.scene.getScene('Boot')?.sys.settings.status ?? 0) >= Phaser.Scenes.SHUTDOWN); n++) await sleep(100);
+    await sleep(500);
+  })();
   (window as unknown as { __audit: object }).__audit = {
     views: Object.keys(v),
     locale: () => getLocale(),
-    open: (name: string) => v[name](),
+    open: async (name: string) => {
+      await booted;
+      await v[name]();
+    },
     check: (name: string) => check(game, name),
     ellipsis: () => ellipsisLog.splice(0),
     /**
@@ -658,6 +668,7 @@ export function install(game: Phaser.Game) {
      * i18n-check нажимает туда мышью и ждёт окно постройки (`modalOpen`).
      */
     tapTargets: async (id: string, district = 'valley') => {
+      await booted;
       for (const sc of game.scene.getScenes(true)) if (sc.scene.key !== 'Village') sc.scene.stop();
       // Лесной квартал открывается после уровня 30.
       if (district === 'forest') SaveService.update((d) => (d.progress.stars[LEVELS[29].id] = Math.max(1, d.progress.stars[LEVELS[29].id] ?? 0)));

@@ -1,0 +1,211 @@
+diff --git a/node_modules/phaser/dist/phaser.esm.js b/node_modules/phaser/dist/phaser.esm.js
+index 32e7581..990fc52 100644
+--- a/node_modules/phaser/dist/phaser.esm.js
++++ b/node_modules/phaser/dist/phaser.esm.js
+@@ -53714,6 +53714,10 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+     var ty = 0;
+     var ta = 0;
+     var iterStep = 0.01;
++    // Glowtrail: шаг дуги по длине на экране (~4 px), а не всегда 100 точек на дугу — кружок в 10 px был
++    // сотней треугольников (patches/phaser+3.90.0.patch).
++    var arcScale = Math.sqrt(Math.abs(calcMatrix.a * calcMatrix.d - calcMatrix.b * calcMatrix.c)) || 1;
++    var arcStep = iterStep;
+     var PI2 = Math.PI * 2;
+ 
+     var cmd;
+@@ -53861,11 +53865,13 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+                     endAngle = PI2 + endAngle % PI2;
+                 }
+ 
++                arcStep = Math.min(0.25, Math.max(iterStep, 4 / Math.max(1, Math.abs(endAngle) * radius * arcScale)));
++
+                 if (lastPath === null)
+                 {
+                     lastPath = new Path(x + Math.cos(startAngle) * radius, y + Math.sin(startAngle) * radius, lineWidth);
+                     path.push(lastPath);
+-                    iteration += iterStep;
++                    iteration += arcStep;
+                 }
+ 
+                 while (iteration < 1 + overshoot)
+@@ -53876,7 +53882,7 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+ 
+                     lastPath.points.push(new Point(tx, ty, lineWidth));
+ 
+-                    iteration += iterStep;
++                    iteration += arcStep;
+                 }
+ 
+                 ta = endAngle + startAngle;
+@@ -193063,16 +193069,27 @@ module.exports = [
+     '{',
+     '    vec4 texture;',
+     '    %forloop%',
++    '    float effect = outTintEffect;',
++    '    float additive = 0.0;',
++    '    if (effect > 2.5)',
++    '    {',
++    '        effect -= 3.0;',
++    '        additive = 1.0;',
++    '    }',
+     '    vec4 texel = vec4(outTint.bgr * outTint.a, outTint.a);',
+     '    vec4 color = texture * texel;',
+-    '    if (outTintEffect == 1.0)',
++    '    if (effect == 1.0)',
+     '    {',
+     '        color.rgb = mix(texture.rgb, outTint.bgr * outTint.a, texture.a);',
+     '    }',
+-    '    else if (outTintEffect == 2.0)',
++    '    else if (effect == 2.0)',
+     '    {',
+     '        color = texel;',
+     '    }',
++    '    if (additive > 0.5)',
++    '    {',
++    '        color.a = 0.0;',
++    '    }',
+     '    gl_FragColor = color;',
+     '}',
+ ].join('\n');
+diff --git a/node_modules/phaser/dist/phaser.js b/node_modules/phaser/dist/phaser.js
+index 51b1458..2b843a7 100644
+--- a/node_modules/phaser/dist/phaser.js
++++ b/node_modules/phaser/dist/phaser.js
+@@ -53726,6 +53726,10 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+     var ty = 0;
+     var ta = 0;
+     var iterStep = 0.01;
++    // Glowtrail: шаг дуги по длине на экране (~4 px), а не всегда 100 точек на дугу — кружок в 10 px был
++    // сотней треугольников (patches/phaser+3.90.0.patch).
++    var arcScale = Math.sqrt(Math.abs(calcMatrix.a * calcMatrix.d - calcMatrix.b * calcMatrix.c)) || 1;
++    var arcStep = iterStep;
+     var PI2 = Math.PI * 2;
+ 
+     var cmd;
+@@ -53873,11 +53877,13 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+                     endAngle = PI2 + endAngle % PI2;
+                 }
+ 
++                arcStep = Math.min(0.25, Math.max(iterStep, 4 / Math.max(1, Math.abs(endAngle) * radius * arcScale)));
++
+                 if (lastPath === null)
+                 {
+                     lastPath = new Path(x + Math.cos(startAngle) * radius, y + Math.sin(startAngle) * radius, lineWidth);
+                     path.push(lastPath);
+-                    iteration += iterStep;
++                    iteration += arcStep;
+                 }
+ 
+                 while (iteration < 1 + overshoot)
+@@ -53888,7 +53894,7 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+ 
+                     lastPath.points.push(new Point(tx, ty, lineWidth));
+ 
+-                    iteration += iterStep;
++                    iteration += arcStep;
+                 }
+ 
+                 ta = endAngle + startAngle;
+@@ -193171,16 +193177,27 @@ module.exports = [
+     '{',
+     '    vec4 texture;',
+     '    %forloop%',
++    '    float effect = outTintEffect;',
++    '    float additive = 0.0;',
++    '    if (effect > 2.5)',
++    '    {',
++    '        effect -= 3.0;',
++    '        additive = 1.0;',
++    '    }',
+     '    vec4 texel = vec4(outTint.bgr * outTint.a, outTint.a);',
+     '    vec4 color = texture * texel;',
+-    '    if (outTintEffect == 1.0)',
++    '    if (effect == 1.0)',
+     '    {',
+     '        color.rgb = mix(texture.rgb, outTint.bgr * outTint.a, texture.a);',
+     '    }',
+-    '    else if (outTintEffect == 2.0)',
++    '    else if (effect == 2.0)',
+     '    {',
+     '        color = texel;',
+     '    }',
++    '    if (additive > 0.5)',
++    '    {',
++    '        color.a = 0.0;',
++    '    }',
+     '    gl_FragColor = color;',
+     '}',
+ ].join('\n');
+diff --git a/node_modules/phaser/src/gameobjects/graphics/GraphicsWebGLRenderer.js b/node_modules/phaser/src/gameobjects/graphics/GraphicsWebGLRenderer.js
+index d237426..2019361 100644
+--- a/node_modules/phaser/src/gameobjects/graphics/GraphicsWebGLRenderer.js
++++ b/node_modules/phaser/src/gameobjects/graphics/GraphicsWebGLRenderer.js
+@@ -68,6 +68,10 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+     var ty = 0;
+     var ta = 0;
+     var iterStep = 0.01;
++    // Glowtrail: шаг дуги по длине на экране (~4 px), а не всегда 100 точек на дугу — кружок в 10 px был
++    // сотней треугольников (patches/phaser+3.90.0.patch).
++    var arcScale = Math.sqrt(Math.abs(calcMatrix.a * calcMatrix.d - calcMatrix.b * calcMatrix.c)) || 1;
++    var arcStep = iterStep;
+     var PI2 = Math.PI * 2;
+ 
+     var cmd;
+@@ -215,11 +219,13 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+                     endAngle = PI2 + endAngle % PI2;
+                 }
+ 
++                arcStep = Math.min(0.25, Math.max(iterStep, 4 / Math.max(1, Math.abs(endAngle) * radius * arcScale)));
++
+                 if (lastPath === null)
+                 {
+                     lastPath = new Path(x + Math.cos(startAngle) * radius, y + Math.sin(startAngle) * radius, lineWidth);
+                     path.push(lastPath);
+-                    iteration += iterStep;
++                    iteration += arcStep;
+                 }
+ 
+                 while (iteration < 1 + overshoot)
+@@ -230,7 +236,7 @@ var GraphicsWebGLRenderer = function (renderer, src, camera, parentMatrix)
+ 
+                     lastPath.points.push(new Point(tx, ty, lineWidth));
+ 
+-                    iteration += iterStep;
++                    iteration += arcStep;
+                 }
+ 
+                 ta = endAngle + startAngle;
+diff --git a/node_modules/phaser/src/renderer/webgl/shaders/Multi-frag.js b/node_modules/phaser/src/renderer/webgl/shaders/Multi-frag.js
+index 977f2eb..317304b 100644
+--- a/node_modules/phaser/src/renderer/webgl/shaders/Multi-frag.js
++++ b/node_modules/phaser/src/renderer/webgl/shaders/Multi-frag.js
+@@ -14,16 +14,27 @@ module.exports = [
+     '{',
+     '    vec4 texture;',
+     '    %forloop%',
++    '    float effect = outTintEffect;',
++    '    float additive = 0.0;',
++    '    if (effect > 2.5)',
++    '    {',
++    '        effect -= 3.0;',
++    '        additive = 1.0;',
++    '    }',
+     '    vec4 texel = vec4(outTint.bgr * outTint.a, outTint.a);',
+     '    vec4 color = texture * texel;',
+-    '    if (outTintEffect == 1.0)',
++    '    if (effect == 1.0)',
+     '    {',
+     '        color.rgb = mix(texture.rgb, outTint.bgr * outTint.a, texture.a);',
+     '    }',
+-    '    else if (outTintEffect == 2.0)',
++    '    else if (effect == 2.0)',
+     '    {',
+     '        color = texel;',
+     '    }',
++    '    if (additive > 0.5)',
++    '    {',
++    '        color.a = 0.0;',
++    '    }',
+     '    gl_FragColor = color;',
+     '}',
+ ].join('\n');

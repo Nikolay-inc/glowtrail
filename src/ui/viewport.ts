@@ -224,6 +224,11 @@ export function refreshScaleOnRotate(game: Phaser.Game) {
     timers.forEach(clearTimeout);
     timers = [150, 600].map((ms) =>
       setTimeout(() => {
+        // Холст уже под размер контейнера — ничего не делаем: лишний refresh — лишнее событие resize у сцен.
+        const parent = game.scale.parent as HTMLElement | null;
+        const r = parent?.getBoundingClientRect();
+        const d = game.scale.displaySize;
+        if (!r || (Math.abs(r.width - d.width) < 1 && Math.abs(r.height - d.height) < 1)) return;
         game.scale.getParentBounds();
         game.scale.refresh();
       }, ms),
@@ -232,4 +237,19 @@ export function refreshScaleOnRotate(game: Phaser.Game) {
   screen.orientation?.addEventListener?.('change', kick);
   window.addEventListener('orientationchange', kick);
   window.addEventListener('resize', kick);
+}
+
+/** Плотность пикселей холста — не выше 2 (DPR 3 у iPhone и флагманов: в 2,25 раза больше пикселей без видимой разницы). */
+export const MAX_RENDER_DPR = 2;
+
+/**
+ * Во сколько раз уменьшить внутренний размер холста относительно раскладки 1080×1920, чтобы в нём было не больше
+ * пикселей, чем на экране (при DPR не выше MAX_RENDER_DPR). Раскладка остаётся 1080×1920: камера уменьшает её
+ * зумом (computeView). Бюджетный телефон 720×1640 (moto g06, CSS 412 × DPR 1,75): холст 720 вместо 1080 по ширине —
+ * GPU рисует в 2,2 раза меньше пикселей. На больших экранах и планшетах — 1 (как раньше).
+ */
+export function renderScale(cssW: number, cssH: number, dpr: number): number {
+  if (!(cssW > 0 && cssH > 0)) return 1;
+  const d = Math.min(Math.max(dpr || 1, 1), MAX_RENDER_DPR);
+  return Math.min(1, (cssW * d) / W, (cssH * d) / H);
 }
