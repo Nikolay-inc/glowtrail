@@ -11,9 +11,13 @@
 //
 // Флаги:
 //   --lang en|ru|uk            язык игры и подписей (по умолчанию en)
-//   --device phone|iphone-6.9|ipad-13   размер кадра (phone 1080×1920 — Google Play; iphone-6.9 1320×2868; ipad-13 2064×2752)
-//   --size WxH                 свой размер вместо --device
-//   --out DIR                  папка (по умолчанию artifacts/store/android для phone, artifacts/store/<device>; язык ≠ en — с суффиксом -<lang>)
+//   --device phone|tablet-7|tablet-10|iphone-6.9|ipad-13   размер кадра: phone 1080×1920 — Google Play, телефон;
+//                              tablet-7 1080×1920 и tablet-10 1440×2560 — Google Play, планшеты (игра во вьюпорте 600×960
+//                              и 800×1280 CSS-пикселей, кадр вписан в холст 9:16); iphone-6.9 1320×2868; ipad-13 2064×2752
+//   --size WxH                 свой размер холста вместо --device
+//   --view WxH                 вьюпорт игры в CSS-пикселях (по умолчанию — у устройства, иначе пропорции холста)
+//   --out DIR                  папка (по умолчанию artifacts/store/android[/tablet-7|/tablet-10] для Google Play,
+//                              artifacts/store/<device>; язык ≠ en — с суффиксом -<lang>)
 //   --only 1,3                 только эти кадры
 //   --feature                  только обложка 1024×500 (feature-graphic.png); --all — кадры и обложка
 //   --raw                      сохранить и «сырые» кадры игры без подписи (<out>/raw/)
@@ -33,12 +37,21 @@ const flag = (name: string) => {
 };
 const lang = (flag('lang') ?? 'en') as Lang;
 if (!['en', 'ru', 'uk'].includes(lang)) throw new Error(`--lang: en, ru или uk (не ${lang})`);
-const DEVICES: Record<string, [number, number]> = { phone: [1080, 1920], 'iphone-6.9': [1320, 2868], 'ipad-13': [2064, 2752] };
+/** Холст кадра, вьюпорт игры (CSS-пиксели; нет — пропорции холста) и папка по умолчанию. */
+const DEVICES: Record<string, { size: [number, number]; view?: [number, number]; dir: string }> = {
+  phone: { size: [1080, 1920], dir: 'android' },
+  // Планшеты Google Play: 7" (Nexus 7, Galaxy Tab A7 Lite) и 10" в портрете.
+  'tablet-7': { size: [1080, 1920], view: [600, 960], dir: 'android/tablet-7' },
+  'tablet-10': { size: [1440, 2560], view: [800, 1280], dir: 'android/tablet-10' },
+  'iphone-6.9': { size: [1320, 2868], dir: 'iphone-6.9' },
+  'ipad-13': { size: [2064, 2752], dir: 'ipad-13' },
+};
 const device = flag('device') ?? 'phone';
 const size = flag('size');
 if (!size && !DEVICES[device]) throw new Error(`--device: ${Object.keys(DEVICES).join(', ')}`);
-const [OW, OH] = size ? size.split('x').map(Number) : DEVICES[device];
-const OUT = flag('out') ?? `artifacts/store/${size ? size : device === 'phone' ? 'android' : device}${lang === 'en' ? '' : `-${lang}`}`;
+const [OW, OH] = size ? size.split('x').map(Number) : DEVICES[device].size;
+const VIEW = flag('view')?.split('x').map(Number) ?? (size ? undefined : DEVICES[device].view);
+const OUT = flag('out') ?? `artifacts/store/${size ? size : DEVICES[device].dir}${lang === 'en' ? '' : `-${lang}`}`;
 const only = flag('only')?.split(',').map(Number);
 const wantFeature = args.includes('--feature') || args.includes('--all');
 const wantShots = !args.includes('--feature') || args.includes('--all');
@@ -175,12 +188,20 @@ function featureHtml(): string {
 // ---------------------------------------------------------------------------
 // Кадры
 
-/** Раскладка кадра: полоса подписи сверху, ниже — кадр игры с тем же соотношением сторон, что и весь кадр. */
+/**
+ * Раскладка кадра: полоса подписи сверху, ниже — кадр игры. Пропорции кадра — как у вьюпорта игры (планшет шире
+ * телефона), без вьюпорта — как у холста; кадр не шире холста без полей.
+ */
 function frameLayout(w: number, h: number) {
   const capH = Math.round(h * 0.165);
   const bottom = Math.round(Math.min(w, h) * 0.06);
-  const fh = h - capH - bottom;
-  const fw = Math.round((fh * w) / h);
+  const aspect = VIEW ? VIEW[0] / VIEW[1] : w / h;
+  let fh = h - capH - bottom;
+  let fw = Math.round(fh * aspect);
+  if (fw > w - 2 * bottom) {
+    fw = w - 2 * bottom;
+    fh = Math.round(fw / aspect);
+  }
   return { capH, fw, fh, fx: Math.round((w - fw) / 2), fy: capH, r: Math.round(Math.min(w, h) * 0.045) };
 }
 
@@ -207,6 +228,12 @@ function shotHtml(caption: string, game: Buffer, w: number, h: number): string {
         let s = ${fs};
         const lines = () => Math.round(c.getBoundingClientRect().height / (s * 1.12));
         while (s > ${Math.round(fs * 0.6)} && (lines() > 2 || c.getBoundingClientRect().height > ${Math.round(L.capH * 0.8)})) { s -= 2; c.style.fontSize = s + 'px'; }
+        // Две строки, а чуть мельче влезает в одну — лучше одна (без одинокого слова на второй строке).
+        if (lines() === 2) {
+          const two = s;
+          while (s > two * 0.88 && lines() > 1) { s -= 1; c.style.fontSize = s + 'px'; }
+          if (lines() > 1) { s = two; c.style.fontSize = s + 'px'; }
+        }
       };
     </script>
   </body></html>`;
@@ -284,8 +311,10 @@ async function startVite() {
 }
 
 async function gameFrame(browser: Browser, shot: Shot, fw: number, fh: number): Promise<Buffer> {
-  // Холст игры — до 2× от CSS (MAX_RENDER_DPR): кадр снимается в 2× и потом точно подгоняется под рамку.
-  const ctx = await browser.newContext({ viewport: { width: Math.round(fw / 2), height: Math.round(fh / 2) }, deviceScaleFactor: 2, hasTouch: false });
+  // Холст игры — до 2× от CSS (MAX_RENDER_DPR): кадр снимается в 2× и потом точно подгоняется под рамку
+  // (у планшета — во вьюпорте устройства, пропорции те же).
+  const [vw, vh] = VIEW ?? [Math.round(fw / 2), Math.round(fh / 2)];
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, hasTouch: false });
   const page: Page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
