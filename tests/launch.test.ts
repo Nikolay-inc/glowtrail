@@ -53,6 +53,16 @@ async function advance(ms: number) {
   }
 }
 
+/**
+ * Двигать поддельные часы, пока не появится результат. Предел — по настоящему времени (Date не подделан), а не по
+ * числу шагов: на медленной машине CI модуль плагина грузится дольше, и таймаут ставится позже — фиксированного
+ * числа шагов не хватало (результат null).
+ */
+async function untilResult(get: () => unknown, realMs = 15_000) {
+  const end = Date.now() + realMs;
+  while (!get() && Date.now() < end) await advance(100);
+}
+
 const within = <T>(p: Promise<T>, ms = 1000) =>
   Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`не выполнилось за ${ms} мс`)), ms))]);
 
@@ -112,7 +122,7 @@ describe('запуск iOS-приложения', () => {
       void createAds().gatherConsent().then((r) => (result = r));
       await advance(15_000);
       expect(result).toBeNull(); // форма ещё на экране — ждём игрока
-      for (let t = 0; t < 30_000 && !result; t += 100) await advance(100);
+      await untilResult(() => result);
       expect(result).toMatchObject({ formShown: true, canRequestAds: true });
     } finally {
       vi.useRealTimers();
@@ -129,7 +139,7 @@ describe('запуск iOS-приложения', () => {
       await advance(9_000);
       expect(result).toBeNull(); // до 10 с ещё ждём ответа
       // Таймаут 10 с + ответ tcf(); загрузка модуля плагина идёт в настоящем времени — двигаем часы до результата.
-      for (let t = 0; t < 20_000 && !result; t += 100) await advance(100);
+      await untilResult(() => result);
 
       expect(result).toMatchObject({ formShown: false, canRequestAds: true });
     } finally {
