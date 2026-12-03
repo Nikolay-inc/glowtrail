@@ -43,6 +43,29 @@ describe('подготовка к TestFlight', () => {
     for (const t of ['EmailAddress', 'UserID', 'GameplayContent']) expect(pm).toContain(`NSPrivacyCollectedDataType${t}`);
   });
 
+  it('страница удаления аккаунта для Google Play (EN/RU/UK): игра, разработчик, шаги, сроки, ссылки', () => {
+    const html = readFileSync('public/delete-account.html', 'utf8');
+    for (const id of ['en', 'ru', 'uk']) expect(html).toContain(`<section id="${id}" lang="${id}">`);
+    expect(html).toMatch(/<title>[^<]*Glowtrail: Light the Path[^<]*Sever Games/);
+    expect(html.match(/<h1>Glowtrail: Light the Path/g)).toHaveLength(3);
+    expect(html.match(/Sever Games/g)!.length).toBeGreaterThanOrEqual(4);
+    expect(html).toContain('mailto:severgamessupport@gmail.com?subject=Delete%20account');
+    // Шаги в игре — те же надписи, что в интерфейсе.
+    for (const lang of ['en', 'ru', 'uk'] as const) {
+      const strings = JSON.parse(readFileSync(`src/i18n/${lang}.json`, 'utf8')) as Record<string, string>;
+      for (const k of ['tab_profile', 'auth_delete', 'auth_delete_forever', 'restore_purchases']) expect(html).toContain(strings[k]);
+    }
+    expect(html).toMatch(/within 30 days/);
+    expect(html).toMatch(/в течение 30 дней/);
+    expect(html).toMatch(/протягом 30 днів/);
+    expect(html).toMatch(/up to 14 months/);
+    expect(html).toContain('RevenueCat');
+    // Ссылки: из политики и из окна удаления аккаунта в игре.
+    expect(readFileSync('site/privacy.html', 'utf8')).toContain('href="delete-account.html');
+    expect(readFileSync('src/ui/AuthDialog.ts', 'utf8')).toContain('DELETE_ACCOUNT_URL');
+    expect(readFileSync('src/platform.ts', 'utf8')).toContain("`${WEB_URL}delete-account.html`");
+  });
+
   it('политика конфиденциальности (RU и EN): удаление аккаунта, контакт подставляется при сборке', () => {
     expect(existsSync('site/privacy.html')).toBe(true);
     const html = readFileSync('site/privacy.html', 'utf8');

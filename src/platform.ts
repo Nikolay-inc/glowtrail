@@ -20,3 +20,5 @@ export function platform(): 'ios' | 'android' | 'web' {
 
 /** Адрес веб-версии: в приложении ссылки из писем (сброс пароля) ведут сюда. */
 export const WEB_URL = 'https://nikolay-inc.github.io/glowtrail/';
+/** Страница удаления аккаунта (Google Play, «Безопасность данных»): public/delete-account.html, ссылка — в окне удаления. */
+export const DELETE_ACCOUNT_URL = `${WEB_URL}delete-account.html`;

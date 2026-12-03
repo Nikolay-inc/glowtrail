@@ -444,6 +444,7 @@
   "auth_logged_as": "Вы вошли как {email}",
   "auth_player": "игрок",
   "auth_delete": "Удалить аккаунт",
+  "auth_delete_details": "Что удаляется и что хранится",
   "auth_delete_forever": "Удалить навсегда",
   "auth_delete_failed": "Не получилось удалить — попробуй ещё раз",
   "auth_delete_q": "Удалить аккаунт?",

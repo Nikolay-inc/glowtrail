@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { Account, AccountError } from '../cloud/account';
 import { PASSWORD_MIN, validateEmail, validatePassword, validatePasswordPair } from '../cloud/validate';
 import { isolateFromGame } from './domIsolation';
+import { DELETE_ACCOUNT_URL } from '../platform';
 
 export type AuthMode = 'login' | 'register' | 'forgot' | 'recovery' | 'change' | 'account';
 
@@ -278,6 +279,8 @@ export function openAuthDialog(
       el('button', { type: 'button', class: 'gt-auth__close', 'aria-label': t('close'), textContent: '×', onclick: close }),
       el('h2', { textContent: t('auth_delete_q') }),
       el('p', { textContent: t('auth_delete_text', { email: Account.user?.email ?? '' }) }),
+      // Что удаляется и что хранится, удаление без игры (Google Play требует ссылку). В приложении откроется браузер.
+      el('a', { class: 'gt-auth__link', href: DELETE_ACCOUNT_URL, target: '_blank', rel: 'noopener', textContent: t('auth_delete_details'), onclick: (e: MouseEvent) => (e.preventDefault(), window.open(DELETE_ACCOUNT_URL, '_blank')) }),
       confirmBtn,
       el('button', { type: 'button', class: 'gt-auth__btn gt-auth__btn--ghost', textContent: t('auth_keep'), onclick: () => render('account') }),
       msg,

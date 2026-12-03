@@ -444,6 +444,7 @@
   "auth_logged_as": "Logged in as {email}",
   "auth_player": "player",
   "auth_delete": "Delete account",
+  "auth_delete_details": "What is deleted and what is kept",
   "auth_delete_forever": "Delete forever",
   "auth_delete_failed": "Couldn't delete — try again",
   "auth_delete_q": "Delete account?",

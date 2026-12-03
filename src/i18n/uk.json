@@ -444,6 +444,7 @@
   "auth_logged_as": "Ви увійшли як {email}",
   "auth_player": "гравець",
   "auth_delete": "Видалити акаунт",
+  "auth_delete_details": "Що видаляється і що зберігається",
   "auth_delete_forever": "Видалити назавжди",
   "auth_delete_failed": "Не вдалося видалити — спробуй ще раз",
   "auth_delete_q": "Видалити акаунт?",
