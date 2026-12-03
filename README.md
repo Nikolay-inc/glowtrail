@@ -144,7 +144,7 @@ npm run cap:android
 отладкой по USB. Без Android Studio: `cd android && ./gradlew assembleDebug`, затем
 `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 
-Проект: AGP 8.13.2, Gradle 8.14.3, compileSdk и targetSdk 36 (Android 16), minSdk 23. Edge-to-edge на всех
+Проект: AGP 8.13.2, Gradle 8.14.3, compileSdk и targetSdk 36 (Android 16), minSdk 24 (ниже Play не принимает). Edge-to-edge на всех
 версиях: отступы веб-вью под статус-бар, панель навигации (жесты и 3 кнопки), вырез и клавиатуру ставит
 `MainActivity`; полосы под панелями — цвет игры. `android:appCategory="game"` — Android 16 не поворачивает игру
 на планшетах, остаётся портрет. Системный размер шрифта на вёрстку не влияет (`textZoom = 100`).

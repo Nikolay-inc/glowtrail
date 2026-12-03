@@ -16,6 +16,7 @@ import {
   gradleExt,
   manifestProblems,
   mergedManifestProblems,
+  MIN_SDK,
   misaligned16k,
   revenueCatAndroidProblems,
 } from './android-checks';
@@ -35,7 +36,7 @@ const rootGradle = read('android/build.gradle');
 ok(gradleExt(vars, 'targetSdkVersion') === '36', `targetSdk 36 (сейчас ${gradleExt(vars, 'targetSdkVersion')})`);
 ok(gradleExt(vars, 'compileSdkVersion') === '36', `compileSdk 36 (сейчас ${gradleExt(vars, 'compileSdkVersion')})`);
 const minSdk = Number(gradleExt(vars, 'minSdkVersion'));
-ok(minSdk >= 23 && minSdk <= 24, `minSdk ${minSdk}`);
+ok(minSdk >= MIN_SDK, `minSdk ${minSdk} (Play требует ${MIN_SDK}+ для автоматической защиты)`);
 const agp = /com\.android\.tools\.build:gradle:(\d+)\.(\d+)/.exec(rootGradle);
 ok(!!agp && (Number(agp[1]) > 8 || (Number(agp[1]) === 8 && Number(agp[2]) >= 9)), `Android Gradle Plugin ${agp ? `${agp[1]}.${agp[2]}` : '?'} (нужен 8.9+ для SDK 36 и 16 КБ)`);
 list(manifestProblems(read('android/app/src/main/AndroidManifest.xml')), 'манифест: категория «игра», портрет, predictive back, разрешения');
@@ -86,7 +87,7 @@ else {
   list(misaligned16k(libs), `нативные библиотеки выровнены под 16 КБ (64-битных: ${n64})`);
   console.log(`  библиотеки: ${[...new Set(Object.keys(libs).map((p) => p.split('/').pop()))].join(', ') || 'нет'}`);
   const merged = 'android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml';
-  if (existsSync(merged)) list(mergedManifestProblems(read(merged)), 'собранный манифест: targetSdk 36, «игра», без точных будильников');
+  if (existsSync(merged)) list(mergedManifestProblems(read(merged)), 'собранный манифест: minSdk 24+, targetSdk 36, «игра», без точных будильников');
   const signed = /META-INF\/[^/\n]+\.(RSA|DSA|EC)$/m.test(entries.join('\n'));
   ok(signed, 'AAB подписан (upload key)');
 }

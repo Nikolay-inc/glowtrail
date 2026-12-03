@@ -50,8 +50,13 @@ export function manifestProblems(xml: string): string[] {
 }
 
 /** Собранный (merged) манифест: в итоговом приложении нет точных будильников, targetSdk 36 и категория «игра». */
+/** Минимальный SDK: Google Play (автоматическая защита) не принимает наборы с minSdk ниже 24. */
+export const MIN_SDK = 24;
+
 export function mergedManifestProblems(xml: string): string[] {
   const out: string[] = [];
+  const min = /android:minSdkVersion="(\d+)"/.exec(xml);
+  if (min && Number(min[1]) < MIN_SDK) out.push(`в собранном манифесте minSdkVersion ${min[1]} (Play требует ${MIN_SDK}+)`);
   if (/android\.permission\.(SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM)/.test(xml)) out.push('в собранном манифесте есть разрешение на точные будильники');
   if (!/android:targetSdkVersion="36"/.test(xml)) out.push('в собранном манифесте targetSdkVersion не 36');
   if (!/android:appCategory="game"/.test(xml)) out.push('в собранном манифесте нет appCategory="game"');
@@ -97,7 +102,7 @@ export function googleServicesProblems(json: string | null, appId = 'com.severga
   }
 }
 
-/** Значение ext из android/variables.gradle (minSdkVersion = 23). */
+/** Значение ext из android/variables.gradle (minSdkVersion = 24). */
 export function gradleExt(src: string, key: string): string {
   return new RegExp(`${key}\\s*=\\s*['"]?([^'"\\s]+)`).exec(src)?.[1] ?? '';
 }

@@ -1,6 +1,6 @@
 ext {
     // Google Play: с 31.08.2026 новые приложения и обновления — только с targetSdk 36 (Android 16).
-    minSdkVersion = 23
+    minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36
     androidxActivityVersion = '1.11.0'

@@ -10,6 +10,7 @@ import {
   gradleExt,
   manifestProblems,
   mergedManifestProblems,
+  MIN_SDK,
   misaligned16k,
   revenueCatAndroidProblems,
 } from '../scripts/android-checks';
@@ -77,13 +78,16 @@ describe('android:check', () => {
     expect(manifestProblems('<manifest/>').length).toBeGreaterThan(4);
     expect(mergedManifestProblems('<uses-sdk android:targetSdkVersion="36"/><application android:appCategory="game"/>')).toEqual([]);
     expect(mergedManifestProblems('<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>').length).toBe(3);
+    expect(mergedManifestProblems('<uses-sdk android:minSdkVersion="23" android:targetSdkVersion="36"/><application android:appCategory="game"/>')).toHaveLength(1);
+    expect(mergedManifestProblems('<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/><application android:appCategory="game"/>')).toEqual([]);
   });
 
   it('SDK 36, версия и номер сборки — общие с iOS', () => {
     const vars = readFileSync('android/variables.gradle', 'utf8');
     expect(gradleExt(vars, 'targetSdkVersion')).toBe('36');
     expect(gradleExt(vars, 'compileSdkVersion')).toBe('36');
-    expect(Number(gradleExt(vars, 'minSdkVersion'))).toBeLessThanOrEqual(24);
+    // Google Play: «для автоматической защиты требуется SDK 24 или более поздней версии» (AAB 44 с minSdk 23 отклонён).
+    expect(Number(gradleExt(vars, 'minSdkVersion'))).toBeGreaterThanOrEqual(MIN_SDK);
     const gradle = readFileSync('android/app/build.gradle', 'utf8');
     expect(gradle).toContain("'app-build.json'");
     expect(gradle).toContain('versionCode appBuild');

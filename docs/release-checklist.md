@@ -62,6 +62,8 @@
 - `npm run android:check` — всё зелёное. До ключей красные (так и задумано): `ADMOB_ANDROID_APP_ID`,
   `VITE_ADMOB_ANDROID_*` и `VITE_ADMOB_TEST=0`, `VITE_REVENUECAT_ANDROID_KEY` (`goog_…`), `google-services.json`,
   DSN Sentry.
+- minSdk 24 и выше (`android/variables.gradle`): с 23 Play отклоняет набор («для автоматической защиты в Google Play
+  требуется SDK 24»). Отклонённая загрузка номер сборки не занимает.
 - Как с iOS: для внутреннего тестирования — тестовый режим рекламы (`VITE_ADMOB_TEST` не задан), для выпуска —
   `VITE_ADMOB_TEST=0`, потом вернуть.
 - Upload key (`android/keystore/glowtrail-upload.jks` + `android/keystore.properties`) — копия и пароль в менеджере
