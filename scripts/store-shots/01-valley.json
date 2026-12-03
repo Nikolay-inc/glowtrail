@@ -1,0 +1,243 @@
+{
+ "version": 14,
+ "profile": {
+  "playerId": "00000000-0000-4000-8000-000000000000",
+  "name": null,
+  "avatar": 0,
+  "createdAt": "2026-11-01T18:00:00.000Z",
+  "nameAsked": true,
+  "authPrompted": true,
+  "tutorialDone": true,
+  "tipsSeen": [
+   "intro:currency",
+   "undo",
+   "hint",
+   "restart",
+   "stash",
+   "turn",
+   "turn_shape",
+   "rock",
+   "water",
+   "lantern",
+   "side_entry",
+   "drag",
+   "turnbridge",
+   "fade",
+   "ice",
+   "drift",
+   "wind",
+   "signals",
+   "trail",
+   "hike",
+   "rule:road",
+   "rule:turn",
+   "rule:lantern",
+   "rule:side",
+   "rule:rock",
+   "rule:water",
+   "rule:firefly",
+   "rule:jump",
+   "rule:ffgoal",
+   "rule:turnbridge",
+   "rule:fade",
+   "rule:ring",
+   "rule:fog",
+   "rule:shadow",
+   "rule:escape",
+   "rule:ice",
+   "rule:drift",
+   "rule:wind",
+   "rule:signals"
+  ],
+  "hintsUsed": 2,
+  "lastPlayDay": null,
+  "dayStreak": 6,
+  "bestDayStreak": 9
+ },
+ "progress": {
+  "unlocked": [
+   "valley-01",
+   "valley-01",
+   "valley-02",
+   "valley-03",
+   "valley-04",
+   "valley-05",
+   "valley-06",
+   "valley-07",
+   "valley-08",
+   "valley-09",
+   "valley-10"
+  ],
+  "stars": {
+   "valley-01": 3,
+   "valley-02": 3,
+   "valley-03": 3,
+   "valley-04": 3,
+   "valley-05": 3,
+   "valley-06": 3,
+   "valley-07": 2,
+   "valley-08": 3,
+   "valley-09": 3
+  },
+  "attempts": {
+   "valley-01": 1,
+   "valley-02": 1,
+   "valley-03": 2,
+   "valley-04": 1,
+   "valley-05": 1,
+   "valley-06": 2,
+   "valley-07": 3,
+   "valley-08": 1,
+   "valley-09": 2,
+   "valley-10": 1
+  },
+  "lossStreak": {},
+  "skipped": {},
+  "fireflies": {},
+  "muted": false,
+  "music": true,
+  "vibration": true,
+  "sfxVolume": 1,
+  "musicVolume": 1,
+  "language": "",
+  "analytics": "no",
+  "worlds": [
+   "valley"
+  ],
+  "privacyAsked": true,
+  "reminder": "off"
+ },
+ "economy": {
+  "coinsEarned": 290,
+  "coinsSpent": 205,
+  "paidStars": {
+   "valley-01": 3,
+   "valley-02": 3,
+   "valley-03": 3,
+   "valley-04": 3,
+   "valley-05": 3,
+   "valley-06": 3,
+   "valley-07": 2,
+   "valley-08": 3,
+   "valley-09": 3
+  },
+  "paidFireflies": {},
+  "buildings": {
+   "well": 1,
+   "bakery": 1
+  },
+  "streets": {},
+  "decor": {
+   "owned": [],
+   "placed": {}
+  },
+  "cozyClaimed": 0,
+  "lightBonus": 0,
+  "lightShop": 0,
+  "quests": {
+   "day": "",
+   "daily": [],
+   "rerolls": 0,
+   "week": "",
+   "weekly": null
+  },
+  "upgrades": {
+   "stash": 0,
+   "rotate": 0,
+   "lantern": 0
+  },
+  "hints": {
+   "bank": 4,
+   "freeDay": "",
+   "freeUsed": 0
+  },
+  "wardrobe": {
+   "owned": [
+    "hat-cap",
+    "face-round",
+    "face-smile",
+    "outfit-cloak",
+    "staff-square",
+    "acc-none",
+    "pet-none",
+    "trail-none",
+    "lamp-classic",
+    "road-glow",
+    "arch-portal"
+   ],
+   "look": {
+    "hat": "hat-cap",
+    "face": "face-round",
+    "outfit": "outfit-cloak",
+    "color": 0,
+    "staff": "staff-square",
+    "accessory": "acc-none",
+    "pet": "pet-none",
+    "trail": "trail-none",
+    "lamp": "lamp-classic",
+    "road": "road-glow",
+    "arch": "arch-portal"
+   },
+   "saved": [
+    null,
+    null,
+    null
+   ]
+  },
+  "daily": {
+   "lastDay": "",
+   "streak": 5
+  },
+  "chest": {
+   "lastDay": "",
+   "count": 0
+  },
+  "chapel": {
+   "day": "",
+   "used": 0
+  },
+  "replays": {
+   "day": "",
+   "counts": {}
+  },
+  "challenges": {
+   "earned": [],
+   "bloomed": {}
+  },
+  "shop": {
+   "noAds": false,
+   "starter": false,
+   "tx": [],
+   "starterOffer": {
+    "shown": 0,
+    "lastDay": ""
+   },
+   "almost": {
+    "day": "",
+    "count": 0
+   },
+   "plus3Day": "",
+   "ads": {
+    "day": "",
+    "rewarded": 0,
+    "lastRewardedAt": 0,
+    "lastInterstitialAt": 0,
+    "winsSince": 0
+   }
+  },
+  "trail": {
+   "done": [],
+   "frozen": [],
+   "best": 0
+  },
+  "hike": {
+   "weekend": "",
+   "variant": "",
+   "stage": 0,
+   "lights": 3,
+   "continued": false,
+   "paid": {}
+  }
+ },
+ "log": []
+}

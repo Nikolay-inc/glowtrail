@@ -56,7 +56,7 @@ export const defs = `
     <path d="M 258 402 C 318 330 380 232 470 176 C 512 150 562 158 578 192 C 546 190 516 206 511 246 C 506 302 520 360 542 402 Z"/>
   </g>`;
 
-function firefly(x: number, y: number, r: number): string {
+export function firefly(x: number, y: number, r: number): string {
   return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 5)}" fill="url(#ffGlow)"/>
   <circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${FIREFLY}"/>
   <circle cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.25)}" r="${f(r * 0.45)}" fill="#f6ffe4"/>`;
@@ -74,13 +74,13 @@ export function stars(seed: number, n: number, x0: number, y0: number, w: number
 }
 
 /** Свечение: широкое пятно + плотное размытое ядро. */
-function glow(cx: number, cy: number, r: number, opacity = 1): string {
+export function glow(cx: number, cy: number, r: number, opacity = 1): string {
   return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="url(#warmGlow)" opacity="${opacity}"/>
   <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.28)}" fill="#ffd27a" opacity="${(0.35 * opacity).toFixed(2)}" filter="url(#blur30)"/>`;
 }
 
 /** Фонарь спереди: ручка, крыша, стекло с огнём, рамка, донце. cx, cy — центр стекла, h — его высота. */
-function lantern(cx: number, cy: number, h: number, id: string): string {
+export function lantern(cx: number, cy: number, h: number, id: string): string {
   const w = h * 0.78;
   const top = cy - h / 2;
   const bot = cy + h / 2;
