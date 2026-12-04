@@ -9,6 +9,7 @@ import { pushBack } from '../backNav';
 import { drawIcon, layoutRow, type Button } from './draw';
 import { richText } from './meta';
 import { C, H, W } from './theme';
+import { MODAL_MAX_W, SPACE, TYPE } from './typo';
 import { uiText } from './UIText';
 import { currentView } from './viewport';
 
@@ -43,8 +44,9 @@ export class Modal {
     private opts: ModalOpts = {},
   ) {
     const view = currentView(scene);
-    this.w = Math.min(opts.w ?? 920, W - 60);
-    this.pad = opts.pad ?? 56;
+    this.w = Math.min(opts.w ?? 920, MODAL_MAX_W);
+    // Поля не меньше 24 pt узкого экрана; кнопка закрытия — в углу, поверх поля, не на содержимом.
+    this.pad = Math.max(opts.pad ?? SPACE.pad, SPACE.pad);
     this.root = scene.add.container(0, 0).setDepth(opts.depth ?? 70);
     this.dim = scene.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x060818, 0.72).setInteractive();
     this.root.add(this.dim);
@@ -66,10 +68,10 @@ export class Modal {
     return this.w - this.pad * 2;
   }
 
-  /** Добавить объект (центр по x = 0) высотой h; gap — отступ после. */
-  add<T extends Item['obj']>(obj: T, h: number, gap = 24): T {
+  /** Добавить объект (центр по x = 0) высотой h; gap — отступ после (не меньше 12 pt узкого экрана). */
+  add<T extends Item['obj']>(obj: T, h: number, gap: number = SPACE.gap): T {
     this.body.add(obj);
-    this.items.push({ obj, h, gap });
+    this.items.push({ obj, h, gap: Math.max(gap, SPACE.gap) });
     return obj;
   }
 
@@ -77,19 +79,44 @@ export class Modal {
     this.items.push({ obj: this.scene.add.zone(0, 0, 1, 1), h, gap: 0 });
   }
 
-  title(str: string, size = 60, color: string = C.text) {
-    const t = uiText(this.scene, 0, 0, str, { w: this.inner - (this.opts.closable !== false ? 120 : 0), lines: 2, size, color });
-    return this.add(t, t.height, 18), t;
+  /** Ширина под заголовок: по бокам место под кнопку закрытия (симметрично — заголовок остаётся по центру). */
+  get titleW() {
+    return this.inner - (this.opts.closable !== false ? 2 * Math.max(0, 124 - this.pad) : 0);
   }
 
-  text(str: string, size = 38, color: string = C.textDim, lines = 4, bold = false) {
-    const t = uiText(this.scene, 0, 0, str, { w: this.inner, lines, size, color, bold, lineSpacing: 4 });
-    return this.add(t, t.height, 22), t;
+  title(str: string, size: number = TYPE.title, color: string = C.text) {
+    const t = uiText(this.scene, 0, 0, str, { w: this.titleW, lines: 2, size: Math.max(size, TYPE.body), color });
+    return this.add(t, t.height), t;
   }
 
-  rich(str: string, size = 40, color: string = C.text) {
-    const r = richText(this.scene, 0, 0, str, size, color, true, this.inner);
-    return this.add(r, size * 1.4, 22), r;
+  /** Текст по центру; размер не меньше подписи (13 pt узкого экрана). */
+  text(str: string, size: number = TYPE.body, color: string = C.textDim, lines = 4, bold = false) {
+    const t = uiText(this.scene, 0, 0, str, { w: this.inner, lines, size: Math.max(size, TYPE.caption), color, bold, lineSpacing: 4 });
+    return this.add(t, t.height), t;
+  }
+
+  rich(str: string, size: number = TYPE.body, color: string = C.text) {
+    const sz = Math.max(size, TYPE.caption);
+    const r = richText(this.scene, 0, 0, str, sz, color, true, this.inner);
+    return this.add(r, sz * 1.4), r;
+  }
+
+  /**
+   * Ряд по центру: элементы слева направо с отступом gap, по вертикали — по центру ряда. w — ширина каждого
+   * элемента (как он нарисован вокруг своей точки 0,0). Ничего не сдвигается вручную по y.
+   */
+  row(parts: { obj: Phaser.GameObjects.GameObject & { setPosition: (x: number, y: number) => unknown }; w: number }[], h: number, gap: number = SPACE.gap) {
+    const c = this.scene.add.container(0, 0);
+    const total = parts.reduce((s, p) => s + p.w, 0) + gap * (parts.length - 1);
+    const k = Math.min(1, this.inner / Math.max(1, total));
+    let x = -total / 2;
+    for (const p of parts) {
+      p.obj.setPosition(x + p.w / 2, 0);
+      c.add(p.obj);
+      x += p.w + gap;
+    }
+    c.setScale(k);
+    return this.add(c, h * k), c;
   }
 
   /** Ряд кнопок по центру (по фактической ширине, не шире окна). */
@@ -97,7 +124,7 @@ export class Modal {
     const c = this.scene.add.container(0, 0, list);
     layoutRow(list, 0, gap, this.inner);
     const h = Math.max(...list.map((b) => b.height * b.scaleY));
-    return this.add(c, h + 8, 10), c;
+    return this.add(c, h + 8), c;
   }
 
   /** Разложить содержимое, нарисовать карточку по центру экрана, показать. */

@@ -22,6 +22,7 @@ import { currentLook } from '../ui/skins';
 import { uiText } from '../ui/UIText';
 import { edgeRows, stretchLayout } from '../ui/viewport';
 import { C, W } from '../ui/theme';
+import { SPACE, TYPE } from '../ui/typo';
 
 export type ShopTab = 'wardrobe' | 'lamp' | 'road' | 'arch' | 'purchases';
 type PartTab = PartSlot | 'sets';
@@ -358,38 +359,49 @@ export class ShopScene extends Phaser.Scene {
     this.showTryBar(tk(`item.${it.id}`), it);
   }
 
+  /**
+   * Плашка примерки — «картинка → название → кнопка с ценой» в один ряд: значок вещи, название и откуда она,
+   * кнопка с ценой (или «где взять»), крестик. Шрифты не мельче 13 pt узкого экрана, поля 16 pt.
+   */
   private showTryBar(name: string, it?: WardrobeItem) {
     this.tryBar?.destroy();
-    const y = (this.figure?.y ?? 600) + 210;
+    const y = (this.figure?.y ?? 600) + 230;
     const bar = this.add.container(W / 2, y).setDepth(40);
-    const w = W - 80;
+    // На всю ширину и непрозрачная: ряд вкладок под ней не выглядывает по краям.
+    const w = W - 40;
+    const h = 150;
+    const pad = SPACE.card;
     const g = this.add.graphics();
-    g.fillStyle(0x0b0f27, 0.94);
-    g.fillRoundedRect(-w / 2, -50, w, 100, 30);
+    g.fillStyle(0x0b0f27, 1);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, 34);
     g.lineStyle(3, C.primary, 0.8);
-    g.strokeRoundedRect(-w / 2, -50, w, 100, 30);
+    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 34);
     bar.add(g);
-    const close = new Button(this, w / 2 - 60, 0, { w: 84, h: 76, icon: 'close', onClick: () => this.endTry() });
-    let right = w / 2 - 120;
+    const close = new Button(this, w / 2 - pad - 42, 0, { w: 84, h: 84, icon: 'close', onClick: () => this.endTry() });
+    let right = w / 2 - pad - 84 - SPACE.gap;
+    let left = -w / 2 + pad;
+    if (it) {
+      bar.add(itemIcon(this, it.id, 110).setPosition(left + 55, 0));
+      left += 110 + SPACE.gap;
+    }
+    let sub = '';
     if (it && it.source === 'coins') {
       const e = getEconomy();
       const cost = itemCost(e, it.id);
       const ok = canAfford(cost);
-      const b = buttonRichLabel(new Button(this, 0, 0, { w: 200, h: 76, primary: ok, maxW: 320, onClick: () => this.buy(it) }), t(cost.currency === 'light' ? 'buy_for_light' : 'buy_for', { n: cost.amount }), 28, ok);
+      const b = buttonRichLabel(new Button(this, 0, 0, { w: 220, h: 100, primary: ok, maxW: 340, onClick: () => this.buy(it) }), `${fmt(cost.amount)} ${cost.currency === 'light' ? '{light}' : '{coin}'}`, TYPE.number, ok);
       b.setX(right - b.buttonWidth / 2);
-      right -= b.buttonWidth + 20;
+      right -= b.buttonWidth + SPACE.gap;
       bar.add(b);
-    } else if (it) {
-      const src = uiText(this, 0, 0, t(`source_${it.source}` as 'source_village'), { w: 240, lines: 2, size: 24, color: C.textDim, bold: false });
-      src.setX(right - 120);
-      right -= 260;
-      bar.add(src);
-    }
-    const tw = right - (-w / 2 + 30);
-    bar.add(uiText(this, -w / 2 + 30, 0, t('try_on', { name }), { w: tw, lines: 2, h: 90, size: 28, originX: 0, align: 'left' }));
+    } else if (it) sub = t(`source_${it.source}` as 'source_village');
+    const tw = right - left;
+    const title = uiText(this, left, sub ? -24 : 0, t('try_on', { name }), { w: tw, lines: sub ? 1 : 2, size: TYPE.body, originX: 0, align: 'left' });
+    bar.add(title);
+    if (sub) bar.add(uiText(this, left, 30, sub, { w: tw, lines: 1, size: TYPE.caption, color: C.textDim, bold: false, originX: 0, align: 'left' }));
     bar.add(close);
     this.tryBar = bar;
   }
+
 
   private endTry() {
     this.tryLook = null;

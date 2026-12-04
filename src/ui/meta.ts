@@ -6,12 +6,13 @@ import { sfx } from '../audio';
 import { DAILY, nextVillageObject, type DailyReward } from '../core/economy';
 import { bloomGift, claimDaily, cozy, dailyAvailable, dailyDoublable, getEconomy, questsToClaim, wallet } from '../meta';
 import { rewardedButton } from './adButton';
-import { Button, drawIcon, text } from './draw';
+import { Button, drawIcon, drawShinyStar, text } from './draw';
 import { C, FONT, W, H } from './theme';
 import { fmt, t, tk } from '../i18n';
 import { itemIcon } from './itemPreview';
 import { Modal } from './Modal';
 import { uiText } from './UIText';
+import { TYPE } from './typo';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -148,6 +149,8 @@ export function addTabBar(scene: Phaser.Scene, active: Tab, y: number, go: (key:
 /** Значки валют в тексте: везде пишем числом и значком, без слов «монет» / «света». */
 export const COIN = '{coin}';
 export const LIGHT = '{light}';
+/** Звезда-значок в тексте: «за уровень на {star}{star}{star}». */
+export const STAR = '{star}';
 
 /**
  * Строка текста со значками валют: «+30 {coin} · 10 {light}» → текст и нарисованные монета/огонёк.
@@ -159,8 +162,13 @@ export function richText(scene: Phaser.Scene, x: number, y: number, str: string,
   const build = (sz: number) => {
     const r = sz * 0.4;
     const items: { obj: Phaser.GameObjects.Text | G; w: number; space: boolean }[] = [];
-    for (const part of str.split(/(\{coin\}|\{light\})/).filter(Boolean)) {
-      if (part === COIN || part === LIGHT) {
+    for (const part of str.split(/(\{coin\}|\{light\}|\{star\})/).filter(Boolean)) {
+      if (part === STAR) {
+        // Звезда — значок вместо слова («за уровень на ★★★»).
+        const g = scene.add.graphics();
+        drawShinyStar(g, r, 0, r * 1.05);
+        items.push({ obj: g, w: r * 2.1 + sz * 0.02, space: false });
+      } else if (part === COIN || part === LIGHT) {
         const g = scene.add.graphics();
         // На светлой (оранжевой) кнопке значок теряется — тёмная подложка-кружок.
         if (iconBacking) {
@@ -223,7 +231,7 @@ export function richText(scene: Phaser.Scene, x: number, y: number, str: string,
  * originX 0 — от левого края.
  */
 export function smartText(scene: Phaser.Scene, x: number, y: number, str: string, o: { w: number; size: number; color?: string; bold?: boolean; lines?: number; h?: number; originX?: number }): Phaser.GameObjects.Container | Phaser.GameObjects.Text {
-  if (/\{(coin|light)\}/.test(str)) {
+  if (/\{(coin|light|star)\}/.test(str)) {
     const r = richText(scene, x, y, str, o.size, o.color ?? C.text, o.bold ?? true, o.w, false, o.lines ?? 2);
     if (o.originX === 0) r.setX(x + (r.width * r.scaleX) / 2);
     r.setData('ui', { w: o.w, h: o.h ?? o.size * 1.4 * (o.lines ?? 2), src: str });
@@ -303,50 +311,64 @@ export function showDailyDialog(scene: Phaser.Scene, onClose: () => void) {
   const day = dailyAvailable();
   if (day === null) return false;
   const m = new Modal(scene, { w: 940, onClose });
-  m.title(t('daily_title'), 64);
-  m.text(t('daily_sub', { day }), 34, C.textDim, 2);
-  // 7 клеток: 4 сверху, 3 снизу.
-  const grid = scene.add.container(0, 0);
-  const cw = 190;
+  // Картинка → название → одно главное число → кнопка: сегодняшняя награда крупно, неделя — полоской под ней.
+  const today0 = DAILY[day - 1];
+  const big = scene.add.container(0, 0);
+  if ('coins' in today0) {
+    const g = scene.add.graphics();
+    drawCoin(g, 0, 0, 70);
+    big.add(g);
+  } else if ('hints' in today0) {
+    const g = scene.add.graphics();
+    drawIcon(g, 'bulb', 150, C.icon);
+    big.add(g);
+  } else big.add(itemIcon(scene, today0.item, 180));
+  m.add(big, 180);
+  m.title(t('daily_title'));
+  m.rich(dailyLabel(today0), TYPE.bonus, '#ffd36b');
+  m.text(t('daily_sub', { day }), TYPE.caption, C.textDim, 2);
+  // Неделя: 7 клеток в ряд — номер дня, значок или галочка (пройденные), сегодня — золотая рамка.
+  const strip = scene.add.container(0, 0);
+  const gap = 12;
+  const cw = Math.floor((m.inner - gap * 6) / 7);
+  const ch = 150;
   DAILY.forEach((r, i) => {
-    const row = i < 4 ? 0 : 1;
-    const col = row === 0 ? i : i - 4;
-    const x = row === 0 ? (col - 1.5) * (cw + 20) : (col - 1) * (cw + 20);
-    const y = -125 + row * 250;
+    const x = (i - 3) * (cw + gap);
     const done = i + 1 < day;
     const now = i + 1 === day;
     const cg = scene.add.graphics();
-    cg.fillStyle(now ? 0x3a3a1a : C.card, done ? 0.5 : 1);
-    cg.fillRoundedRect(x - cw / 2, y - 105, cw, 210, 30);
-    cg.lineStyle(now ? 8 : 3, now ? C.primary : C.cardEdge, now ? 1 : 0.6);
-    cg.strokeRoundedRect(x - cw / 2, y - 105, cw, 210, 30);
-    grid.add(cg);
-    if ('coins' in r) drawCoin(cg, x, y - 25, 34);
-    else if ('hints' in r) {
-      const ig = scene.add.graphics().setPosition(x, y - 25);
-      drawIcon(ig, 'bulb', 80, C.icon);
-      grid.add(ig);
-    } else grid.add(itemIcon(scene, r.item, 110).setPosition(x, y - 18));
-    grid.add(text(scene, x, y - 85, t('daily_day', { n: i + 1 }), 26, C.textDim, false, { w: cw - 20 }));
-    const cap = 'coins' in r ? fmt(r.coins) : 'hints' in r ? t('daily_hints_short', { n: r.hints }) : t('daily_item_short');
-    grid.add(text(scene, x, y + 62, cap, 32, done ? C.textDim : C.text, true, { w: cw - 20 }));
+    cg.fillStyle(now ? 0x3a3a1a : C.card, done ? 0.55 : 1);
+    cg.fillRoundedRect(x - cw / 2, -ch / 2, cw, ch, 22);
+    cg.lineStyle(now ? 6 : 3, now ? C.primary : C.cardEdge, now ? 1 : 0.6);
+    cg.strokeRoundedRect(x - cw / 2, -ch / 2, cw, ch, 22);
+    strip.add(cg);
+    strip.add(text(scene, x, -ch / 2 + 30, String(i + 1), TYPE.caption, now ? '#ffd36b' : C.textDim, true, { w: cw - 12 }));
+    const iy = 22;
     if (done) {
       const ck = scene.add.graphics();
-      ck.lineStyle(12, 0x8ef0c8, 1);
+      ck.lineStyle(10, 0x8ef0c8, 1);
       ck.beginPath();
-      ck.moveTo(x - 30, y - 25);
-      ck.lineTo(x - 8, y);
-      ck.lineTo(x + 34, y - 52);
+      ck.moveTo(x - 22, iy);
+      ck.lineTo(x - 6, iy + 18);
+      ck.lineTo(x + 24, iy - 18);
       ck.strokePath();
-      grid.add(ck);
-    }
+      strip.add(ck);
+    } else if ('coins' in r) {
+      const g = scene.add.graphics();
+      drawCoin(g, x, iy, 26);
+      strip.add(g);
+    } else if ('hints' in r) {
+      const g = scene.add.graphics().setPosition(x, iy);
+      drawIcon(g, 'bulb', 56, C.icon);
+      strip.add(g);
+    } else strip.add(itemIcon(scene, r.item, 70).setPosition(x, iy));
   });
-  m.add(grid, 470, 24);
-  m.add(richText(scene, 0, 0, t('daily_today', { reward: dailyLabel(DAILY[day - 1]) }), 42, '#ffd36b', true, m.inner, false, 2), 110, 20);
+  m.add(strip, ch);
   const claim = new Button(scene, 0, 0, {
     w: 520,
     h: 130,
     label: t('daily_claim'),
+    fontSize: TYPE.number,
     primary: true,
     onClick: () => {
       const res = claimDaily();

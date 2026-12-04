@@ -289,6 +289,15 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   };
   for (const tab of ['lamp', 'road', 'arch'] as const) v[`shop-${tab}`] = async () => void (await start('Shop', { tab }));
   for (const part of ['hat', 'face', 'outfit', 'staff', 'accessory', 'pet', 'trail', 'sets'] as const) v[`wardrobe-${part}`] = async () => void (await start('Shop', { tab: 'wardrobe', part }));
+  // Примерка вещи: плашка «значок → название → кнопка с ценой» и вещь «за деревню» (вместо цены — откуда она).
+  for (const [k, id] of [['coins', 'hat-brim'], ['source', 'trail-aurora']] as const) {
+    v[`wardrobe-try-${k}`] = async () => {
+      const s = (await start('Shop', { tab: 'wardrobe', part: k === 'coins' ? 'hat' : 'trail' })) as unknown as Any;
+      const it = WARDROBE.find((w) => w.id === id) ?? WARDROBE.find((w) => (k === 'coins' ? w.source === 'coins' : w.source !== 'coins'));
+      s.tryOn(it);
+      await sleep(500);
+    };
+  }
   ALL_RULES.forEach((r, i) => (v[`rule-${r}`] = async () => void (await start('Rules', { cards: [...ALL_RULES], index: i, from: 'Menu', menuMode: true }, 1200))));
   // Награда испытания: выбор постройки для расцвета и «подарок ждёт» (нет постройки на 2-м уровне).
   const giftPending = () =>

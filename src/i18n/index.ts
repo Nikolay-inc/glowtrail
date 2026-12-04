@@ -136,13 +136,13 @@ const ACCENTS: Record<string, string> = {
 };
 const PAD = 'ļőŕéɱ íþšúɱ ďőĺőŕ šíţ áɱéţ çőñšéçţéţúŕ';
 
-/** «Settings» → «[Šéţţíñğš ļőŕé]»: акценты, +40% длины, скобки. Значки {coin}/{light} и переносы не трогаем. */
+/** «Settings» → «[Šéţţíñğš ļőŕé]»: акценты, +40% длины, скобки. Значки {coin}/{light}/{star} и переносы не трогаем. */
 export function pseudo(s: string): string {
-  const parts = s.split(/(\{coin\}|\{light\}|\n)/);
+  const parts = s.split(/(\{coin\}|\{light\}|\{star\}|\n)/);
   let letters = 0;
   const body = parts
     .map((p) => {
-      if (p === '{coin}' || p === '{light}' || p === '\n') return p;
+      if (p === '{coin}' || p === '{light}' || p === '{star}' || p === '\n') return p;
       letters += p.length;
       return [...p].map((c) => ACCENTS[c] ?? c).join('');
     })

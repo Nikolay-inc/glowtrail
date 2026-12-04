@@ -9,7 +9,7 @@ import type { Quest } from '../core/quests';
 import { cozyRewardAt, decorCost, decorOwned, decorPlaced, streetNextPrice, streetStep } from '../core/village';
 import { BONUS, BUILDINGS, buildingDef, COZY, decorType, decorVariants, DISTRICTS, type DistrictId } from '../core/villageData';
 import { haptics } from '../haptics';
-import { t, tk } from '../i18n';
+import { fmt, t, tk } from '../i18n';
 import { buyStreet, canAfford, claimChest, claimCozy, claimQuest, cozy, districtOpen, getEconomy, quests, rerollQuestMeta, rerollsLeft, restoreVillage, setDecor, upgradeVillage, wallet } from '../meta';
 import { Button, drawIcon } from './draw';
 import { bonusIcon, itemIcon, rewardCaption, rewardIcon } from './itemPreview';
@@ -20,6 +20,7 @@ import { buyCoinsOffered } from '../monetization/index';
 import { showBuyCoins } from './storeUi';
 import { questRewardText, questText, residentName } from './questText';
 import { C } from './theme';
+import { SPACE, TYPE } from './typo';
 import { uiText } from './UIText';
 import { decorIcon, drawBuilding, drawResident, streetSample } from './village';
 
@@ -76,99 +77,147 @@ export function illustration(host: Phaser.Scene, id: string, level: number, size
   return { c, body, s };
 }
 
-/** Уровень постройки — три огонька с подписью «Уровень 2 из 3». */
-function levelPips(host: VillageHost, level: number, width: number) {
-  const c = host.add.container(0, 0);
+/** Три огонька уровня постройки (●○○) — без подписи «Уровень N из 3». Ширина — PIPS_W. */
+const PIPS_W = 140;
+function levelPips(host: Phaser.Scene, level: number) {
   const g = host.add.graphics();
   for (let k = 0; k < 3; k++) {
+    const x = (k - 1) * 48;
     g.fillStyle(k < level ? 0xffd36b : 0x000000, k < level ? 1 : 0.45);
-    g.fillCircle(-width / 2 + 30 + k * 44, 0, 14);
-    g.lineStyle(3, 0xffd36b, 0.8);
-    g.strokeCircle(-width / 2 + 30 + k * 44, 0, 14);
+    g.fillCircle(x, 0, 17);
+    g.lineStyle(4, 0xffd36b, 0.85);
+    g.strokeCircle(x, 0, 17);
   }
-  c.add(g);
-  c.add(uiText(host, -width / 2 + 170, 0, t('building_level', { n: level }), { w: width - 190, size: 32, color: C.text, bold: true, originX: 0, align: 'left' }));
+  return g;
+}
+
+/** Значок по центру круга-подложки (подложка не пересекается с текстом: ширина ряда считает её целиком). */
+export function badge(host: Phaser.Scene, icon: Phaser.GameObjects.GameObject, size: number, tone = 0x2a3418) {
+  const c = host.add.container(0, 0);
+  const g = host.add.graphics();
+  g.fillStyle(tone, 1);
+  g.fillCircle(0, 0, size / 2);
+  g.lineStyle(4, 0x9dff5c, 0.6);
+  g.strokeCircle(0, 0, size / 2);
+  c.add([g, icon]);
+  (icon as unknown as Phaser.GameObjects.Components.Transform).setPosition?.(0, 0);
+  icon.setData('icon', true);
+  c.setData('badge', { r: size / 2 });
   return c;
 }
 
-/** Карточки «что даст»: награды и бонусы с иконками и подписями. */
-function cards(host: VillageHost, list: { icon: Phaser.GameObjects.GameObject; caption: string; tag?: string; tone?: 'bonus' | 'next' | 'plain' }[], width: number, h = 200) {
+/** Постройка следующего уровня маленькой картинкой (вместо строки «Вывеска, цветы и больше огней»). */
+function miniBuilding(host: Phaser.Scene, id: string, level: number, size: number) {
+  const b = drawBuilding(host, id, true, level);
+  const k = Math.min(size / (b.height + 10), (size * 1.3) / ((b.width ?? 200) + 10));
+  const body = host.add.container(0, size / 2 - 6, b.objects).setScale(k);
+  return host.add.container(0, 0, [body]);
+}
+
+/**
+ * Главный блок окна постройки: «[значок] +1 → +2 [постройка уровня 2]», под ним — одна строка-пояснение
+ * со значками («за уровень на ★★★»). from = null — без стрелки (восстановление, максимальный уровень).
+ */
+function bonusBlock(host: VillageHost, m: Modal, id: string, from: number | null, to: number, nextLevel?: number) {
+  const kind = BONUS[id]?.kind;
+  if (!kind) return;
+  const value = (n: number, color: string) => richText(host, 0, 0, tk(`bonus_value.${kind}`, { n }), TYPE.bonus, color, true);
+  const parts: { obj: Phaser.GameObjects.Container | Phaser.GameObjects.Graphics; w: number }[] = [{ obj: badge(host, bonusIcon(host, id, 84), 120), w: 120 }];
+  if (from !== null) {
+    const a = value(from, '#8c93c4');
+    parts.push({ obj: a, w: a.width * a.scaleX });
+    // Стрелка «было → станет»: линия с наконечником.
+    const arrow = host.add.graphics();
+    arrow.lineStyle(12, 0xffd36b, 1);
+    arrow.lineBetween(-30, 0, 18, 0);
+    arrow.fillStyle(0xffd36b, 1);
+    arrow.fillTriangle(12, -22, 12, 22, 36, 0);
+    parts.push({ obj: arrow, w: 72 });
+  }
+  const b = value(to, '#ffd36b');
+  parts.push({ obj: b, w: b.width * b.scaleX });
+  if (nextLevel) parts.push({ obj: miniBuilding(host, id, nextLevel, 150), w: 150 });
+  m.row(parts, 150, SPACE.gap + 8);
+  m.rich(tk(`bonus_note.${kind}`), TYPE.body, C.textDim);
+}
+
+/** Плашка вместо кнопки (максимальный уровень). */
+function plate(host: Phaser.Scene, m: Modal, str: string) {
   const c = host.add.container(0, 0);
-  const gap = 24;
-  const cw = Math.min(420, (width - gap * (list.length - 1)) / list.length);
-  list.forEach((card, i) => {
-    const x = (i - (list.length - 1) / 2) * (cw + gap);
-    const g = host.add.graphics();
-    const tone = card.tone ?? 'plain';
-    g.fillStyle(tone === 'bonus' ? 0x2a3418 : tone === 'next' ? 0x2e2440 : C.card, 1);
-    g.fillRoundedRect(x - cw / 2, -h / 2, cw, h, 30);
-    g.lineStyle(3, tone === 'bonus' ? 0x9dff5c : tone === 'next' ? 0xd8b8ff : C.cardEdge, 0.7);
-    g.strokeRoundedRect(x - cw / 2, -h / 2, cw, h, 30);
-    c.add(g);
-    (card.icon as unknown as Phaser.GameObjects.Components.Transform).setPosition?.(x, -h / 2 + 70);
-    c.add(card.icon);
-    if (card.tag) c.add(uiText(host, x, -h / 2 + 22, card.tag, { w: cw - 40, size: 20, color: tone === 'next' ? '#d8b8ff' : '#9dff5c' }));
-    c.add(smartText(host, x, h / 2 - 48, card.caption, { w: cw - 30, lines: 3, h: 86, size: 27 }));
-  });
-  return c;
+  const label = uiText(host, 0, 0, str, { w: m.inner - 2 * SPACE.card, size: TYPE.body, color: '#ffd36b', bold: true, lines: 2 });
+  const w = Math.min(m.inner, Math.max(480, label.width + 2 * SPACE.card + 40));
+  const h = Math.max(110, label.height + 2 * SPACE.card);
+  const g = host.add.graphics();
+  g.fillStyle(0x2e2a1a, 1);
+  g.fillRoundedRect(-w / 2, -h / 2, w, h, 40);
+  g.lineStyle(4, 0xffd36b, 0.7);
+  g.strokeRoundedRect(-w / 2, -h / 2, w, h, 40);
+  c.add([g, label]);
+  m.add(c, h);
+}
+
+/** Кнопка покупки с ценой внутри; не хватает — неактивна с «Не хватает N», под ней — «Где заработать». */
+export function priceButton(host: Phaser.Scene, m: Modal, o: { label: string; need: { coins?: number; light?: number }; onBuy: () => void }) {
+  const have = { coins: coins(getEconomy()), light: wallet().light };
+  const shortCoins = (o.need.coins ?? 0) - have.coins;
+  const shortLight = (o.need.light ?? 0) - have.light;
+  if (shortCoins <= 0 && shortLight <= 0) {
+    m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 130, primary: true, onClick: o.onBuy }), o.label, TYPE.number)]);
+    return;
+  }
+  const kind = shortCoins > 0 ? 'coins' : 'light';
+  const msg = kind === 'coins' ? t('not_enough_coins', { n: shortCoins }) : t('not_enough_light', { n: shortLight });
+  m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 130, primary: true, onClick: () => undefined }), msg, TYPE.number).setEnabled(false)]);
+  addEarnHints(host, m, kind);
+}
+
+/** Название и огоньки уровня в одну строку. */
+function titleWithPips(host: VillageHost, m: Modal, title: string, level: number) {
+  const tt = uiText(host, 0, 0, title, { w: m.titleW - PIPS_W - SPACE.gap, size: TYPE.title, color: C.text, lines: 1 });
+  m.row([{ obj: tt, w: tt.width * tt.scaleX }, { obj: levelPips(host, level), w: PIPS_W }], Math.max(tt.height, 60), SPACE.gap + 8);
 }
 
 // ---------------------------------------------------------------------------
 // Постройка
 
-/** Окно постройки: заброшена — восстановить за свет; восстановлена — уровень, бонус сейчас и на следующем уровне, улучшение. */
+/**
+ * Окно постройки — «картинка → название → одно главное число → кнопка с ценой».
+ * Заброшена: история (только здесь), бонус после восстановления, «Восстановить · N свет».
+ * Восстановлена: название и огоньки уровня, «+1 → +2» с пояснением и миниатюрой следующего уровня,
+ * «Улучшить · N монет»; на максимуме — бонус без стрелки и плашка «Максимальный уровень».
+ */
 export function showBuilding(host: VillageHost, v: VillageObject) {
   const e = getEconomy();
   const def = buildingDef(v.id)!;
   const level = buildingLevel(e, v.id);
   const m = newModal(host);
-  m.add(illustration(host, v.id, level).c, 360, 26);
-  m.title(name(v.id), 60);
+  m.add(illustration(host, v.id, level).c, 360);
   if (level === 0) {
     const cost = restoreCostOf(v.id);
     const next = nextInDistrict(e, def.district);
-    const light = wallet().light;
-    m.text(tk(`building.${v.id}.story`), 36, C.textDim, 2);
-    m.add(uiText(host, 0, 0, t('restore_gives'), { w: m.inner, size: 34, color: '#ffd36b' }), 46, 14);
-    m.add(cards(host, [{ icon: rewardIcon(host, def.reward, 110), caption: rewardCaption(def.reward) }, { icon: bonusIcon(host, v.id, 100), caption: bonusText(v.id, bonusValue(e, v.id, 1)), tag: t('restore_bonus_tag'), tone: 'bonus' }], m.inner), 200, 26);
-    m.rich(t('restore_price', { n: cost }), 40);
-    if (next?.id !== v.id) m.text(t('restore_first', { name: next ? name(next.id) : '' }), 36, C.text, 2, true);
-    else if (light >= cost) m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 130, primary: true, onClick: () => restore(host, v) }), t('restore_button_cost', { n: cost }), 46)]);
-    else {
-      m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 120, primary: true, onClick: () => undefined }), t('restore_button'), 44).setEnabled(false)]);
-      m.rich(t('not_enough_light', { n: cost - light }), 40, '#ff9a8a');
-      addEarnHints(host, m, 'light');
-    }
+    m.title(name(v.id));
+    m.text(tk(`building.${v.id}.story`), TYPE.body, C.textDim, 2);
+    bonusBlock(host, m, v.id, null, bonusValue(e, v.id, 1));
+    // Награда за восстановление — одной строкой под главным бонусом.
+    const ri = rewardIcon(host, def.reward, 64);
+    const rc = smartText(host, 0, 0, rewardCaption(def.reward), { w: m.inner - 100, size: TYPE.body, lines: 1 });
+    m.row([{ obj: ri as Phaser.GameObjects.Container, w: 64 }, { obj: rc, w: (rc.width ?? 0) * rc.scaleX }], 70);
+    if (next?.id !== v.id) m.text(t('restore_first', { name: next ? name(next.id) : '' }), TYPE.body, C.text, 2, true);
+    else priceButton(host, m, { label: t('restore_button_cost', { n: cost }), need: { light: cost }, onBuy: () => restore(host, v) });
     m.open();
     return;
   }
-  m.text(tk(`building.${v.id}.lit`), 34, C.textDim, 2);
-  m.add(levelPips(host, level, m.inner), 50, 16);
-  const list: Parameters<typeof cards>[1] = [{ icon: bonusIcon(host, v.id, 100), caption: bonusText(v.id, bonusValue(e, v.id)), tag: t('bonus_now'), tone: 'bonus' }];
+  titleWithPips(host, m, name(v.id), level);
   const c = nextLevelCost(e, v.id);
-  if (c) list.push({ icon: bonusIcon(host, v.id, 100), caption: bonusText(v.id, bonusValue(e, v.id, c.level)), tag: t('bonus_next', { n: c.level }), tone: 'next' });
-  m.add(cards(host, list, m.inner, 230), 230, 20);
-  // Что изменится на вид.
-  if (c) m.text(t(c.level === 2 ? 'upgrade_look_2' : 'upgrade_look_3'), 30, '#d8b8ff', 2);
   if (!c) {
-    m.text(t('building_max'), 36, '#ffd36b', 2, true);
-    m.buttons([new Button(host, 0, 0, { w: 360, h: 110, label: t('rule_ok'), primary: true, onClick: () => host.closeModal() })]);
+    bonusBlock(host, m, v.id, null, bonusValue(e, v.id));
+    plate(host, m, t('building_max_plate'));
     m.open();
     return;
   }
-  const price = c.light ? t('upgrade_price_both', { n: c.coins, m: c.light }) : t('upgrade_price', { n: c.coins });
-  m.rich(price, 40);
-  const have = coins(e);
-  const light = wallet().light;
-  const label = t(c.level === 2 ? 'upgrade_button' : 'bloom_button');
-  if (have >= c.coins && light >= c.light) {
-    m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 130, primary: true, onClick: () => upgrade(host, v.id) }), label, 46)]);
-  } else {
-    m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 120, primary: true, onClick: () => undefined }), label, 44).setEnabled(false)]);
-    const short = have < c.coins ? 'coins' : 'light';
-    m.rich(short === 'coins' ? t('not_enough_coins', { n: c.coins - have }) : t('not_enough_light', { n: c.light - light }), 40, '#ff9a8a');
-    addEarnHints(host, m, short);
-  }
+  bonusBlock(host, m, v.id, bonusValue(e, v.id), bonusValue(e, v.id, c.level), c.level);
+  const label = c.level === 2 ? t('upgrade_button_cost', { n: c.coins }) : c.light ? t('bloom_button_cost', { n: c.coins, m: c.light }) : t('bloom_button_coins', { n: c.coins });
+  priceButton(host, m, { label, need: { coins: c.coins, light: c.light }, onBuy: () => upgrade(host, v.id) });
   m.open();
 }
 
@@ -227,12 +276,15 @@ function beforeAfter(host: VillageHost, m: Modal, id: string, from: number, to: 
   });
 }
 
-/** «{name}: снова горит свет!» — до → после, награды карточками. */
+/** «{name}: снова горит свет!» — до → после, бонус, награда одной строкой. */
 export function showRestored(host: VillageHost, v: VillageObject, reward: Reward) {
   const m = newModal(host);
   beforeAfter(host, m, v.id, 0, 1);
-  m.title(t('restored_title', { name: name(v.id) }), 56);
-  m.add(cards(host, [{ icon: rewardIcon(host, reward, 110), caption: rewardCaption(reward) }, { icon: bonusIcon(host, v.id, 100), caption: bonusText(v.id, bonusValue(getEconomy(), v.id, 1)), tag: t('restore_bonus_tag'), tone: 'bonus' }], m.inner), 200, 30);
+  m.title(t('restored_title', { name: name(v.id) }));
+  bonusBlock(host, m, v.id, null, bonusValue(getEconomy(), v.id, 1));
+  const ri = rewardIcon(host, reward, 64);
+  const rc = smartText(host, 0, 0, rewardCaption(reward), { w: m.inner - 100, size: TYPE.body, lines: 1 });
+  m.row([{ obj: ri as Phaser.GameObjects.Container, w: 64 }, { obj: rc, w: (rc.width ?? 0) * rc.scaleX }], 70);
   m.buttons([new Button(host, 0, 0, { w: 380, h: 120, label: t('restored_ok'), primary: true, onClick: () => host.closeModal() })]);
   m.open();
 }
@@ -241,11 +293,43 @@ export function showRestored(host: VillageHost, v: VillageObject, reward: Reward
 export function showUpgraded(host: VillageHost, id: string, level: number) {
   const m = newModal(host);
   beforeAfter(host, m, id, level - 1, level);
-  m.title(t(level === 3 ? 'bloom_title' : 'upgraded_title', { name: name(id) }), 54);
-  m.text(t(level === 3 ? 'upgrade_look_3' : 'upgrade_look_2'), 34, C.textDim, 2);
-  m.add(cards(host, [{ icon: bonusIcon(host, id, 100), caption: bonusText(id, bonusValue(getEconomy(), id, level)), tag: t('bonus_now'), tone: 'bonus' }], m.inner), 200, 30);
+  m.title(t(level === 3 ? 'bloom_title' : 'upgraded_title', { name: name(id) }));
+  bonusBlock(host, m, id, level > 1 ? bonusValue(getEconomy(), id, level - 1) : null, bonusValue(getEconomy(), id, level));
   m.buttons([new Button(host, 0, 0, { w: 380, h: 120, label: t('restored_ok'), primary: true, onClick: () => host.closeModal() })]);
   m.open();
+}
+
+/**
+ * Карточки наград в ряд (уют): сверху метка, значок по центру круга-подложки, подпись под ним.
+ * Всё складывается сверху вниз с отступами 16 pt внутри карточки — значок не налезает на подписи.
+ */
+function cards(host: VillageHost, list: { icon: Phaser.GameObjects.GameObject; caption: string; tag?: string; tone?: 'bonus' | 'plain' }[], width: number) {
+  const c = host.add.container(0, 0);
+  const gap = SPACE.gap;
+  const cw = Math.min(420, (width - gap * (list.length - 1)) / list.length);
+  const pad = SPACE.card;
+  const tagH = TYPE.caption * 1.3;
+  const iconD = 110;
+  const capH = TYPE.caption * 1.25 * 2;
+  const h = pad + tagH + 12 + iconD + 12 + capH + pad;
+  list.forEach((card, i) => {
+    const x = (i - (list.length - 1) / 2) * (cw + gap);
+    const g = host.add.graphics();
+    const bonus = card.tone === 'bonus';
+    g.fillStyle(bonus ? 0x2a3418 : C.card, 1);
+    g.fillRoundedRect(x - cw / 2, -h / 2, cw, h, 30);
+    g.lineStyle(3, bonus ? 0x9dff5c : C.cardEdge, 0.7);
+    g.strokeRoundedRect(x - cw / 2, -h / 2, cw, h, 30);
+    c.add(g);
+    let y = -h / 2 + pad;
+    if (card.tag) c.add(uiText(host, x, y + tagH / 2, card.tag, { w: cw - 2 * pad, size: TYPE.caption, color: bonus ? '#9dff5c' : C.textDim, bold: true, lines: 1 }));
+    y += tagH + 12;
+    c.add(badge(host, card.icon, iconD, bonus ? 0x2a3418 : 0x1e2448).setPosition(x, y + iconD / 2));
+    y += iconD + 12;
+    c.add(smartText(host, x, y + capH / 2, card.caption, { w: cw - 2 * pad, lines: 2, h: capH, size: TYPE.caption }));
+  });
+  c.setSize(width, h);
+  return { c, h };
 }
 
 // ---------------------------------------------------------------------------
@@ -284,34 +368,37 @@ export function showStreet(host: VillageHost, i: number) {
   const step = streetStep(e, d, i);
   const price = streetNextPrice(e, d, i);
   const m = newModal(host);
-  m.title(tk(`street.${d}.${i}`), 56);
-  // До → после: кусок улицы сейчас и на следующем шаге.
+  // Картинка: кусок улицы сейчас → на следующем шаге (подписи шагов — под картинками, в своих колонках).
   const stage = host.add.container(0, 0);
   const w = (m.inner - 120) / 2;
   // Горный город — снежные улицы (снежная тропа → тропа с песком → брусчатка → мощёная с фонарями).
   const style = d === 'mountain' ? 'snow' : 'green';
   const stepName = (n: number) => (style === 'snow' ? tk(`street_step_snow.${n}`) : tk(`street_step.${n}`));
+  const capY = 110 + SPACE.gap + TYPE.caption * 0.7;
   const a = streetSample(host, step as 0 | 1 | 2 | 3, w, 220, style).setPosition(-w / 2 - 60, 0);
-  stage.add(a);
-  stage.add(uiText(host, -w / 2 - 60, 140, stepName(step), { w, size: 28, color: C.textDim }));
+  stage.add([a, uiText(host, -w / 2 - 60, capY, stepName(step), { w, size: TYPE.caption, color: C.textDim })]);
   if (price !== null) {
     const b = streetSample(host, (step + 1) as 0 | 1 | 2 | 3, w, 220, style).setPosition(w / 2 + 60, 0);
     const arrow = host.add.graphics();
     drawIcon(arrow, 'arrowRight', 60, 0xffd36b);
-    stage.add([b, arrow, uiText(host, w / 2 + 60, 140, stepName(step + 1), { w, size: 28, color: '#ffd36b', bold: true })]);
-  } else a.setPosition(0, 0);
-  m.add(stage, 320, 24);
-  m.text(t('street_text'), 32, C.textDim, 2);
-  if (price === null) {
-    m.text(t('street_max'), 36, '#ffd36b', 2, true);
-    m.buttons([new Button(host, 0, 0, { w: 360, h: 110, label: t('rule_ok'), primary: true, onClick: () => host.closeModal() })]);
-  } else if (coins(e) >= price) {
-    m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 120, primary: true, onClick: () => buyStreetStep(host, i) }), t('street_button', { n: price }), 42)]);
+    stage.add([b, arrow, uiText(host, w / 2 + 60, capY, stepName(step + 1), { w, size: TYPE.caption, color: '#ffd36b', bold: true })]);
   } else {
-    m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 120, primary: true, onClick: () => undefined }), t('street_button', { n: price }), 42).setEnabled(false)]);
-    m.rich(t('not_enough_coins', { n: price - coins(e) }), 40, '#ff9a8a');
-    addEarnHints(host, m, 'coins');
+    a.setPosition(0, 0);
+    stage.list[1] && (stage.list[1] as Phaser.GameObjects.Text).setX(0);
   }
+  m.add(stage, 220 + 2 * (capY - 110));
+  m.title(tk(`street.${d}.${i}`));
+  if (price === null) {
+    plate(host, m, t('street_max'));
+    m.open();
+    return;
+  }
+  // Главное число: сколько уюта даст шаг улицы.
+  const heart = host.add.graphics();
+  drawIcon(heart, 'heart', 70, 0xff8fb8);
+  const val = richText(host, 0, 0, t('street_cozy', { n: COZY.street }), TYPE.number, '#ff8fb8', true);
+  m.row([{ obj: badge(host, heart, 110, 0x3a1e30), w: 110 }, { obj: val, w: val.width * val.scaleX }], 110);
+  priceButton(host, m, { label: t('street_button', { n: price }), need: { coins: price }, onBuy: () => buyStreetStep(host, i) });
   m.open();
 }
 
@@ -336,14 +423,18 @@ export function showDecor(host: VillageHost, slot: number) {
   const n = decorVariants(slot);
   const placed = decorPlaced(e, d, slot);
   const m = newModal(host, 980);
-  m.title(tk(`decor.${type}`), 56);
-  m.text(t('decor_text'), 30, C.textDim, 2);
+  m.title(tk(`decor.${type}`));
+  m.text(t('decor_text'), TYPE.caption, C.textDim, 2);
   // Сетка вариантов: картинка, название, цена / «Куплено» / «Стоит».
   const cols = n <= 3 ? n : n === 4 ? 2 : 3;
   const rowsN = Math.ceil(n / cols);
-  const gap = 20;
+  const gap = SPACE.gap;
   const cw = (m.inner - gap * (cols - 1)) / cols;
-  const ch = 300;
+  // Высота карточки — по стеку: поле, картинка, отступ, название в 2 строки, отступ, кнопка, поле.
+  const ICON = 140;
+  const NAME_H = TYPE.caption * 2.5;
+  const BTN_H = 84;
+  const ch = SPACE.card + ICON + 12 + NAME_H + 12 + BTN_H + SPACE.card;
   const grid = host.add.container(0, 0);
   for (let v = 0; v < n; v++) {
     const col = v % cols;
@@ -359,17 +450,19 @@ export function showDecor(host: VillageHost, slot: number) {
     g.lineStyle(isPlaced ? 5 : 3, isPlaced ? 0xffd36b : C.cardEdge, isPlaced ? 1 : 0.7);
     g.strokeRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 26);
     grid.add(g);
-    grid.add(decorIcon(host, type, v, 150).setPosition(x, y - 58));
-    grid.add(uiText(host, x, y + 50, tk(`decor.${type}.${v}`), { w: cw - 24, lines: 2, size: 25, color: C.text, bold: true }));
+    // Картинка → название → кнопка с ценой, сверху вниз с отступами 16 pt внутри карточки.
+    const top = y - ch / 2 + SPACE.card;
+    grid.add(decorIcon(host, type, v, ICON).setPosition(x, top + ICON / 2));
+    grid.add(uiText(host, x, top + ICON + 12 + NAME_H / 2, tk(`decor.${type}.${v}`), { w: cw - 2 * SPACE.card + 20, lines: 2, h: NAME_H, size: TYPE.caption, color: C.text, bold: true }));
     let label: string;
     if (isPlaced) label = t('decor_placed');
     else if (owned) label = t('decor_place');
-    else label = t(price.currency === 'light' ? 'buy_for_light' : 'buy_for', { n: price.amount });
+    else label = `${fmt(price.amount)} ${price.currency === 'light' ? '{light}' : '{coin}'}`;
     const ok = canAfford(price);
     const btn = buttonRichLabel(
-      new Button(host, x, y + 108, { w: cw - 30, h: 64, primary: !isPlaced && (owned || ok), maxW: cw - 16, onClick: () => pickDecor(host, slot, v) }),
+      new Button(host, x, y + ch / 2 - SPACE.card - BTN_H / 2, { w: cw - 2 * SPACE.card, h: BTN_H, primary: !isPlaced && (owned || ok), maxW: cw - 2 * SPACE.card, onClick: () => pickDecor(host, slot, v) }),
       label,
-      26,
+      TYPE.caption,
       isPlaced || owned || ok,
     );
     if (isPlaced) btn.setEnabled(false);
@@ -455,7 +548,8 @@ export function showCozy(host: VillageHost) {
     const n = e.cozyClaimed + k;
     return { icon: cozyRewardIcon(host, n, 100), caption: cozyRewardText(n, mult), tag: k < cz.pending ? t('cozy_ready') : t('cozy_at_level', { n: n + 2 }), tone: (k < cz.pending ? 'bonus' : 'plain') as 'bonus' | 'plain' };
   });
-  m.add(cards(host, list, m.inner), 200, 26);
+  const cc = cards(host, list, m.inner);
+  m.add(cc.c, cc.h);
   if (cz.pending) {
     m.buttons([new Button(host, 0, 0, { w: 460, h: 120, icon: 'gift', label: t('cozy_claim'), primary: true, onClick: () => takeCozy(host) })]);
   } else {
@@ -487,59 +581,85 @@ function takeCozy(host: VillageHost) {
 // ---------------------------------------------------------------------------
 // Задания жителей
 
+/**
+ * Карточка задания в два ряда (отступы 16 pt внутри): житель | текст задания и имя | награда;
+ * ниже — полоса прогресса со счётом | кнопка «Забрать» / «Заменить» / «Получено».
+ */
 function questCard(host: VillageHost, m: Modal, q: Quest, weekly: boolean, rerolls: number) {
   const w = m.inner;
-  const h = weekly ? 230 : 200;
+  const pad = SPACE.card;
+  const gap = SPACE.gap;
   const c = host.add.container(0, 0);
   const done = q.progress >= q.target;
+  const resW = 120;
+  const rewW = 210;
+  const tw = w - 2 * pad - resW - rewW - 2 * gap;
+  const tag = weekly ? uiText(host, 0, 0, t('quest_weekly'), { w: tw, size: TYPE.caption, color: '#d8b8ff', bold: true, originX: 0, align: 'left', lines: 1 }) : null;
+  const qt = uiText(host, 0, 0, questText(q), { w: tw, lines: 2, size: TYPE.body, color: q.claimed ? C.textDim : C.text, bold: true, originX: 0, align: 'left' });
+  const who = uiText(host, 0, 0, residentName(q.resident), { w: tw, size: TYPE.caption, color: C.textDim, originX: 0, align: 'left', lines: 2 });
+  const tagH = tag ? TYPE.caption * 1.3 + 6 : 0;
+  const colH = tagH + qt.height + 6 + who.height;
+  const topH = Math.max(resW, colH);
+  const row2H = 84;
+  const h = pad + topH + gap + row2H + pad;
   const g = host.add.graphics();
   g.fillStyle(q.claimed ? 0x1a1e3a : weekly ? 0x2e2440 : C.card, 1);
   g.fillRoundedRect(-w / 2, -h / 2, w, h, 30);
   g.lineStyle(3, done && !q.claimed ? 0x9dff5c : weekly ? 0xd8b8ff : C.cardEdge, 0.8);
   g.strokeRoundedRect(-w / 2, -h / 2, w, h, 30);
   c.add(g);
-  // Житель слева.
-  c.add(drawResident(host, q.resident, 120).setPosition(-w / 2 + 84, -14));
-  c.add(uiText(host, -w / 2 + 84, h / 2 - 34, residentName(q.resident), { w: 150, size: 21, color: C.textDim }));
-  // Текст задания и прогресс.
-  const tx = -w / 2 + 170;
-  const tw = w - 170 - 250;
-  if (weekly) c.add(uiText(host, tx, -h / 2 + 28, t('quest_weekly'), { w: tw, size: 22, color: '#d8b8ff', bold: true, originX: 0, align: 'left' }));
-  c.add(uiText(host, tx, weekly ? -24 : -34, questText(q), { w: tw, lines: 2, size: 31, color: q.claimed ? C.textDim : C.text, bold: true, originX: 0, align: 'left' }));
+  const top = -h / 2 + pad;
+  // Ряд 1: житель слева, текст по центру ряда, награда справа.
+  c.add(drawResident(host, q.resident, resW).setPosition(-w / 2 + pad + resW / 2, top + topH / 2 + resW * 0.1));
+  const tx = -w / 2 + pad + resW + gap;
+  let ty = top + (topH - colH) / 2;
+  if (tag) {
+    tag.setPosition(tx, ty + (TYPE.caption * 1.3) / 2);
+    c.add(tag);
+    ty += tagH;
+  }
+  qt.setPosition(tx, ty + qt.height / 2);
+  who.setPosition(tx, ty + qt.height + 6 + who.height / 2);
+  c.add([qt, who]);
+  const rx = w / 2 - pad - rewW / 2;
+  const rew = richText(host, rx, top + topH / 2, questRewardText(q) + (q.chest ? ` + ${t('quest_chest')}` : ''), TYPE.caption + 6, '#ffd36b', true, rewW, false, 3);
+  c.add(rew);
+  // Ряд 2: прогресс и кнопка.
+  const y2 = top + topH + gap + row2H / 2;
+  const btnW = 240;
+  const cntW = 110;
+  const bw = w - 2 * pad - btnW - cntW - 2 * gap;
+  const bx = -w / 2 + pad;
   const pg = host.add.graphics();
-  const py = weekly ? 48 : 38;
-  const bw = tw - 100;
   pg.fillStyle(0x000000, 0.45);
-  pg.fillRoundedRect(tx, py - 14, bw, 28, 14);
+  pg.fillRoundedRect(bx, y2 - 16, bw, 32, 16);
   pg.fillStyle(done ? 0x9dff5c : 0xffd36b, 1);
-  pg.fillRoundedRect(tx, py - 14, Math.max(28, (bw * Math.min(q.progress, q.target)) / q.target), 28, 14);
+  pg.fillRoundedRect(bx, y2 - 16, Math.max(32, (bw * Math.min(q.progress, q.target)) / q.target), 32, 16);
   c.add(pg);
-  c.add(uiText(host, tx + bw + 50, py, `${Math.min(q.progress, q.target)}/${q.target}`, { w: 96, size: 26, color: done ? '#9dff5c' : C.text, bold: true }));
-  // Награда и кнопка справа.
-  const rx = w / 2 - 125;
-  c.add(richText(host, rx, -h / 2 + 50, questRewardText(q) + (q.chest ? ` + ${t('quest_chest')}` : ''), 28, '#ffd36b', true, 230, false, 2));
-  if (q.chest) c.add(uiText(host, rx, -h / 2 + 108, t('quest_street'), { w: 230, size: 22, color: '#ffd36b' }));
-  if (q.claimed) c.add(uiText(host, rx, 30, t('quest_claimed'), { w: 220, size: 28, color: '#9dff5c', bold: true }));
+  c.add(uiText(host, bx + bw + gap + cntW / 2, y2, `${Math.min(q.progress, q.target)}/${q.target}`, { w: cntW, size: TYPE.caption, color: done ? '#9dff5c' : C.text, bold: true, lines: 1 }));
+  const btnX = w / 2 - pad - btnW / 2;
+  if (q.claimed) c.add(uiText(host, btnX, y2, t('quest_claimed'), { w: btnW, size: TYPE.caption, color: '#9dff5c', bold: true, lines: 2 }));
   else if (done) {
-    const b = new Button(host, rx, 30, { w: 210, h: 84, label: t('quest_claim'), primary: true, fontSize: 32, maxW: 230, onClick: () => takeQuest(host, q.id) });
-    host.tweens.add({ targets: b, scale: 1.06, duration: 500, yoyo: true, repeat: -1 });
+    const b = new Button(host, btnX, y2, { w: btnW, h: row2H, label: t('quest_claim'), primary: true, fontSize: TYPE.caption, maxW: btnW, onClick: () => takeQuest(host, q.id) });
+    host.tweens.add({ targets: b, scale: 1.04, duration: 500, yoyo: true, repeat: -1 });
     c.add(b);
   } else if (!weekly && rerolls > 0) {
-    c.add(new Button(host, rx, 30, { w: 210, h: 76, icon: 'restart', label: t('quest_reroll'), fontSize: 26, maxW: 230, onClick: () => (rerollQuestMeta(q.id) ? (sfx.tap(), showQuests(host)) : sfx.invalid()) }));
+    c.add(new Button(host, btnX, y2, { w: btnW, h: row2H, icon: 'restart', label: t('quest_reroll'), fontSize: TYPE.caption, maxW: btnW, onClick: () => (rerollQuestMeta(q.id) ? (sfx.tap(), showQuests(host)) : sfx.invalid()) }));
   }
-  m.add(c, h, 16);
+  if (q.chest) c.add(uiText(host, btnX, y2, t('quest_street'), { w: btnW, size: TYPE.caption, color: '#ffd36b', lines: 2 }).setVisible(!done && !q.claimed));
+  m.add(c, h);
 }
 
 export function showQuests(host: VillageHost) {
   sfx.tap();
   const qs = quests();
   const m = newModal(host, 980);
-  m.title(t('quests_title'), 56);
-  m.text(t('quests_text'), 30, C.textDim, 2);
+  m.title(t('quests_title'));
+  m.text(t('quests_text'), TYPE.caption, C.textDim, 2);
   const rr = rerollsLeft();
   for (const q of qs.daily) questCard(host, m, q, false, rr);
   if (qs.weekly) questCard(host, m, qs.weekly, true, 0);
-  if (rr > 0) m.text(t('quest_rerolls_left', { n: rr }), 26, C.textDim, 1);
+  if (rr > 0) m.text(t('quest_rerolls_left', { n: rr }), TYPE.caption, C.textDim, 1);
   m.open();
 }
 
