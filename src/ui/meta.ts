@@ -127,7 +127,7 @@ export function addTabBar(scene: Phaser.Scene, active: Tab, y: number, go: (key:
     }
     const ig = scene.add.graphics().setPosition(x, y - 18);
     drawTabIcon(ig, t.key, 64, on ? C.primary : C.icon);
-    const label = text(scene, x, y + 42, t.label(), 30, on ? '#ffb84d' : C.textDim, on, { w: step - 16 });
+    const label = text(scene, x, y + 44, t.label(), 36, on ? '#ffb84d' : C.textDim, on, { w: step - 16 });
     const zone = scene.add.zone(x, y, step, 170).setInteractive({ useHandCursor: true });
     zone.on('pointerup', () => {
       if (on) return;
@@ -275,7 +275,7 @@ export function showCurrencyIntro(scene: Phaser.Scene, onClose: () => void) {
     const ig = scene.add.graphics().setPosition(-m.inner / 2 + 70, 0);
     draw(ig, 0, 0, 58);
     scene.tweens.add({ targets: ig, y: -8, duration: 900 + i * 150, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    const label = uiText(scene, -m.inner / 2 + 160, 0, str, { w: m.inner - 170, lines: 4, size: 36, originX: 0, align: 'left', lineSpacing: 4 });
+    const label = uiText(scene, -m.inner / 2 + 160, 0, str, { w: m.inner - 170, lines: 4, size: TYPE.caption + 3, originX: 0, align: 'left', lineSpacing: 4 });
     row.add([ig, label]);
     m.add(row, Math.max(150, label.height + 20), 24);
   });
@@ -386,7 +386,7 @@ export function showDailyDialog(scene: Phaser.Scene, onClose: () => void) {
         label: t('daily_double_ad'),
         w: 520,
         h: 100,
-        fontSize: 36,
+        fontSize: TYPE.caption + 2,
         onReward: () => {
           claimDaily(true);
           sfx.win();

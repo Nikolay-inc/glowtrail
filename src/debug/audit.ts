@@ -30,12 +30,14 @@ import { showTrailPanel } from '../ui/trailPanel';
 import { showHikePanel } from '../ui/hikePanel';
 import { overlap, type Box } from '../ui/gesture';
 import { ellipsisLog, type UIBox } from '../ui/UIText';
+import { graphicsBox } from '../ui/graphicsBox';
 
 export interface Violation {
   view: string;
   key: string;
   text: string;
-  reason: 'box' | 'button' | 'panel' | 'screen' | 'rawid' | 'overlap';
+  /** icon — текст на значке; covered — текст на чужой кнопке; center — значок не по центру подложки; font — мельче 13 pt. */
+  reason: 'box' | 'button' | 'panel' | 'screen' | 'rawid' | 'overlap' | 'icon' | 'covered' | 'center' | 'font';
   over: number;
 }
 
@@ -652,9 +654,111 @@ export function villageOverlaps(boxes: LBox[], view: string, labels = true): Vio
   return out;
 }
 
+/** Прямоугольник в мировых координатах для любого объекта: Graphics — по командам, остальное — getBounds. */
+function worldBox(o: Phaser.GameObjects.GameObject): Rect | null {
+  if (o instanceof Phaser.GameObjects.Graphics) {
+    const b = graphicsBox(o);
+    if (!b) return null;
+    const m = o.getWorldTransformMatrix();
+    const pts = [m.transformPoint(b.x, b.y), m.transformPoint(b.x + b.w, b.y), m.transformPoint(b.x, b.y + b.h), m.transformPoint(b.x + b.w, b.y + b.h)];
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  }
+  return typeof (o as unknown as { getBounds?: unknown }).getBounds === 'function' ? boundsOf(o) : null;
+}
+
+const parentOf = (o: Phaser.GameObjects.GameObject) => (o as unknown as { parentContainer: Phaser.GameObjects.Container | null }).parentContainer;
+const isButton = (p: Phaser.GameObjects.GameObject) => p.constructor.name === 'Button' || (p as unknown as { buttonWidth?: number }).buttonWidth !== undefined;
+function ancestors(o: Phaser.GameObjects.GameObject): Phaser.GameObjects.Container[] {
+  const out: Phaser.GameObjects.Container[] = [];
+  for (let p = parentOf(o); p; p = parentOf(p)) out.push(p);
+  return out;
+}
+const interTol = (a: Rect, b: Rect) => Math.min(Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/**
+ * Пересечения на экране и в окнах (допуск 2 px экрана): текст на значке (data 'icon') или на чужой кнопке,
+ * значок не по центру своей подложки (контейнер с data 'badge'), текст в окне мельче 13 pt.
+ */
+export function layoutClashes(game: Phaser.Game, view: string): Violation[] {
+  const out: Violation[] = [];
+  const r = game.canvas.getBoundingClientRect();
+  const css = r.width / game.scale.width;
+  for (const scene of game.scene.getScenes(true)) {
+    const px = scene.cameras.main.zoom * css;
+    const texts: { o: Phaser.GameObjects.Text; b: Rect; anc: Phaser.GameObjects.Container[] }[] = [];
+    const icons: { o: Phaser.GameObjects.GameObject; b: Rect; anc: Phaser.GameObjects.Container[] }[] = [];
+    const buttons: { o: Phaser.GameObjects.Container; b: Rect }[] = [];
+    const order = new Map<Phaser.GameObjects.GameObject, number>();
+    const visit = (o: Phaser.GameObjects.GameObject) => {
+      if (!shown(o)) return;
+      order.set(o, order.size);
+      if (o instanceof Phaser.GameObjects.Text && o.text.trim()) texts.push({ o, b: boundsOf(o), anc: ancestors(o) });
+      if (o.getData?.('icon')) {
+        const b = worldBox(o);
+        if (b) icons.push({ o, b, anc: ancestors(o) });
+      }
+      if (o instanceof Phaser.GameObjects.Container && isButton(o)) buttons.push({ o, b: localRectToWorld(o, o.width, o.height) });
+      if (o instanceof Phaser.GameObjects.Container) {
+        const badge = o.getData('badge') as { r: number } | undefined;
+        const icon = badge ? o.list.find((ch) => ch.getData?.('icon')) : undefined;
+        if (badge && icon) {
+          const ib = worldBox(icon);
+          const c = o.getWorldTransformMatrix();
+          if (ib) {
+            const dx = Math.abs(ib.x + ib.w / 2 - c.tx) * px;
+            const dy = Math.abs(ib.y + ib.h / 2 - c.ty) * px;
+            if (dx > 2 || dy > 2) out.push({ view, key: 'badge', text: `${dx.toFixed(1)}×${dy.toFixed(1)} px`, reason: 'center', over: Math.round(Math.max(dx, dy)) });
+          }
+        }
+        for (const ch of o.list) visit(ch);
+      }
+    };
+    scene.children.depthSort();
+    for (const o of scene.children.list) visit(o);
+    const keyOf = (o: Phaser.GameObjects.Text) => (o.getData('ui') as UIBox | undefined)?.key ?? keyOfText(o.text) ?? '?';
+    // Прокручиваемое содержимое (карта, сетка вещей) уходит под закреплённые панели — так задумано.
+    const scrolled = (anc: Phaser.GameObjects.Container[]) => anc.some((a) => a.getData('scroll'));
+    // Открыто окно — проверяем только верхнее (последнее по порядку отрисовки): всё остальное затемнено под ним.
+    let top: Phaser.GameObjects.Container | null = null;
+    for (const tx of [...texts, ...icons]) for (const a of tx.anc) if (a.getData('panel') && (!top || order.get(a)! > order.get(top)!)) top = a;
+    const inPanel = (anc: Phaser.GameObjects.Container[]) => !top || anc.includes(top);
+    for (let i = buttons.length - 1; i >= 0; i--) {
+      const anc = ancestors(buttons[i].o);
+      if (scrolled(anc) || !inPanel(anc)) buttons.splice(i, 1);
+    }
+    for (const tx of texts) {
+      if (scrolled(tx.anc) || !inPanel(tx.anc)) continue;
+      for (const ic of icons) {
+        // Значок и текст одной кнопки или одного «богатого» текста — это их собственная раскладка.
+        if (tx.anc.some((a) => isButton(a) && ic.anc.includes(a))) continue;
+        if (ic.anc.includes(tx.o as unknown as Phaser.GameObjects.Container)) continue;
+        const ov = interTol(tx.b, ic.b) * px;
+        if (ov > 2) out.push({ view, key: keyOf(tx.o), text: tx.o.text.slice(0, 60), reason: 'icon', over: Math.round(ov) });
+      }
+      for (const bt of buttons) {
+        if (tx.anc.includes(bt.o)) continue;
+        // Кнопка выше текста по слою (её содержимое) — текст на ней; текст поверх кнопки другой сцены не проверяем.
+        if (bt.o.scene !== tx.o.scene) continue;
+        const ov = interTol(tx.b, bt.b) * px;
+        if (ov > 2) out.push({ view, key: keyOf(tx.o), text: tx.o.text.slice(0, 60), reason: 'covered', over: Math.round(ov) });
+      }
+      // В окне — не мельче 13 pt (подпись), с учётом сжатия UIText и уменьшения окна. В псевдо-языке тексты
+      // искусственно длиннее на 40 % и законно сжимаются — шрифт проверяется на настоящих языках.
+      if (getLocale() !== 'qps' && tx.anc.some((a) => a.getData('panel'))) {
+        const fs = parseFloat(String(tx.o.style.fontSize)) * Math.abs(tx.o.scaleX) * tx.anc.reduce((k, a) => k * Math.abs(a.scaleX), 1) * px;
+        if (fs < 12.5) out.push({ view, key: keyOf(tx.o), text: tx.o.text.slice(0, 60), reason: 'font', over: Math.round((13 - fs) * 10) / 10 });
+      }
+    }
+  }
+  return out;
+}
+
 /** Надписи активных сцен, которые вылезают за свой контейнер, кнопку, окно или экран, и надписи с id вместо названия. */
 export function check(game: Phaser.Game, view: string): Violation[] {
   const out: Violation[] = [];
+  out.push(...layoutClashes(game, view));
   for (const scene of game.scene.getScenes(true)) {
     const boxes = (scene as unknown as { boxes?: LBox[]; modal?: unknown }).boxes;
     // Подписи в псевдо-языке искусственно длинные: их перекрытия проверяются на настоящих языках (второй проход i18n-check).

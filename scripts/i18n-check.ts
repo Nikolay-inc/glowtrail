@@ -142,11 +142,28 @@ console.log(`Ключей: ${keys.length} × ${Object.keys(TABLES).length} яз�
 /** Экраны деревни для проверки перекрытий подписей на настоящих языках (в qps подписи искусственно длинные). */
 const VILLAGE_VIEWS = ['village', 'village-edit', 'village-all', 'village-all-edit', 'village-forest', 'village-forest-edit', 'village-mountain-open', 'village-mountain-edit', 'village-mountain-bloom', 'village-mountain-ruins'];
 
+/**
+ * Экраны для проверки пересечений (текст на значке или кнопке, значок не по центру подложки, шрифт в окне мельче
+ * 13 pt) на настоящих языках и ширинах 360, 390, 430 pt и moto g06: окна деревни, магазина, гардероба и наград,
+ * карта с карточками тропы и похода, деревня во всех районах, уровень с лотком и резервом, шапка уровня со всеми
+ * типами целей, карточки правил.
+ */
+const CLASH_VIEWS = [
+  'map', 'map-modes', 'daily', 'trail-panel', 'trail-panel-done', 'hike-panel', 'currency', 'bloom-gift', 'win-challenge', 'starter', 'buy-coins',
+  'village', 'village-forest', 'village-mountain-open', 'village-restore', 'village-upgrade', 'village-building-lit', 'village-restored', 'village-upgraded',
+  'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
+  'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',
+  'level-reserve', 'level-reserve-empty', 'level-header-12', 'level-header-19', 'level-header-41', 'level-header-51', 'level-header-81',
+  'rule-turn', 'rule-shadow', 'rule-fog', 'rule-ring', 'rule-escape', 'rule-ice', 'rule-drift', 'rule-wind', 'rule-signals', 'rule-turnbridge', 'rule-fade',
+];
+/** Ширины проверки пересечений: 360, 390, 430 pt и moto g06 (1080×2400 при DPR 2,625 — 412×915 CSS px). */
+const CLASH_SIZES = ['360x780', '390x844', '430x932', '412x915'];
+
 async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split(','), size = flag('size') ?? '375x667') {
   const [vw, vh] = size.split('x').map(Number);
   // Порт можно сменить (I18N_PORT), если 5199 занят параллельной проверкой.
   const port = Number(process.env.I18N_PORT) || 5199;
-  const out = `artifacts/i18n${lang === 'qps' ? '' : `-${lang}`}`;
+  const out = `artifacts/i18n${lang === 'qps' ? '' : `-${lang}`}${size === '375x667' ? '' : `-${size}`}`;
   mkdirSync(out, { recursive: true });
   // Своя группа процессов: npx запускает vite дочерним процессом, и kill одного npx оставлял vite
   // жить — открытые каналы не давали скрипту завершиться (в CI шаг висел часами).
@@ -259,7 +276,8 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     const id = `${f.view}|${f.key}|${f.reason}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    errors.push(f.reason === 'overlap' ? `перекрытие на карте деревни: ${f.view} · ${f.key} (${f.text})` : f.reason === 'rawid' ? `id вместо названия: ${f.view} · ${f.key} «${f.text}»` : `вёрстка: ${f.view} · ${f.key} · ${f.reason} +${f.over}px «${f.text}»`);
+    const what: Record<string, string> = { icon: 'текст на значке', covered: 'текст на кнопке', center: 'значок не по центру подложки', font: 'шрифт мельче 13 pt' };
+    errors.push(f.reason === 'overlap' ? `перекрытие на карте деревни: ${f.view} · ${f.key} (${f.text})` : f.reason === 'rawid' ? `id вместо названия: ${f.view} · ${f.key} «${f.text}»` : `${what[f.reason] ?? 'вёрстка'}: ${f.view} (${lang} ${size}) · ${f.key} · ${f.reason} +${f.over}px «${f.text}»`);
   }
   console.log(`Экранов: ${names.filter((n) => !only || only.includes(n)).length}, скриншоты — ${out}/`);
 }
@@ -271,6 +289,9 @@ if (!args.includes('--static')) {
     for (const l of ['ru', 'en']) await layout(l, VILLAGE_VIEWS);
     // Касания — и на высоком экране: там камера сдвигает раскладку, и экранные координаты касания расходятся с мировыми.
     await layout('qps', ['village-tap'], '390x844');
+    // Пересечения: ru, en, uk на ширинах 360 / 390 / 430 pt и moto g06 (немецкого и финского в игре нет —
+    // длинные строки проверяет псевдо-язык qps выше).
+    for (const l of ['ru', 'en', 'uk']) for (const sz of CLASH_SIZES) await layout(l, CLASH_VIEWS, sz);
   }
 }
 for (const w of warn) console.log(`⚠ ${w}`);

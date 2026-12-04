@@ -49,6 +49,8 @@ export class ShopScene extends Phaser.Scene {
   private figure?: LumoFigure;
   private tryLook: Look | null = null;
   private tryBar?: Phaser.GameObjects.Container;
+  /** Вкладки частей образа: на время примерки их закрывает плашка — прячем, чтобы не выглядывали. */
+  private partChips: Phaser.GameObjects.Container[] = [];
   private quiet = false;
 
   constructor() {
@@ -61,6 +63,7 @@ export class ShopScene extends Phaser.Scene {
     this.quiet = !!data.quiet;
     this.tryLook = null;
     this.tryBar = undefined;
+    this.partChips = [];
   }
 
   create() {
@@ -106,7 +109,7 @@ export class ShopScene extends Phaser.Scene {
     if (icon) {
       const ig = this.add.graphics().setPosition(0, -h * 0.16);
       drawIcon(ig, icon, h * 0.42, on ? 0x2a1a05 : C.icon);
-      c.add([ig, uiText(this, 0, h * 0.26, label, { w: w - 10, size: 22, color: on ? '#2a1a05' : C.text })]);
+      c.add([ig, uiText(this, 0, h * 0.27, label, { w: w - 10, size: 28, color: on ? '#2a1a05' : C.text })]);
     } else c.add(uiText(this, 0, 0, label, { w: w - 12, lines: 2, h: h - 8, size, color: on ? '#2a1a05' : C.text }));
     c.setSize(w, h).setInteractive({ useHandCursor: true });
     c.on('pointerup', () => {
@@ -182,7 +185,7 @@ export class ShopScene extends Phaser.Scene {
     // Вкладки частей образа (иконки и подписи)
     const py = y0 + 540;
     const pw = (W - 60) / PART_TABS.length;
-    PART_TABS.forEach((p, i) => this.chip(30 + pw * (i + 0.5), py, pw - 8, 100, t(`part_${p}` as 'part_hat'), p === this.part, () => this.go({ part: p }), undefined, 26));
+    this.partChips = PART_TABS.map((p, i) => this.chip(30 + pw * (i + 0.5), py, pw - 8, 100, t(`part_${p}` as 'part_hat'), p === this.part, () => this.go({ part: p }), undefined, 34));
     return py + 80;
   }
 
@@ -400,6 +403,7 @@ export class ShopScene extends Phaser.Scene {
     if (sub) bar.add(uiText(this, left, 30, sub, { w: tw, lines: 1, size: TYPE.caption, color: C.textDim, bold: false, originX: 0, align: 'left' }));
     bar.add(close);
     this.tryBar = bar;
+    for (const c of this.partChips) c.setVisible(false);
   }
 
 
@@ -407,6 +411,7 @@ export class ShopScene extends Phaser.Scene {
     this.tryLook = null;
     this.tryBar?.destroy();
     this.tryBar = undefined;
+    for (const c of this.partChips) c.setVisible(true);
     this.figure?.setLook(currentLook());
   }
 

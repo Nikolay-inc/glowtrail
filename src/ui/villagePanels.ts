@@ -22,6 +22,7 @@ import { questRewardText, questText, residentName } from './questText';
 import { C } from './theme';
 import { SPACE, TYPE } from './typo';
 import { uiText } from './UIText';
+import { graphicsBox } from './graphicsBox';
 import { decorIcon, drawBuilding, drawResident, streetSample } from './village';
 
 /** Что окнам нужно от сцены деревни. */
@@ -100,7 +101,9 @@ export function badge(host: Phaser.Scene, icon: Phaser.GameObjects.GameObject, s
   g.lineStyle(4, 0x9dff5c, 0.6);
   g.strokeCircle(0, 0, size / 2);
   c.add([g, icon]);
-  (icon as unknown as Phaser.GameObjects.Components.Transform).setPosition?.(0, 0);
+  // По центру того, что нарисовано (у монеты — тень снизу, у огонька — капля вверх): сдвиг на центр границ.
+  const box = icon instanceof Phaser.GameObjects.Graphics ? graphicsBox(icon) : null;
+  (icon as unknown as Phaser.GameObjects.Components.Transform).setPosition?.(box ? -(box.x + box.w / 2) : 0, box ? -(box.y + box.h / 2) : 0);
   icon.setData('icon', true);
   c.setData('badge', { r: size / 2 });
   return c;
@@ -310,7 +313,7 @@ function cards(host: VillageHost, list: { icon: Phaser.GameObjects.GameObject; c
   const pad = SPACE.card;
   const tagH = TYPE.caption * 1.3;
   const iconD = 110;
-  const capH = TYPE.caption * 1.25 * 2;
+  const capH = TYPE.caption * 2.9;
   const h = pad + tagH + 12 + iconD + 12 + capH + pad;
   list.forEach((card, i) => {
     const x = (i - (list.length - 1) / 2) * (cw + gap);
@@ -322,11 +325,11 @@ function cards(host: VillageHost, list: { icon: Phaser.GameObjects.GameObject; c
     g.strokeRoundedRect(x - cw / 2, -h / 2, cw, h, 30);
     c.add(g);
     let y = -h / 2 + pad;
-    if (card.tag) c.add(uiText(host, x, y + tagH / 2, card.tag, { w: cw - 2 * pad, size: TYPE.caption, color: bonus ? '#9dff5c' : C.textDim, bold: true, lines: 1 }));
+    if (card.tag) c.add(uiText(host, x, y + tagH / 2, card.tag, { w: cw - 16, size: TYPE.caption, color: bonus ? '#9dff5c' : C.textDim, bold: true, lines: 1 }));
     y += tagH + 12;
     c.add(badge(host, card.icon, iconD, bonus ? 0x2a3418 : 0x1e2448).setPosition(x, y + iconD / 2));
     y += iconD + 12;
-    c.add(smartText(host, x, y + capH / 2, card.caption, { w: cw - 2 * pad, lines: 2, h: capH, size: TYPE.caption }));
+    c.add(smartText(host, x, y + capH / 2, card.caption, { w: cw - 20, lines: 2, h: capH, size: TYPE.caption }));
   });
   c.setSize(width, h);
   return { c, h };
@@ -348,12 +351,12 @@ export function showBonuses(host: VillageHost) {
   for (const v of rows) {
     const a = active.get(v.id);
     const row = host.add.container(0, 0);
-    const ic = bonusIcon(host, v.id, 64).setPosition(-m.inner / 2 + 42, 0).setAlpha(a ? 1 : 0.35);
+    const ic = bonusIcon(host, v.id, 70).setPosition(-m.inner / 2 + 42, 0).setAlpha(a ? 1 : 0.35);
     const title = a ? `${name(v.id)} · ${t('building_level_short', { n: a.level })}` : name(v.id);
-    const nm = uiText(host, -m.inner / 2 + 96, -19, title, { w: m.inner - 110, size: 27, color: a ? '#ffd36b' : C.textDim, originX: 0, align: 'left' });
-    const desc = smartText(host, -m.inner / 2 + 96, 19, bonusText(v.id, a ? a.value : bonusValue(e, v.id, 1)), { w: m.inner - 110, size: 25, color: a ? C.text : C.textDim, bold: false, originX: 0, lines: 1 });
-    row.add([ic, nm, desc]);
-    m.add(row, 78, 6);
+    const nm = uiText(host, -m.inner / 2 + 100, -26, title, { w: m.inner - 110, size: TYPE.caption, color: a ? '#ffd36b' : C.textDim, originX: 0, align: 'left', lines: 1 });
+    const desc = smartText(host, -m.inner / 2 + 100, 44, bonusText(v.id, a ? a.value : bonusValue(e, v.id, 1)), { w: m.inner - 110, size: TYPE.caption, color: a ? C.text : C.textDim, bold: false, originX: 0, lines: 2 });
+    row.add([ic, nm.setY(-40), desc]);
+    m.add(row, 150);
   }
   m.open();
 }
@@ -374,14 +377,14 @@ export function showStreet(host: VillageHost, i: number) {
   // Горный город — снежные улицы (снежная тропа → тропа с песком → брусчатка → мощёная с фонарями).
   const style = d === 'mountain' ? 'snow' : 'green';
   const stepName = (n: number) => (style === 'snow' ? tk(`street_step_snow.${n}`) : tk(`street_step.${n}`));
-  const capY = 110 + SPACE.gap + TYPE.caption * 0.7;
+  const capY = 110 + SPACE.gap + TYPE.caption * 1.25;
   const a = streetSample(host, step as 0 | 1 | 2 | 3, w, 220, style).setPosition(-w / 2 - 60, 0);
-  stage.add([a, uiText(host, -w / 2 - 60, capY, stepName(step), { w, size: TYPE.caption, color: C.textDim })]);
+  stage.add([a, uiText(host, -w / 2 - 60, capY, stepName(step), { w: w + 50, size: TYPE.caption, color: C.textDim, lines: 2 })]);
   if (price !== null) {
     const b = streetSample(host, (step + 1) as 0 | 1 | 2 | 3, w, 220, style).setPosition(w / 2 + 60, 0);
     const arrow = host.add.graphics();
     drawIcon(arrow, 'arrowRight', 60, 0xffd36b);
-    stage.add([b, arrow, uiText(host, w / 2 + 60, capY, stepName(step + 1), { w, size: TYPE.caption, color: '#ffd36b', bold: true })]);
+    stage.add([b, arrow, uiText(host, w / 2 + 60, capY, stepName(step + 1), { w: w + 50, size: TYPE.caption, color: '#ffd36b', bold: true, lines: 2 })]);
   } else {
     a.setPosition(0, 0);
     stage.list[1] && (stage.list[1] as Phaser.GameObjects.Text).setX(0);
@@ -432,7 +435,7 @@ export function showDecor(host: VillageHost, slot: number) {
   const cw = (m.inner - gap * (cols - 1)) / cols;
   // Высота карточки — по стеку: поле, картинка, отступ, название в 2 строки, отступ, кнопка, поле.
   const ICON = 140;
-  const NAME_H = TYPE.caption * 2.5;
+  const NAME_H = TYPE.caption * 2.9;
   const BTN_H = 84;
   const ch = SPACE.card + ICON + 12 + NAME_H + 12 + BTN_H + SPACE.card;
   const grid = host.add.container(0, 0);
@@ -453,7 +456,7 @@ export function showDecor(host: VillageHost, slot: number) {
     // Картинка → название → кнопка с ценой, сверху вниз с отступами 16 pt внутри карточки.
     const top = y - ch / 2 + SPACE.card;
     grid.add(decorIcon(host, type, v, ICON).setPosition(x, top + ICON / 2));
-    grid.add(uiText(host, x, top + ICON + 12 + NAME_H / 2, tk(`decor.${type}.${v}`), { w: cw - 2 * SPACE.card + 20, lines: 2, h: NAME_H, size: TYPE.caption, color: C.text, bold: true }));
+    grid.add(uiText(host, x, top + ICON + 12 + NAME_H / 2, tk(`decor.${type}.${v}`), { w: cw - 16, lines: 2, h: NAME_H, size: TYPE.caption, color: C.text, bold: true }));
     let label: string;
     if (isPlaced) label = t('decor_placed');
     else if (owned) label = t('decor_place');
@@ -539,8 +542,13 @@ export function showCozy(host: VillageHost) {
   g.fillRoundedRect(-bw / 2, -22, bw, 44, 22);
   g.fillStyle(0xff8fb8, 1);
   g.fillRoundedRect(-bw / 2, -22, Math.max(44, (bw * cz.into) / cz.step), 44, 22);
-  bar.add([g, richText(host, 0, 0, t('cozy_points', { n: cz.into, m: cz.step }), 28, C.text, true, bw - 40)]);
-  m.add(bar, 50, 20);
+  g.clear();
+  g.fillStyle(0x000000, 0.45);
+  g.fillRoundedRect(-bw / 2, -30, bw, 60, 30);
+  g.fillStyle(0xff8fb8, 1);
+  g.fillRoundedRect(-bw / 2, -30, Math.max(60, (bw * cz.into) / cz.step), 60, 30);
+  bar.add([g, richText(host, 0, 0, t('cozy_points', { n: cz.into, m: cz.step }), TYPE.caption, C.text, true, bw - 40)]);
+  m.add(bar, 60);
   m.text(t('cozy_how', { b: COZY.building[0], d: COZY.decor, s: COZY.street }), 30, C.textDim, 3);
   // Награды: следующие три (первая — получить, если готова).
   const mult = 1;

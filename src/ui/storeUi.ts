@@ -15,6 +15,7 @@ import { drawCoin, richText, toast } from './meta';
 import { Modal } from './Modal';
 import { C, W } from './theme';
 import { uiText } from './UIText';
+import { TYPE } from './typo';
 
 /** Цена товара из стора (кэш) или «…», пока не загрузилась. */
 export const priceOf = (key: ProductKey) => cachedProducts().find((p) => p.key === key)?.price ?? '…';
@@ -115,7 +116,7 @@ export function showStarterOffer(scene: Phaser.Scene, source: 'win' | 'almost' |
       c.add(ig);
     }
     const tw = m.inner - 150;
-    const rt = richText(scene, 0, 0, r.text, 34, C.text, true, tw, false, 2);
+    const rt = richText(scene, 0, 0, r.text, TYPE.caption + 2, C.text, true, tw, false, 2);
     rt.setX(-m.inner / 2 + 120 + (rt.width * rt.scaleX) / 2);
     rt.setData('ui', { w: tw, h: 90, src: r.text });
     c.add(rt);
@@ -133,7 +134,7 @@ export function showStarterOffer(scene: Phaser.Scene, source: 'win' | 'almost' |
       }),
   });
   m.buttons([buyBtn]);
-  m.buttons([new Button(scene, 0, 0, { w: 300, h: 90, label: t('later'), fontSize: 34, onClick: () => m.close() })]);
+  m.buttons([new Button(scene, 0, 0, { w: 300, h: 96, label: t('later'), fontSize: TYPE.caption, onClick: () => m.close() })]);
   m.open();
   return m;
 }
@@ -152,11 +153,11 @@ export function showBuyCoins(scene: Phaser.Scene, onClose?: () => void) {
     const cg = scene.add.graphics();
     drawCoin(cg, -m.inner / 2 + 70, 0, 32);
     c.add(cg);
-    const btn = priceButton(scene, key, { w: 240, h: 90, fontSize: 36, onClick: () => void purchase(scene, key, () => m.close(true)) });
+    const btn = priceButton(scene, key, { w: 240, h: 96, fontSize: TYPE.caption, onClick: () => void purchase(scene, key, () => m.close(true)) });
     btn.setX(m.inner / 2 - 24 - btn.buttonWidth / 2);
     const tw = m.inner - btn.buttonWidth - 170;
     const label = productLabel(key);
-    const rt = richText(scene, 0, 0, label, 36, C.text, true, tw, false, 2);
+    const rt = richText(scene, 0, 0, label, TYPE.caption + 2, C.text, true, tw, false, 2);
     rt.setX(-m.inner / 2 + 125 + (rt.width * rt.scaleX) / 2);
     rt.setData('ui', { w: tw, h: 110, src: label });
     c.add([rt, btn]);
@@ -253,7 +254,7 @@ export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: 
       card(scene, cx, y + h / 2, half, h);
       iconAt(scene, key, cx, y + 46, 64);
       const label = productLabel(key);
-      const rt = richText(scene, cx, y + 104, label, 32, C.text, true, half - 30, false, 1);
+      const rt = richText(scene, cx, y + 104, label, TYPE.caption, C.text, true, half - 30, false, 1);
       rt.setData('ui', { w: half - 30, h: 40, src: label });
       const btn = priceButton(scene, key, { w: half - 60, h: 76, fontSize: 32, onClick: () => void purchase(scene, key, refresh) });
       btn.setPosition(cx, y + h - 52);

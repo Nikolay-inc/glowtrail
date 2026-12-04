@@ -114,7 +114,7 @@ const LAYOUT: Record<DistrictId, Spot[]> = {
 
 /** 24 слота украшений района (x, доля высоты): между постройками, у тропинок и по краям — не на постройках и подписях. */
 const VALLEY_SLOTS: [number, number][] = [
-  [70, 0.24], [380, 0.24], [770, 0.21], [1000, 0.37], [410, 0.46], [910, 0.37],
+  [70, 0.24], [380, 0.24], [770, 0.21], [1050, 0.56], [410, 0.46], [910, 0.37],
   [60, 0.44], [410, 0.62], [670, 0.62], [1000, 0.46], [120, 0.48], [380, 0.71],
   [780, 0.66], [940, 0.65], [40, 0.89], [380, 0.81], [720, 0.73], [1050, 0.88],
   [120, 1.03], [230, 1.04], [650, 0.73], [950, 1.04], [1010, 1.03], [1000, 0.65],
@@ -137,13 +137,13 @@ const SLOTS: Record<DistrictId, [number, number][]> = {
 
 /** Где на каждой улице табличка в режиме «Украсить»: доля длины отрезка и сдвиг вбок от тропинки. */
 const STREET_SIGN: Record<DistrictId, [number, number][]> = {
-  valley: [[0.14, 120], [0.19, -50], [0.75, 0], [0.6, 0]],
+  valley: [[0.14, 120], [0.19, -50], [0.75, 0], [0.5, 0]],
   forest: [[0.23, 0], [0.72, 0], [0.75, 0], [0.52, 0]],
   mountain: [[0.45, 70], [0.25, 0], [0.75, 0], [0.25, 0]],
 };
 
 /** Масштаб построек и украшений по высоте свободной области (на коротких экранах — помельче, без наложений). */
-const mapScale = (h: number) => Phaser.Math.Clamp(h / 1100, 0.8, 1.25);
+const mapScale = (h: number) => Phaser.Math.Clamp(h / 1100, 0.7, 1.25);
 
 const DISTRICT_ORDER: DistrictId[] = ['valley', 'forest', 'mountain'];
 
@@ -204,8 +204,8 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Шапка — 4 ряда по общему стеку (отступ между рядами ≥ 12 pt): район со стрелками; валюты и бонусы;
     // полоса уюта с сундучком; плашка ближайшей цели. Карта начинается под шапкой.
     this.rows = villageHeaderRows(topY);
-    this.yTop = this.rows.bottom + 130;
-    this.yBot = rowY - 330;
+    this.yTop = this.rows.bottom + 60;
+    this.yBot = rowY - 300;
     this.goalY = this.rows.goal;
     this.header = this.add.container(0, 0).setDepth(22);
     this.drawHeaderBack();
@@ -296,15 +296,16 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     const chest = new Button(this, x1, cy - 14, { w: CHEST, h: CHEST, icon: 'chest', primary: cz.pending > 0, onClick: () => P.showCozy(this) });
     h.add(chest);
     if (cz.pending) {
-      const badge = this.add.container(x1 + CHEST / 2 - 16, cy - 14 - CHEST / 2 + 16);
+      // Бейдж «!» — часть кнопки-сундучка (в её правом верхнем углу).
+      const badge = this.add.container(chest.buttonWidth / 2 - 16, -CHEST / 2 + 16);
       const bb = this.add.graphics();
       bb.fillStyle(0xd04a5e, 1);
       bb.fillCircle(0, 0, 22);
       bb.lineStyle(3, 0xffffff, 1);
       bb.strokeCircle(0, 0, 22);
       badge.add([bb, text(this, 0, 0, '!', 32, '#ffffff', true)]);
-      h.add(badge);
-      this.tweens.add({ targets: [chest, badge], scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      chest.add(badge);
+      this.tweens.add({ targets: chest, scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
     this.drawGoal();
   }

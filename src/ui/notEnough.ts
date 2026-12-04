@@ -14,6 +14,7 @@ import { buyCoinsOffered } from '../monetization/index';
 import { showBuyCoins } from './storeUi';
 import { C } from './theme';
 import { uiText } from './UIText';
+import { TYPE } from './typo';
 
 /** Перейти на уровень из подсказки (сцены сами решают, как закрыть себя). */
 export function goToLevel(scene: Phaser.Scene, levelIndex: number) {
@@ -26,16 +27,16 @@ function hintRow(scene: Phaser.Scene, m: Modal, label: string, btnLabel: string,
   const row = scene.add.container(0, 0);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.25);
-  g.fillRoundedRect(-m.inner / 2, -52, m.inner, 104, 30);
+  g.fillRoundedRect(-m.inner / 2, -62, m.inner, 124, 30);
   row.add(g);
-  const btn = new Button(scene, 0, 0, { w: 200, h: 84, icon: icon ?? undefined, label: btnLabel, primary: true, fontSize: 34, maxW: 300, onClick });
+  const btn = new Button(scene, 0, 0, { w: 200, h: 84, icon: icon ?? undefined, label: btnLabel, primary: true, fontSize: TYPE.caption, maxW: 300, onClick });
   btn.setX(m.inner / 2 - 20 - btn.buttonWidth / 2);
   const textW = m.inner - btn.buttonWidth - 70;
-  const rt = richText(scene, 0, 0, label, 30, C.text, true, textW, false, 2);
+  const rt = richText(scene, 0, 0, label, TYPE.caption, C.text, true, textW, false, 2);
   rt.setX(-m.inner / 2 + 30 + (rt.width * rt.scaleX) / 2);
-  rt.setData('ui', { w: textW, h: 100, src: label });
+  rt.setData('ui', { w: textW, h: 120, src: label });
   row.add([rt, btn]);
-  m.add(row, 104, 14);
+  m.add(row, 124);
 }
 
 const leave = (scene: Phaser.Scene, m: Modal, key: string, data?: object) => {
@@ -49,7 +50,7 @@ const leave = (scene: Phaser.Scene, m: Modal, key: string, data?: object) => {
  * задание жителя (если есть невыполненное) и награда дня (если ещё не забрана).
  */
 export function addEarnHints(scene: Phaser.Scene, m: Modal, kind: 'light' | 'coins') {
-  m.add(uiText(scene, 0, 0, t(kind === 'light' ? 'where_light' : 'where_coins'), { w: m.inner, size: 32, color: C.textDim, bold: false }), 44, 12);
+  m.add(uiText(scene, 0, 0, t(kind === 'light' ? 'where_light' : 'where_coins'), { w: m.inner, size: TYPE.caption, color: C.textDim, bold: false }), TYPE.caption * 1.3);
   for (const s of improveSuggestions(2)) {
     const num = s.levelIndex + 1;
     const label = s.fresh ? t('hint_next_level', { n: num }) : t(kind === 'light' ? 'hint_improve_light' : 'hint_improve_coins', { n: num, amount: kind === 'light' ? s.light : s.coins });
@@ -90,7 +91,7 @@ export function showNotEnough(scene: Phaser.Scene, kind: 'light' | 'coins', need
         h: 100,
         icon: 'bag',
         label: t('buy_more'),
-        fontSize: 34,
+        fontSize: TYPE.caption,
         primary: true,
         onClick: () => {
           logHintClick('buy_coins');

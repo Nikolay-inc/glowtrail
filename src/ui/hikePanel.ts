@@ -18,6 +18,7 @@ import { drawFlame, timerText } from './modeCards';
 import { showNotEnough } from './notEnough';
 import { C } from './theme';
 import { uiText } from './UIText';
+import { TYPE } from './typo';
 
 export interface HikePanelOpts {
   /** Начать этап stage (1–5). */
@@ -61,12 +62,12 @@ function chain(scene: Phaser.Scene, w: number, stage: number): Phaser.GameObject
       c.add(cg);
     } else {
       const rg = scene.add.graphics();
-      drawCoin(rg, x - 30, 50, 15);
+      drawCoin(rg, x - 34, 54, 17);
       c.add(rg);
-      c.add(uiText(scene, x - 10, 50, String(Math.round(r.coins * mult)), { w: step - 50, lines: 1, size: 26, color: '#ffd45a', bold: true, originX: 0, align: 'left' }));
+      c.add(uiText(scene, x - 12, 54, String(Math.round(r.coins * mult)), { w: step - 40, lines: 1, size: TYPE.caption, color: '#ffd45a', bold: true, originX: 0, align: 'left' }));
       if (r.light) {
-        drawLight(rg, x - 30, 86, 14);
-        c.add(uiText(scene, x - 10, 86, `+${r.light}`, { w: step - 50, lines: 1, size: 24, color: '#ffc65c', bold: true, originX: 0, align: 'left' }));
+        drawLight(rg, x - 34, 100, 16);
+        c.add(uiText(scene, x - 12, 100, `+${r.light}`, { w: step - 40, lines: 1, size: TYPE.caption, color: '#ffc65c', bold: true, originX: 0, align: 'left' }));
       }
     }
   });
@@ -85,7 +86,7 @@ export function showHikePanel(scene: Phaser.Scene, o: HikePanelOpts): Modal {
   const lg = scene.add.graphics();
   lights.add(lg);
   for (let i = 0; i < HIKE_LIGHTS; i++) drawFlame(lg, -m.inner / 2 + 40 + i * 70, 0, 28, i < st.lights);
-  lights.add(uiText(scene, -m.inner / 2 + 40 + HIKE_LIGHTS * 70, 0, t('hike_lights', { n: st.lights }), { w: m.inner - HIKE_LIGHTS * 70 - 40, lines: 2, size: 28, color: C.text, bold: true, originX: 0, align: 'left' }));
+  lights.add(uiText(scene, -m.inner / 2 + 40 + HIKE_LIGHTS * 70, 0, t('hike_lights', { n: st.lights }), { w: m.inner - HIKE_LIGHTS * 70 - 40, lines: 2, size: TYPE.caption, color: C.text, bold: true, originX: 0, align: 'left' }));
   m.add(lights, 76, 16);
   // Награда этих выходных — вещь из сундука.
   const prize = scene.add.container(0, 0);
@@ -95,8 +96,8 @@ export function showHikePanel(scene: Phaser.Scene, o: HikePanelOpts): Modal {
   prize.add(pg);
   if (h.chestItem) {
     prize.add(itemIcon(scene, h.chestItem, 104).setPosition(-m.inner / 2 + 76, 0));
-    prize.add(uiText(scene, -m.inner / 2 + 146, 0, t('hike_prize', { name: tk(`item.${h.chestItem}`) }), { w: m.inner - 176, lines: 2, size: 28, color: C.text, bold: true, originX: 0, align: 'left' }));
-  } else prize.add(uiText(scene, 0, 0, t('hike_collection_done', { n: 3 }), { w: m.inner - 40, lines: 2, size: 28, color: C.text, bold: true }));
+    prize.add(uiText(scene, -m.inner / 2 + 146, 0, t('hike_prize', { name: tk(`item.${h.chestItem}`) }), { w: m.inner - 176, lines: 2, size: TYPE.caption, color: C.text, bold: true, originX: 0, align: 'left' }));
+  } else prize.add(uiText(scene, 0, 0, t('hike_collection_done', { n: 3 }), { w: m.inner - 40, lines: 2, size: TYPE.caption, color: C.text, bold: true }));
   m.add(prize, 128, 16);
   m.text(t('hike_rules'), 28, C.textDim, 3);
   const ok = () => new Button(scene, 0, 0, { w: 320, h: 110, label: t('rule_ok'), onClick: () => m.close() });

@@ -15,6 +15,7 @@ import { smartText } from './meta';
 import { Modal } from './Modal';
 import { C } from './theme';
 import { uiText } from './UIText';
+import { TYPE } from './typo';
 import { illustration } from './villagePanels';
 
 export interface BloomGiftOpts {
@@ -50,7 +51,7 @@ export function showBloomGift(scene: Phaser.Scene, o: BloomGiftOpts = {}): Modal
   const cols = 2;
   const gap = 18;
   const cw = (m.inner - gap) / cols;
-  const ch = 112;
+  const ch = 150;
   gift.candidates.forEach((_, i) => {
     if (i % cols !== 0) return;
     const row = scene.add.container(0, 0);
@@ -63,9 +64,10 @@ export function showBloomGift(scene: Phaser.Scene, o: BloomGiftOpts = {}): Modal
       g.lineStyle(3, 0xffd36b, 0.7);
       g.strokeRoundedRect(x - cw / 2, -ch / 2, cw, ch, 26);
       row.add(g);
-      row.add(bonusIcon(scene, bid, 56).setPosition(x - cw / 2 + 52, 0));
-      row.add(uiText(scene, x - cw / 2 + 96, -18, name(bid), { w: cw - 116, lines: 1, size: 28, color: C.text, bold: true, originX: 0, align: 'left' }));
-      if (BONUS[bid]) row.add(smartText(scene, x - cw / 2 + 96, 22, tk(`bonus.${bid}`, { n: bonusValue(getEconomy(), bid, 3) }), { w: cw - 116, size: 22, color: '#9dff5c', bold: false, originX: 0, lines: 1 }));
+      row.add(bonusIcon(scene, bid, 60).setPosition(x - cw / 2 + 52, 0));
+      // Название и бонус расцвета — не мельче 13 pt; бонус — числом и значком, как в окне постройки.
+      row.add(uiText(scene, x - cw / 2 + 100, -26, name(bid), { w: cw - 120, lines: 1, size: TYPE.caption + 4, color: C.text, bold: true, originX: 0, align: 'left' }));
+      if (BONUS[bid]) row.add(smartText(scene, x - cw / 2 + 100, 28, tk(`bonus_value.${BONUS[bid].kind}`, { n: bonusValue(getEconomy(), bid, 3) }), { w: cw - 120, size: TYPE.caption, color: '#9dff5c', bold: true, originX: 0, lines: 1 }));
       const z = scene.add.zone(x, 0, cw, ch).setInteractive({ useHandCursor: true });
       z.on('pointerup', () => pick(scene, m, bid, o));
       row.add(z);
@@ -89,7 +91,7 @@ function pick(scene: Phaser.Scene, m: Modal, id: string, o: BloomGiftOpts) {
   r.add(illustration(scene, id, 3, 300).c, 300, 20);
   r.title(t('bloom_title', { name: name(id) }), 52);
   r.text(t('upgrade_look_3'), 32, C.textDim, 2);
-  if (BONUS[id]) r.add(smartText(scene, 0, 0, tk(`bonus.${id}`, { n: bonusValue(getEconomy(), id, 3) }), { w: r.inner, size: 32, color: '#9dff5c', lines: 2 }), 80, 20);
+  if (BONUS[id]) r.add(smartText(scene, 0, 0, tk(`bonus.${id}`, { n: bonusValue(getEconomy(), id, 3) }), { w: r.inner, size: TYPE.body, color: '#9dff5c', lines: 2 }), TYPE.body * 2.8);
   r.buttons([new Button(scene, 0, 0, { w: 360, h: 110, label: t('restored_ok'), primary: true, onClick: () => r.close() })]);
   r.open();
 }
