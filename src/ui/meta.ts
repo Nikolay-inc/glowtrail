@@ -44,8 +44,8 @@ export function drawLight(g: G, x: number, y: number, r: number) {
 /** Счётчики «монеты и свет» в одну строку по центру x. refresh() — обновить числа. */
 export function addWallet(scene: Phaser.Scene, x: number, y: number, depth = 21) {
   const g = scene.add.graphics().setDepth(depth);
-  const coinT = text(scene, 0, y, '0', 40).setOrigin(0, 0.5).setDepth(depth);
-  const lightT = text(scene, 0, y, '0', 40).setOrigin(0, 0.5).setDepth(depth);
+  const coinT = text(scene, 0, y, '0', 46).setOrigin(0, 0.5).setDepth(depth);
+  const lightT = text(scene, 0, y, '0', 46).setOrigin(0, 0.5).setDepth(depth);
   const refresh = () => {
     const w = wallet();
     coinT.setText(fmt(w.coins));

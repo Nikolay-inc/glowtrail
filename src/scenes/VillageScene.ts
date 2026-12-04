@@ -26,6 +26,32 @@ import { gestureOf, type Box } from '../ui/gesture';
 /** Какая постройка района — мост через реку: долина — мост (5-я), лес — мост-качели (9-я). */
 const BRIDGE_INDEX: Partial<Record<DistrictId, number>> = { valley: 4, forest: 8 };
 import { C, H, W } from '../ui/theme';
+import { MODAL_MAX_W, PT, SPACE, TYPE } from '../ui/typo';
+
+// Шапка деревни: поля 24 pt, квадрат бонусов 44 pt, полоса уюта, сундучок наград уюта, плашка цели ≤ 88 % экрана.
+const EDGE = SPACE.pad;
+const ARROW_W = 96;
+const HINT = Math.ceil(44 * PT * (360 / 390));
+const BAR_H = 64;
+const CHEST = 104;
+const GOAL_H = 100;
+const GOAL_W = MODAL_MAX_W;
+
+/** Ряды шапки сверху вниз (центры) и её нижний край — между рядами не меньше 12 pt. */
+export function villageHeaderRows(topY: number) {
+  const title = topY;
+  const wallet = title + 45 + SPACE.gap + HINT / 2;
+  // Сундучок выступает над полосой на 14 — учитываем его верх.
+  const cozy = wallet + HINT / 2 + SPACE.gap + CHEST / 2 + 14;
+  const goal = cozy + Math.max(BAR_H / 2, CHEST / 2 - 14) + SPACE.gap + GOAL_H / 2;
+  return { title, wallet, cozy, goal, bottom: goal + GOAL_H / 2 };
+}
+
+/** Кнопка цели не шире 88 % экрана. */
+function fitGoal(b: Button) {
+  if (b.buttonWidth > GOAL_W) b.setScale(GOAL_W / b.buttonWidth);
+  return b;
+}
 
 /** Название постройки и тексты — по ключам i18n. */
 export const buildingName = (id: string) => tk(`building.${id}.name`);
@@ -139,11 +165,11 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
   private map!: Phaser.GameObjects.Container;
   private labels!: Phaser.GameObjects.Container;
   private bottom: Button[] = [];
-  private topY = 0;
   private rowY = 0;
   private goalY = 275;
   /** Свободная область для построек (между шапкой и нижним рядом кнопок). */
   private yTop = 430;
+  private rows = villageHeaderRows(0);
   private yBot = 1450;
   private swipe: { x: number; y: number; t: number } | null = null;
   /** Режим «Украсить»: выбранный участок (постройка, к которой ближе всего слоты) — его слоты подсвечены. */
@@ -174,14 +200,16 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Награды испытаний, пройденных раньше (старое сохранение, другое устройство).
     syncChallenges();
     const { topY, rowY } = edgeRows(bounds);
-    this.topY = topY;
     this.rowY = rowY;
-    // Постройки занимают всё место между шапкой (район, валюты, уют, цель) и нижним рядом кнопок.
-    this.yTop = topY + 420;
+    // Шапка — 4 ряда по общему стеку (отступ между рядами ≥ 12 pt): район со стрелками; валюты и бонусы;
+    // полоса уюта с сундучком; плашка ближайшей цели. Карта начинается под шапкой.
+    this.rows = villageHeaderRows(topY);
+    this.yTop = this.rows.bottom + 130;
     this.yBot = rowY - 330;
-    this.goalY = topY + 262;
+    this.goalY = this.rows.goal;
     this.header = this.add.container(0, 0).setDepth(22);
-    this.wallet = addWallet(this, W / 2, topY + 84);
+    this.drawHeaderBack();
+    this.wallet = addWallet(this, W / 2, this.rows.wallet);
     this.drawMap(0);
     this.drawHeader();
     this.drawBottom();
@@ -211,55 +239,73 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
   // -------------------------------------------------------------------------
   // Шапка: район со стрелками, уют, бонусы, ближайшая цель
 
+  /** Подложка шапки: сплошная сверху, мягкий край снизу — постройки под шапкой не видны (как на карте мира). */
+  private drawHeaderBack() {
+    const view = currentView(this);
+    const bottom = this.rows.bottom + SPACE.gap;
+    const g = this.add.graphics().setDepth(20.5);
+    g.fillStyle(0x0b0f27, 0.94);
+    g.fillRect(view.x - 10, view.y - 10, view.w + 20, bottom - view.y + 10);
+    for (let i = 0; i < 12; i++) {
+      g.fillStyle(0x0b0f27, 0.94 * (1 - (i + 1) / 13));
+      g.fillRect(view.x - 10, bottom + i * 8, view.w + 20, 8);
+    }
+    // Тапы по подложке не проходят на карту.
+    this.add.zone(W / 2, (view.y + bottom) / 2, view.w + 20, bottom - view.y).setDepth(20.5).setInteractive();
+  }
+
   private drawHeader() {
     const h = this.header;
     h.removeAll(true);
-    const y = this.topY;
-    const title = text(this, W / 2, y, districtName(this.district), 56, C.text, true, { w: W - 320 }).setShadow(0, 0, '#ffc65c', 20, true, true);
+    const r = this.rows;
+    // Ряд 1: стрелки районов по краям, название района по центру.
+    const y = r.title;
+    const title = text(this, W / 2, y, districtName(this.district), 56, C.text, true, { w: W - 2 * (EDGE + ARROW_W + SPACE.gap) }).setShadow(0, 0, '#ffc65c', 20, true, true);
     h.add(title);
     const idx = DISTRICT_ORDER.indexOf(this.district);
-    if (idx > 0) h.add(new Button(this, 90, y, { w: 96, h: 90, icon: 'arrowLeft', onClick: () => this.switchDistrict(-1) }));
+    if (idx > 0) h.add(new Button(this, EDGE + ARROW_W / 2, y, { w: ARROW_W, h: 90, icon: 'arrowLeft', onClick: () => this.switchDistrict(-1) }));
     if (idx < DISTRICT_ORDER.length - 1) {
       const nextOpen = districtOpen(DISTRICT_ORDER[idx + 1]);
-      const b = new Button(this, W - 90, y, { w: 96, h: 90, icon: 'arrowRight', onClick: () => this.switchDistrict(1) });
+      const b = new Button(this, W - EDGE - ARROW_W / 2, y, { w: ARROW_W, h: 90, icon: 'arrowRight', onClick: () => this.switchDistrict(1) });
       if (!nextOpen) b.setAlpha(0.6);
       h.add(b);
     }
-    // Уют: уровень деревни, шкала до следующей награды, подарок, если награда ждёт. Справа — бонусы.
+    // Ряд 2: валюты по центру (addWallet), справа — квадрат «бонусы деревни» 44 pt.
+    h.add(new Button(this, W - EDGE - HINT / 2, r.wallet, { w: HINT, h: HINT, icon: 'bulb', onClick: () => this.showBonuses() }));
+    // Ряд 3: полоса уюта на всю ширину (поля 24 pt): сердце и «Уют · ур. N» слева, «27/30» справа — внутри полосы;
+    // сундучок наград уюта прицеплен к правому концу и выступает над полосой, «!» — когда награда ждёт.
     const cz = cozy();
-    const cy = y + 172;
-    const row = this.add.container(0, cy);
-    const barW = 380;
-    const label = uiText(this, 0, 0, t('cozy_level', { n: cz.level }), { w: 240, lines: 2, size: 32, color: '#ffb3cf', bold: true, originX: 0, align: 'left' });
-    const hg = this.add.graphics();
-    drawIcon(hg, 'heart', 46, 0xff8fb8);
+    const cy = r.cozy;
+    const x0 = EDGE;
+    const x1 = W - EDGE - CHEST / 2;
+    const bw = x1 - x0;
     const bar = this.add.graphics();
-    bar.fillStyle(0x000000, 0.45);
-    bar.fillRoundedRect(0, -16, barW, 32, 16);
-    bar.fillStyle(0xff8fb8, 1);
-    bar.fillRoundedRect(0, -16, Math.max(32, (barW * cz.into) / cz.step), 32, 16);
-    const val = text(this, barW / 2, 0, `${cz.into}/${cz.step}`, 24, C.text, true);
-    // Раскладка: [сердце][Уют · ур. N][шкала] по центру строки.
-    const lw = label.width * label.scaleX;
-    const total = 46 + 14 + lw + 20 + barW + (cz.pending ? 110 : 0);
-    let x = W / 2 - 70 - total / 2;
-    hg.setPosition(x + 23, 0);
-    x += 60;
-    label.setPosition(x, 0);
-    x += lw + 20;
-    bar.setPosition(x, 0);
-    val.setPosition(x + barW / 2, 0);
-    row.add([hg, label, bar, val]);
-    const zone = this.add.zone(W / 2 - 70, 0, total, 70).setInteractive({ useHandCursor: true });
+    bar.fillStyle(0x000000, 0.5);
+    bar.fillRoundedRect(x0, cy - BAR_H / 2, bw, BAR_H, BAR_H / 2);
+    bar.fillStyle(0xff8fb8, 0.85);
+    bar.fillRoundedRect(x0, cy - BAR_H / 2, Math.max(BAR_H, (bw * cz.into) / cz.step), BAR_H, BAR_H / 2);
+    const hg = this.add.graphics();
+    drawIcon(hg, 'heart', 40, 0xffffff);
+    hg.setPosition(x0 + 40, cy);
+    const valW = 150;
+    const label = uiText(this, x0 + 74, cy, t('cozy_level', { n: cz.level }), { w: bw - 74 - valW - CHEST / 2 - 20, lines: 1, size: TYPE.body - 4, color: '#ffffff', bold: true, originX: 0, align: 'left' }).setShadow(0, 2, '#000000', 4, true, true);
+    const val = uiText(this, x1 - CHEST / 2 - 14 - valW / 2, cy, `${cz.into}/${cz.step}`, { w: valW, lines: 1, size: TYPE.body - 4, color: '#ffffff', bold: true }).setShadow(0, 2, '#000000', 4, true, true);
+    const zone = this.add.zone(W / 2, cy, W - 2 * EDGE, BAR_H + 30).setInteractive({ useHandCursor: true });
     zone.on('pointerup', () => P.showCozy(this));
-    row.add(zone);
+    h.add([bar, hg, label, val, zone]);
+    const chest = new Button(this, x1, cy - 14, { w: CHEST, h: CHEST, icon: 'chest', primary: cz.pending > 0, onClick: () => P.showCozy(this) });
+    h.add(chest);
     if (cz.pending) {
-      const gift = new Button(this, x + barW + 60, 0, { w: 90, h: 80, icon: 'gift', primary: true, onClick: () => P.showCozy(this) });
-      this.tweens.add({ targets: gift, scale: 1.1, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      row.add(gift);
+      const badge = this.add.container(x1 + CHEST / 2 - 16, cy - 14 - CHEST / 2 + 16);
+      const bb = this.add.graphics();
+      bb.fillStyle(0xd04a5e, 1);
+      bb.fillCircle(0, 0, 22);
+      bb.lineStyle(3, 0xffffff, 1);
+      bb.strokeCircle(0, 0, 22);
+      badge.add([bb, text(this, 0, 0, '!', 32, '#ffffff', true)]);
+      h.add(badge);
+      this.tweens.add({ targets: [chest, badge], scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
-    row.add(new Button(this, W - 90, 0, { w: 110, h: 86, icon: 'bulb', onClick: () => this.showBonuses() }));
-    h.add(row);
     this.drawGoal();
   }
 
@@ -276,13 +322,16 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     const e = getEconomy();
     const next = nextInDistrict(e, d);
     const { light } = wallet();
+    // Не хватает — та же плашка, приглушённая, с «Не хватает N».
     const pill = (str: string, onTap: () => void) => {
-      const label = richText(this, W / 2, y, str, 36, C.text, true, W - 160);
-      const w = Math.min(W - 80, label.width * label.scaleX + 80);
+      const label = richText(this, W / 2, y, str, TYPE.body - 6, C.textDim, true, GOAL_W - 80);
+      const w = Math.min(GOAL_W, label.width * label.scaleX + 80);
       const bg = this.add.graphics();
-      bg.fillStyle(0x000000, 0.35);
-      bg.fillRoundedRect(W / 2 - w / 2, y - 36, w, 72, 36);
-      const z = this.add.zone(W / 2, y, w, 72).setInteractive({ useHandCursor: true });
+      bg.fillStyle(0x2a2440, 0.9);
+      bg.fillRoundedRect(W / 2 - w / 2, y - GOAL_H / 2, w, GOAL_H, GOAL_H / 2);
+      bg.lineStyle(3, 0xffb84d, 0.35);
+      bg.strokeRoundedRect(W / 2 - w / 2, y - GOAL_H / 2, w, GOAL_H, GOAL_H / 2);
+      const z = this.add.zone(W / 2, y, w, GOAL_H).setInteractive({ useHandCursor: true });
       z.on('pointerup', onTap);
       g.add([bg, label, z]);
     };
@@ -294,7 +343,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
       showBloomGift(this, { track: (m) => (this.modal = m), onBloom: () => this.refresh() });
     };
     if (gift.pending && gift.candidates.length) {
-      const b = new Button(this, W / 2, y + 4, { w: 720, h: 96, icon: 'gift', label: t('bloom_gift_goal'), primary: true, fontSize: 36, onClick: openGift });
+      const b = new Button(this, W / 2, y, { w: 720, h: GOAL_H, maxW: GOAL_W, icon: 'gift', label: t('bloom_gift_goal'), primary: true, fontSize: TYPE.body - 6, onClick: openGift });
       this.tweens.add({ targets: b, scale: 1.04, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       g.add(b);
       return;
@@ -302,7 +351,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     const waitPill = () => gift.pending > 0 && (pill(t('bloom_gift_wait_short'), openGift), true);
     if (next) {
       const v = next;
-      if (light >= v.cost) g.add(buttonRichLabel(new Button(this, W / 2, y + 4, { w: 720, h: 96, primary: true, onClick: () => this.showBuilding(v) }), t('village_goal_restore', { name: buildingName(v.id), n: v.cost }), 36));
+      if (light >= v.cost) g.add(fitGoal(buttonRichLabel(new Button(this, W / 2, y, { w: 720, h: GOAL_H, primary: true, onClick: () => this.showBuilding(v) }), t('village_goal_restore', { name: buildingName(v.id), n: v.cost }), TYPE.body - 6)));
       else if (!waitPill()) pill(t('village_goal_more', { name: buildingName(v.id), n: v.cost - light }), () => this.showBuilding(v));
       return;
     }
@@ -318,7 +367,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     const { b, c } = ups[0];
     const obj: VillageObject = { id: b.id, cost: 0, reward: b.reward };
     const have = coins(e);
-    if (have >= c!.coins && light >= c!.light) g.add(buttonRichLabel(new Button(this, W / 2, y + 4, { w: 720, h: 96, primary: true, onClick: () => this.showBuilding(obj) }), t('village_goal_upgrade', { name: buildingName(b.id), n: c!.coins }), 36));
+    if (have >= c!.coins && light >= c!.light) g.add(fitGoal(buttonRichLabel(new Button(this, W / 2, y, { w: 720, h: GOAL_H, primary: true, onClick: () => this.showBuilding(obj) }), t('village_goal_upgrade', { name: buildingName(b.id), n: c!.coins }), TYPE.body - 6)));
     else if (!waitPill()) pill(t('village_goal_upgrade_more', { name: buildingName(b.id), n: Math.max(0, c!.coins - have) }), () => this.showBuilding(obj));
   }
 
@@ -360,7 +409,8 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
       row.push(chest);
     }
     row.forEach((b) => b.setDepth(21));
-    layoutRow(row, W / 2, 18);
+    // Одинаковые отступы между кнопками (≥ 8 pt) и от краёв (≥ 16 pt); не влезает — ряд целиком уменьшается.
+    layoutRow(row, W / 2, Math.ceil(8 * PT), W - 2 * Math.ceil(16 * PT));
     this.bottom = row;
   }
 
