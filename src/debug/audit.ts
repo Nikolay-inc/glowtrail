@@ -497,6 +497,30 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     }
     return st;
   };
+  /** Уровень без карточки цели; prep — подготовить партию (ходы, резерв). */
+  const levelView = async (index: number, prep?: (st: GameState) => GameState) => {
+    SaveService.update((d) => {
+      for (const id of [...ALL_RULES.map((r) => `rule:${r}`), 'ice', 'drift', 'wind', 'signals', 'hint', 'undo', 'stash'])
+        if (!d.profile.tipsSeen.includes(id)) d.profile.tipsSeen.push(id);
+    });
+    let s = (await start('Game', { levelIndex: index }, 1400)) as unknown as GameView & { sys: Phaser.Scenes.Systems };
+    for (let n = 0; n < 80 && !(s?.sys?.isActive() && s.board && s.state); n++) {
+      await sleep(100);
+      s = game.scene.getScene('Game') as unknown as typeof s;
+    }
+    for (let n = 0; n < 40 && !s.goalCard; n++) await sleep(100);
+    s.goalCard?.destroy();
+    s.goalCard = undefined;
+    if (prep) {
+      s.state = prep(s.state);
+      s.board.setRoad(s.state);
+      s.refresh(false);
+    }
+    await sleep(900);
+  };
+  // Резерв: плитка лежит в резерве (ниша справа от лотка, бирюзовая рамка, подпись «Резерв»); и пустой резерв.
+  v['level-reserve'] = () => levelView(11, (st) => applyAction(st, { type: 'stash', slot: 0, to: 0 }));
+  v['level-reserve-empty'] = () => levelView(6);
   v['goal-card-forest'] = async () => void (await forestLevel(59));
   v['almost-shadow'] = async () => {
     const s = await forestLevel(40);

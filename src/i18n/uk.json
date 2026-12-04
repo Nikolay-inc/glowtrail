@@ -12,7 +12,7 @@
   "tip_undo": "Помилився? Поверни хід назад",
   "tip_hint": "Застряг? Натисни підказку",
   "tip_restart": "Глухий кут — почни спочатку",
-  "tip_stash": "Сюди можна відкласти плитку",
+  "tip_stash": "Перетягни плитку в резерв — вона почекає. Натисни на неї, коли знадобиться",
   "tip_turn": "Стрілки повертаються разом із дорогою",
   "tip_turn_shape": "Поворот: крок уперед, поворот і ще крок",
   "tip_turn_cells": "Поворотові потрібні дві вільні клітинки",
@@ -137,8 +137,8 @@
   "daily_today": "Сьогодні: {reward}",
   "daily_claim": "Забрати",
   "daily_have_item": "Вбрання вже є — +{n} {coin}",
-  "upgrade.stash.name": "Відкласти",
-  "upgrade.stash.descr": "Тримай у запасі більше плиток: другий слот «відкласти»",
+  "upgrade.stash.name": "Резерв",
+  "upgrade.stash.descr": "Тримай у запасі більше плиток: другий слот резерву",
   "upgrade.stash.value": "{n, plural, one {# слот} few {# слоти} many {# слотів} other {# слота}}",
   "upgrade.rotate.name": "Поворот плитки",
   "upgrade.rotate.descr": "Поверни плитку в лотку на 90° — заряди на кожен рівень",
@@ -537,7 +537,7 @@
   "quest.improve": "Покращ результат {n, plural, one {на # рівні} few {на # рівнях} many {на # рівнях} other {на # рівня}}",
   "quest.tiles": "Постав {n, plural, one {# плитку} few {# плитки} many {# плиток} other {# плитки}}",
   "quest.jump": "Стрибни {n, plural, one {# раз} few {# рази} many {# разів} other {# разу}}",
-  "quest.stash": "Відклади плитку {n, plural, one {# раз} few {# рази} many {# разів} other {# разу}}",
+  "quest.stash": "Поклади плитку в резерв {n, plural, one {# раз} few {# рази} many {# разів} other {# разу}}",
   "quest.nohint": "{n, plural, one {Пройди # рівень} few {Пройди # рівні} many {Пройди # рівнів} other {Пройди # рівня}} без підказок",
   "quest.night": "{n, plural, one {Пройди # нічний рівень} few {Пройди # нічні рівні} many {Пройди # нічних рівнів} other {Пройди # нічного рівня}}",
   "quest.turnbridge": "{n, plural, one {Пройди # рівень} few {Пройди # рівні} many {Пройди # рівнів} other {Пройди # рівня}} з поворотним мостом",
@@ -912,5 +912,7 @@
   "item.outfit-parka": "Куртка туриста",
   "item.trail-moonbeams": "Місячні відблиски",
   "item.pet-nightmoth": "Нічний метелик",
-  "item.arch-night": "Зоряна арка"
+  "item.arch-night": "Зоряна арка",
+  "reserve_label": "Резерв",
+  "reserve_empty_tip": "Перетягни плитку сюди, щоб відкласти її"
 }

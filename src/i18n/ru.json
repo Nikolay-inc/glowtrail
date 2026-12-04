@@ -12,7 +12,7 @@
   "tip_undo": "Ошибся? Верни ход назад",
   "tip_hint": "Застрял? Нажми подсказку",
   "tip_restart": "Тупик — начни заново",
-  "tip_stash": "Сюда можно отложить плитку",
+  "tip_stash": "Перетащи плитку в резерв — она подождёт. Нажми на неё, когда понадобится",
   "tip_turn": "Стрелки поворачиваются вместе с дорогой",
   "tip_turn_shape": "Поворот: шаг вперёд, поворот и ещё шаг",
   "tip_turn_cells": "Повороту нужны две свободные клетки",
@@ -137,8 +137,8 @@
   "daily_today": "Сегодня: {reward}",
   "daily_claim": "Забрать",
   "daily_have_item": "Наряд уже есть — +{n} {coin}",
-  "upgrade.stash.name": "Отложить",
-  "upgrade.stash.descr": "Держи в запасе больше плиток: второй слот «отложить»",
+  "upgrade.stash.name": "Резерв",
+  "upgrade.stash.descr": "Держи в запасе больше плиток: второй слот резерва",
   "upgrade.stash.value": "{n, plural, one {# слот} few {# слота} many {# слотов} other {# слота}}",
   "upgrade.rotate.name": "Поворот плитки",
   "upgrade.rotate.descr": "Поверни плитку в лотке на 90° — заряды на каждый уровень",
@@ -537,7 +537,7 @@
   "quest.improve": "Улучши результат {n, plural, one {на # уровне} few {на # уровнях} many {на # уровнях} other {на # уровня}}",
   "quest.tiles": "Поставь {n, plural, one {# плитку} few {# плитки} many {# плиток} other {# плитки}}",
   "quest.jump": "Прыгни {n, plural, one {# раз} few {# раза} many {# раз} other {# раза}}",
-  "quest.stash": "Отложи плитку {n, plural, one {# раз} few {# раза} many {# раз} other {# раза}}",
+  "quest.stash": "Положи плитку в резерв {n, plural, one {# раз} few {# раза} many {# раз} other {# раза}}",
   "quest.nohint": "{n, plural, one {Пройди # уровень} few {Пройди # уровня} many {Пройди # уровней} other {Пройди # уровня}} без подсказок",
   "quest.night": "{n, plural, one {Пройди # ночной уровень} few {Пройди # ночных уровня} many {Пройди # ночных уровней} other {Пройди # ночного уровня}}",
   "quest.turnbridge": "{n, plural, one {Пройди # уровень} few {Пройди # уровня} many {Пройди # уровней} other {Пройди # уровня}} с поворотным мостом",
@@ -912,5 +912,7 @@
   "item.outfit-parka": "Куртка походника",
   "item.trail-moonbeams": "Лунные блики",
   "item.pet-nightmoth": "Ночной мотылёк",
-  "item.arch-night": "Звёздная арка"
+  "item.arch-night": "Звёздная арка",
+  "reserve_label": "Резерв",
+  "reserve_empty_tip": "Перетащи плитку сюда, чтобы отложить её"
 }

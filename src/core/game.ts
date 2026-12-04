@@ -96,6 +96,21 @@ export function stashTarget(s: GameState, to?: StashIndex): number {
   return ok(0) ? 0 : ok(1) ? 1 : -1;
 }
 
+/**
+ * Тап по резерву: занятый — сыграть плитку из него на поле (если её можно поставить); пустой — ничего
+ * (положить в резерв можно только перетаскиванием). null — действия нет (пустой резерв или ход не встаёт).
+ */
+export function reserveTapAction(s: GameState, i: StashIndex): Action | null {
+  const kind = stashAt(s, i);
+  if (kind === null || s.status !== 'playing') return null;
+  return canPlace(s, kind) ? { type: 'placeStash', from: i } : null;
+}
+
+/** Плитку лотка перетащили на резерв: в пустой — отложить, в занятый — обменять. */
+export function reserveDropAction(s: GameState, slot: number, i: StashIndex): Action {
+  return stashAt(s, i) === null ? { type: 'stash', slot, to: i } : { type: 'swap', slot, with: i };
+}
+
 export const isInfinite = (level: Level) => level.tileSet !== null;
 
 // ---------------------------------------------------------------------------

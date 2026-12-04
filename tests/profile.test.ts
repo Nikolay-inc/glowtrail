@@ -161,6 +161,11 @@ describe('раскладка лотка', () => {
   it('со слотом «отложить»: группа по центру и не касается краёв', () => {
     const l = trayLayout(true);
     expect(l.stashX).not.toBeNull();
+    // Резерв — справа от лотка, за разделителем, с отступом ≥ 16 px (на 390 pt ≈ 44 виртуальных) от третьей плитки.
+    expect(l.stashX!).toBeGreaterThan(l.slotX[2]);
+    expect(l.dividerX!).toBeGreaterThan(l.slotX[2] + 95);
+    expect(l.stashX! - 95 - (l.slotX[2] + 95)).toBeGreaterThanOrEqual(40);
+    expect(l.deckX).toBeGreaterThan(l.stashX!);
     expect(l.left).toBeGreaterThanOrEqual(minMargin);
     expect(W - l.right).toBeGreaterThanOrEqual(minMargin);
   });

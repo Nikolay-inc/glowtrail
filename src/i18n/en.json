@@ -12,7 +12,7 @@
   "tip_undo": "Oops? Undo your move",
   "tip_hint": "Stuck? Tap the hint",
   "tip_restart": "Dead end — start over",
-  "tip_stash": "You can stash a tile here",
+  "tip_stash": "Drag a tile to the reserve — it will wait. Tap it when you need it",
   "tip_turn": "Arrows turn along with the road",
   "tip_turn_shape": "Turn: a step forward, a turn and one more step",
   "tip_turn_cells": "A turn needs two free cells",
@@ -137,8 +137,8 @@
   "daily_today": "Today: {reward}",
   "daily_claim": "Claim",
   "daily_have_item": "Outfit owned — +{n} {coin}",
-  "upgrade.stash.name": "Stash",
-  "upgrade.stash.descr": "Keep more tiles in reserve: a second Stash slot",
+  "upgrade.stash.name": "Reserve",
+  "upgrade.stash.descr": "Keep more tiles in reserve: a second reserve slot",
   "upgrade.stash.value": "{n, plural, one {# slot} other {# slots}}",
   "upgrade.rotate.name": "Tile Turn",
   "upgrade.rotate.descr": "Turn a tile in the tray by 90° — charges for every level",
@@ -537,7 +537,7 @@
   "quest.improve": "Improve your result on {n, plural, one {# level} other {# levels}}",
   "quest.tiles": "Place {n, plural, one {# tile} other {# tiles}}",
   "quest.jump": "Jump {n, plural, one {once} other {# times}}",
-  "quest.stash": "Stash a tile {n, plural, one {once} other {# times}}",
+  "quest.stash": "Put a tile in the reserve {n, plural, one {once} other {# times}}",
   "quest.nohint": "{n, plural, one {Beat # level} other {Beat # levels}} without hints",
   "quest.night": "{n, plural, one {Beat # night level} other {Beat # night levels}}",
   "quest.turnbridge": "{n, plural, one {Beat # level} other {Beat # levels}} with a turning bridge",
@@ -912,5 +912,7 @@
   "item.outfit-parka": "Hiker's parka",
   "item.trail-moonbeams": "Moonbeams",
   "item.pet-nightmoth": "Night moth",
-  "item.arch-night": "Starry arch"
+  "item.arch-night": "Starry arch",
+  "reserve_label": "Reserve",
+  "reserve_empty_tip": "Drag a tile here to save it for later"
 }

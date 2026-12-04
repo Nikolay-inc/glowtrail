@@ -6,6 +6,8 @@ import {
   createGame,
   isExitOpen,
   previewTile,
+  reserveDropAction,
+  reserveTapAction,
   starsFor,
   tilesLeft,
   undo,
@@ -159,6 +161,42 @@ describe('лоток, колода, отложить и отмена', () => {
     expect(u3.undosUsed).toBe(3);
     expect(canUndo(u3)).toBe(false); // это уже старт
     expect(undo(u3)).toBe(u3);
+  });
+
+  it('резерв: тап по занятому ставит его плитку на поле и не меняет лоток', () => {
+    const g = applyAction(createGame(lvl), reserveDropAction(createGame(lvl), 0, 0));
+    expect(g.stash).toBe('left');
+    const a = reserveTapAction(g, 0);
+    expect(a).toEqual({ type: 'placeStash', from: 0 });
+    const s = applyAction(g, a!);
+    expect(s.stash).toBeNull();
+    expect(s.tray).toEqual(g.tray);
+    expect(s.road.length).toBe(g.road.length + 2);
+    // Отмена откатывает ход из резерва целиком: плитка снова в резерве, дорога как была.
+    const u = undo(s);
+    expect(u.stash).toBe('left');
+    expect(u.tray).toEqual(g.tray);
+    expect(u.road).toEqual(g.road);
+  });
+
+  it('резерв: тап по пустому ничего не делает; плитку, которую не поставить, тап не играет', () => {
+    const g = createGame(lvl);
+    expect(reserveTapAction(g, 0)).toBeNull();
+    const blocked = createGame(level(['...', 'E#.', '...', '.S.'], ['straight2', 'straight', 'right', 'left']));
+    const st = applyAction(blocked, reserveDropAction(blocked, 0, 0));
+    expect(st.stash).toBe('straight2');
+    expect(reserveTapAction(st, 0)).toBeNull(); // «прямо x2» упирается в камень — плитка остаётся в резерве
+  });
+
+  it('резерв: перетаскивание — в пустой отложить, в занятый обменять (как раньше)', () => {
+    const g = createGame(lvl);
+    expect(reserveDropAction(g, 1, 0)).toEqual({ type: 'stash', slot: 1, to: 0 });
+    const s = applyAction(g, reserveDropAction(g, 0, 0));
+    expect(reserveDropAction(s, 1, 0)).toEqual({ type: 'swap', slot: 1, with: 0 });
+    const w = applyAction(s, reserveDropAction(s, 1, 0));
+    expect(w.stash).toBe(s.tray[1]);
+    expect(w.tray[1]).toBe('left');
+    expect(w.road).toEqual(s.road);
   });
 
   it('незаконный ход не меняет состояние', () => {

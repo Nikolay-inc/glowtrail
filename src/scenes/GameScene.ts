@@ -13,7 +13,6 @@ import {
   firefliesOnRoad,
   isInfinite,
   lanternsOnRoad,
-  leftmostTile,
   previewTile,
   starsFor,
   tilesLeft,
@@ -24,6 +23,7 @@ import {
   expiredLantern,
   fadeLeftAt,
   rotateKind,
+  reserveDropAction,
   stashAt,
   tilesPlaced,
   lossReason,
@@ -76,8 +76,8 @@ import {
   type TipId,
 } from '../tutorial';
 import { RULES_CLOSED } from './RulesScene';
-import { C, FONT, H, W } from '../ui/theme';
-import { CARD, MiniCard, TileCard } from '../ui/TileCard';
+import { C, FONT, H, hex, W } from '../ui/theme';
+import { CARD, MiniCard, RESERVE, TileCard } from '../ui/TileCard';
 import { trayLayout, type TrayLayout } from '../ui/layout';
 import { irisIn } from '../ui/fx';
 import { EASE_TILES, STUCK } from '../stuck';
@@ -175,6 +175,7 @@ export class GameScene extends Phaser.Scene {
   private hand!: Phaser.GameObjects.Text;
   private hintRing!: Phaser.GameObjects.Graphics;
   private stashGlow!: Phaser.GameObjects.Graphics;
+  private reserveLabel?: Phaser.GameObjects.Text;
   private press: Press | null = null;
   private busy = false;
   private ended = false;
@@ -312,6 +313,12 @@ export class GameScene extends Phaser.Scene {
       slotsG.strokeRoundedRect(x - CARD / 2, this.trayY - CARD / 2, CARD, CARD, CARD * 0.2);
     }
     this.stashGlow = this.add.graphics().setDepth(9);
+    if (level.allowStash && this.L.dividerX !== null) {
+      // Резерв — отдельная зона справа от лотка: тонкий бирюзовый разделитель и подпись «Резерв» под нишей.
+      slotsG.lineStyle(4, C.reserve, 0.35);
+      slotsG.lineBetween(this.L.dividerX, this.trayY - CARD * 0.42, this.L.dividerX, this.trayY + CARD * 0.42);
+      this.reserveLabel = text(this, this.stashX, this.trayY + RESERVE / 2 + 30, t('reserve_label'), 38, hex(C.reserve), true, { w: CARD + 30, h: 46, lines: 1 });
+    }
     // Слот «отложить» появляется с уровня, где его учат; после прокачки — два слота поменьше.
     const two = level.allowStash && ab.stashSlots >= 2;
     const half = CARD * 0.26 + 6;
@@ -946,7 +953,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     // В обучении «отложить» рука появляется только там, где нужно отложить.
-    if (!this.activeHint && level.tutorial === 'stash' && hint.type !== 'stash' && hint.type !== 'swap') return;
+    if (!this.activeHint && level.tutorial === 'stash' && hint.type !== 'stash' && hint.type !== 'swap' && hint.type !== 'placeStash') return;
     this.showHint(hint);
   }
 
@@ -959,11 +966,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (hint.type === 'placeStash') {
-      // Отложенную плитку ставят, перетащив её на поле.
-      const head = this.board.center(s.head);
+      // Лучший ход — плиткой из резерва: подсвечиваем резерв, рука показывает тап по нему.
       const sc = hint.from === 1 ? this.stashCard2 : this.stashCard;
       this.ring(sc.homeX, sc.homeY);
-      this.showHandDrag(sc.homeX, sc.homeY, head.x, head.y);
+      this.showHandTap(sc.homeX, sc.homeY);
       this.board.showGhost(s, previewTile(s, (hint.from === 1 ? s.stash2 : s.stash)!), 'hint');
       return;
     }
@@ -1232,7 +1238,7 @@ export class GameScene extends Phaser.Scene {
         const si = this.overStash(p.worldX, p.worldY);
         if (si >= 0) {
           const i = si as StashIndex;
-          this.doAction(stashAt(this.state, i) === null ? { type: 'stash', slot: pr.slot, to: i } : { type: 'swap', slot: pr.slot, with: i });
+          this.doAction(reserveDropAction(this.state, pr.slot, i));
           return;
         }
         snapBack();
@@ -1257,16 +1263,23 @@ export class GameScene extends Phaser.Scene {
     else this.tryPlace(pr.slot);
   }
 
-  /** Тап по слоту «отложить»: пустой — убрать туда крайнюю левую плитку, занятый — поменять с ней. */
+  /**
+   * Тап по резерву: занятый — сыграть эту плитку на поле (как плитку лотка: та же проверка и та же подсказка,
+   * если поставить нельзя); пустой — короткая подсказка «перетащи сюда», без действия. Положить в резерв
+   * и обменять — только перетаскиванием.
+   */
   private tapStash(i: StashIndex = 0) {
     if (this.busy || this.state.status !== 'playing') return;
-    const slot = leftmostTile(this.state);
-    if (stashAt(this.state, i) === null) {
-      if (slot < 0) return;
-      this.doAction({ type: 'stash', slot, to: i });
-    } else {
-      this.doAction({ type: 'swap', slot: slot < 0 ? 0 : slot, with: i });
+    if (stashAt(this.state, i) !== null) {
+      this.tryPlace(i === 1 ? 'stash2' : 'stash');
+      return;
     }
+    const sc = i === 1 ? this.stashCard2 : this.stashCard;
+    sfx.tap();
+    this.tweens.killTweensOf(sc);
+    sc.setScale(sc.baseScale);
+    this.tweens.add({ targets: sc, scale: sc.baseScale * 1.06, duration: 110, yoyo: true });
+    this.tips.show({ text: t('reserve_empty_tip'), target: { x: sc.homeX, y: sc.homeY - (RESERVE * sc.baseScale) / 2 }, side: 'above', autoCloseMs: 2200 });
   }
 
   // -------------------------------------------------------------------------
@@ -1418,6 +1431,7 @@ export class GameScene extends Phaser.Scene {
 
     if (action.type === 'stash') {
       if (!this.custom) questEvent({ type: 'stash' });
+      this.log({ ev: 'stash_put', level: next.level.id, attempt: this.attempt });
       const card = this.cards[action.slot];
       const toTwo = prev.stash !== null || action.to === 1;
       const sc = toTwo && next.stash2 !== null && prev.stash2 === null ? this.stashCard2 : this.stashCard;
@@ -1443,18 +1457,24 @@ export class GameScene extends Phaser.Scene {
       const card = this.cards[action.slot];
       const two = action.with === 1;
       const sc = two ? this.stashCard2 : this.stashCard;
-      sfx.stash();
-      this.tweens.add({ targets: card, x: sc.homeX, y: sc.homeY, scale: sc.baseScale, duration: 220, ease: 'Quad.inOut' });
+      this.log({ ev: 'stash_swap', level: next.level.id, attempt: this.attempt });
+      // Плитки видимо меняются местами (по дуге навстречу друг другу), звук — свой, не как у хода.
+      sfx.swap();
+      card.setDepth(26);
+      sc.setDepth(25);
+      this.tweens.add({ targets: card, x: sc.homeX, y: sc.homeY, scale: sc.baseScale, duration: 320, ease: 'Sine.inOut' });
+      this.tweens.add({ targets: card, y: `-=${CARD * 0.35}`, duration: 160, yoyo: true, ease: 'Sine.out' });
+      this.tweens.add({ targets: sc, y: `+=${CARD * 0.2}`, duration: 160, yoyo: true, ease: 'Sine.out' });
       this.tweens.add({
         targets: sc,
         x: card.homeX,
         y: card.homeY,
         scale: 1,
-        duration: 220,
-        ease: 'Quad.inOut',
+        duration: 320,
+        ease: 'Sine.inOut',
         onComplete: () => {
-          card.setPosition(card.homeX, card.homeY).setScale(1);
-          sc.setPosition(sc.homeX, sc.homeY).setScale(sc.baseScale);
+          card.setPosition(card.homeX, card.homeY).setScale(1).setDepth(10);
+          sc.setPosition(sc.homeX, sc.homeY).setScale(sc.baseScale).setDepth(10);
           card.setTile(next.tray[action.slot], false, next.dir, false);
           sc.setTile(two ? next.stash2 : next.stash, false, next.dir, false);
           finish();
@@ -1466,6 +1486,7 @@ export class GameScene extends Phaser.Scene {
     // Плитка улетает на конец дороги, дорога вырастает.
     const headPos = this.board.center(next.head);
     const card = action.type === 'place' ? this.cards[action.slot] : action.from === 1 ? this.stashCard2 : this.stashCard;
+    if (action.type === 'placeStash') this.log({ ev: 'stash_play', level: next.level.id, attempt: this.attempt });
     const newCells = next.road.length - prev.road.length;
     const placed = next.road[next.road.length - 1];
     if (placed.kind === 'jump') this.log({ ev: 'tile_jump_used', level: next.level.id, attempt: this.attempt, tile: placed.step });
@@ -1695,7 +1716,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.hideHints();
     this.stopPulse(this.hintBtn);
-    this.tweens.add({ targets: [...this.cards, this.stashCard, this.stashCard2, ...this.previews], alpha: 0.25, duration: 300 });
+    this.tweens.add({ targets: [...this.cards, this.stashCard, this.stashCard2, ...this.previews, ...(this.reserveLabel ? [this.reserveLabel] : [])], alpha: 0.25, duration: 300 });
     this.board.walkLumo(
       s,
       (i) => sfx.step(i),
