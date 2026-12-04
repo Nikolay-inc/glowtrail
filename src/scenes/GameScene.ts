@@ -77,6 +77,7 @@ import {
 } from '../tutorial';
 import { RULES_CLOSED } from './RulesScene';
 import { C, FONT, H, hex, W } from '../ui/theme';
+import { TYPE } from '../ui/typo';
 import { CARD, MiniCard, RESERVE, TileCard } from '../ui/TileCard';
 import { trayLayout, type TrayLayout } from '../ui/layout';
 import { irisIn } from '../ui/fx';
@@ -1992,8 +1993,11 @@ export class GameScene extends Phaser.Scene {
     }
     // Тропа — серия (и снежинка, если пропуск закрыла заморозка); поход — огоньки.
     if (daily) {
-      const line = tr ? (tr.frozen ? t('trail_win_streak_frozen', { n: tr.streak }) : t('trail_win_streak', { n: tr.streak })) : '';
-      if (line) o.add(text(this, W / 2, y, line, 38, '#ffd36b', true, { w: 820, lines: 2 }));
+      // Тропа из 14 фонарей: какой фонарь зажёгся; ниже — серия (и снежинка, если пропуск закрыла заморозка).
+      if (tr) {
+        o.add(text(this, W / 2, y - 20, t('trail_win_lantern', { n: tr.lantern }), TYPE.body, '#ffd36b', true, { w: 820, lines: 1 }));
+        o.add(text(this, W / 2, y + 40, tr.frozen ? t('trail_win_streak_frozen', { n: tr.streak }) : t('trail_win_streak', { n: tr.streak }), TYPE.caption, C.textDim, true, { w: 820, lines: 2 }));
+      }
     } else {
       const fg = this.add.graphics();
       const lights = sr?.lights ?? hikeStatus().state.lights;
@@ -2033,9 +2037,11 @@ export class GameScene extends Phaser.Scene {
       this.questsDone = [];
       this.time.delayedCall(1700, () => this.overlay === o && toast(this, t('quest_done_toast', { n }), top - 70));
     }
-    // Вещь коллекции: «Путник» за 7 дней серии, сундук «Ночного похода» за 5-й этап.
-    const item = daily ? tr?.item ?? null : sr?.item ?? null;
-    const chest = daily ? !!tr?.item : !!sr?.chest;
+    // Вещь коллекции: «Путник» за 7 и 14 фонарей тропы (14 — сундук), сундук «Ночного похода» за 5-й этап.
+    const trailBig = daily && !!tr?.milestones.some((m) => m >= 7);
+    const trailChest = daily && !!tr?.milestones.includes(14);
+    const item = daily ? tr?.items[tr.items.length - 1] ?? null : sr?.item ?? null;
+    const chest = daily ? trailBig : !!sr?.chest;
     if (chest) {
       modalOpened();
       this.time.delayedCall(1400, () => {
@@ -2043,8 +2049,8 @@ export class GameScene extends Phaser.Scene {
         showChestReveal(this, {
           item,
           light: 3,
-          title: t(daily ? 'trail_item_title' : 'hike_chest_title'),
-          note: t(daily ? 'trail_item_note' : 'hike_chest_note'),
+          title: t(daily ? (trailChest ? 'trail_chest_title' : 'trail_item_title') : 'hike_chest_title'),
+          note: t(daily ? (trailChest ? 'trail_chest_note' : 'trail_item_note') : 'hike_chest_note'),
           accent: daily ? 0xffb84d : 0x9cc8ff,
           onClose: () => modalClosed(),
         });

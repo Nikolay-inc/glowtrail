@@ -274,8 +274,8 @@ describe('ноты звуков', () => {
 describe('настройки громкости (сохранение v14)', () => {
   it('v13 → v14: громкость 100 %, выключенный звук остаётся выключенным; мусор — в пределах 0–1', () => {
     const d = migrate({ version: 13, progress: { muted: true, music: false } });
-    expect(SAVE_VERSION).toBe(14);
-    expect(d.version).toBe(14);
+    expect(SAVE_VERSION).toBe(15);
+    expect(d.version).toBe(15);
     expect(d.progress).toMatchObject({ muted: true, music: false, sfxVolume: 1, musicVolume: 1 });
     const e = migrate({ version: 14, progress: { sfxVolume: 3, musicVolume: -1 } });
     expect(e.progress).toMatchObject({ sfxVolume: 1, musicVolume: 0 });

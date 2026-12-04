@@ -1,66 +1,136 @@
-// Окно «Ежедневной тропы»: календарь месяца (пройденные дни — фонарик, замороженные — снежинка, сегодня —
-// рамка), серия и лучшая серия, заморозка этой недели, прогресс до следующей вещи «Путника» с её картинкой,
-// награда за сегодня и кнопка «Идти». Прошлые дни не проходятся (календарь — только для вида).
+// Окно «Ежедневной тропы» — «Тропа из 14 фонарей»: крупная строка «Зажжено 5 из 14» с полосой из 14 делений,
+// под ней — серия («Серия 3 дня» / «Начни серию сегодня») и снежинка заморозки с цифрой (пояснение — по тапу).
+// 14 клеток-фонарей в 2 ряда по 7 (Пн … Вс): зажжён, сегодня (золотая рамка, «Сегодня»), погас (пропуск —
+// без красного), со снежинкой (спасён заморозкой), будущие — тихие. На клетках 3, 7 и 14 заранее видны награды:
+// свет, вещь «Путника», сундук. Кнопка — с наградой за сегодня («Идти · +38 монет +1 свет»); пройдено — «Пройдено ✓ ·
+// следующая тропа через 7:12:30». Всё — по общему стеку окна (Modal).
 
 import Phaser from 'phaser';
-import { addDays, dayNum, weekdayOf } from '../core/calendar';
-import { STREAK_ITEM_EVERY } from '../core/trail';
-import { getLocale, t, tk } from '../i18n';
-import { avgLevelCoins, trailStatus } from '../modes';
-import { remote } from '../analytics/remoteConfig';
-import { Button } from './draw';
+import { MILESTONES } from '../core/trail';
+import { getLocale, t } from '../i18n';
+import { trailCoins, trailStatus, type TrailStatus } from '../modes';
+import { Button, drawIcon } from './draw';
 import { itemIcon } from './itemPreview';
+import { buttonRichLabel, drawLight } from './meta';
 import { Modal } from './Modal';
 import { drawSnowflake, drawTrailLantern, timerText } from './modeCards';
-import { C, FONT } from './theme';
+import { C } from './theme';
+import { PT, SPACE, TYPE } from './typo';
 import { uiText } from './UIText';
 
-/** Название месяца и короткие дни недели (с понедельника) на языке игры. */
-function monthNames(day: string): { month: string; weekdays: string[] } {
+/** Короткие дни недели (с понедельника) на языке игры. */
+function weekdayNames(): string[] {
   const loc = getLocale() === 'qps' ? 'en' : getLocale();
-  const d = new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, 15));
-  const month = new Intl.DateTimeFormat(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
   const wd = new Intl.DateTimeFormat(loc, { weekday: 'short', timeZone: 'UTC' });
   // 2024-01-01 — понедельник.
-  const weekdays = Array.from({ length: 7 }, (_, i) => wd.format(new Date(Date.UTC(2024, 0, 1 + i))));
-  return { month: month.charAt(0).toUpperCase() + month.slice(1), weekdays };
+  return Array.from({ length: 7 }, (_, i) => {
+    const s = wd.format(new Date(Date.UTC(2024, 0, 1 + i))).replace('.', '');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  });
 }
 
-/** Календарь месяца дня today: 7 колонок, строки недель. */
-function calendar(scene: Phaser.Scene, w: number, today: string, done: Set<string>, frozen: Set<string>): { c: Phaser.GameObjects.Container; h: number } {
+/** Значок награды на клетке-пороге (3 — свет, 7 — вещь, 14 — сундук). */
+function milestoneIcon(scene: Phaser.Scene, s: TrailStatus, m: number, size: number): Phaser.GameObjects.GameObject {
+  if (m === 3) {
+    const g = scene.add.graphics();
+    drawLight(g, 0, 0, size * 0.36);
+    return g;
+  }
+  const item = m === 7 ? s.nextItem : s.secondItem;
+  if (m === 7 && item) return itemIcon(scene, item, size);
+  const g = scene.add.graphics();
+  if (m === 14) drawIcon(g, 'chest', size * 0.9, 0xffd36b);
+  else drawLight(g, 0, 0, size * 0.36);
+  return g;
+}
+
+/**
+ * 14 клеток-фонарей: 2 ряда по 7; клетка не меньше 44×56 pt (на экране 390 pt). В клетке сверху вниз: день недели,
+ * число, фонарь. Над сегодняшней клеткой — плашка «Сегодня» (место под неё — над каждым рядом), рамка пульсирует.
+ * Пороги наград (3, 7, 14) — значок в правом нижнем углу клетки, фонарь тогда чуть левее.
+ */
+function lanternGrid(scene: Phaser.Scene, s: TrailStatus, width: number): { c: Phaser.GameObjects.Container; h: number } {
   const c = scene.add.container(0, 0);
-  const { month, weekdays } = monthNames(today);
-  const first = `${today.slice(0, 8)}01`;
-  const days = dayNum(addDays(first, 32).slice(0, 8) + '01') - dayNum(first);
-  const lead = (weekdayOf(first) + 6) % 7;
-  const rows = Math.ceil((lead + days) / 7);
-  const cell = Math.min(104, w / 7);
-  const ch = 92;
-  const top = 70;
-  const h = top + 44 + rows * ch;
-  c.add(uiText(scene, 0, -h / 2 + 24, month, { w, lines: 1, size: 36, color: C.text, bold: true }));
-  weekdays.forEach((n, i) => c.add(uiText(scene, -cell * 3 + i * cell, -h / 2 + top, n, { w: cell - 6, lines: 1, size: 24, color: i >= 5 ? '#ffb3a0' : C.textDim, bold: false })));
+  const gap = 8;
+  const cw = (width - gap * 6) / 7;
+  const ch = Math.max(cw * 1.4, 56 * PT);
+  const tagH = TYPE.caption + 14;
+  const rowH = tagH + ch;
+  const h = rowH * 2 + gap;
+  const names = weekdayNames();
   const g = scene.add.graphics();
   c.add(g);
-  for (let k = 0; k < days; k++) {
-    const day = addDays(first, k);
-    const pos = lead + k;
-    const x = -cell * 3 + (pos % 7) * cell;
-    const y = -h / 2 + top + 44 + Math.floor(pos / 7) * ch + ch / 2;
-    const isToday = day === today;
-    const future = day > today;
-    g.fillStyle(isToday ? 0x3a4690 : 0x1e2448, future ? 0.45 : 1);
-    g.fillRoundedRect(x - cell / 2 + 4, y - ch / 2 + 4, cell - 8, ch - 8, 18);
-    if (isToday) {
-      g.lineStyle(4, 0xffb84d, 1);
-      g.strokeRoundedRect(x - cell / 2 + 4, y - ch / 2 + 4, cell - 8, ch - 8, 18);
+  s.days.forEach((d, i) => {
+    const col = i % 7;
+    const row = Math.floor(i / 7);
+    const x = -width / 2 + cw / 2 + col * (cw + gap);
+    const y = -h / 2 + row * (rowH + gap) + tagH + ch / 2;
+    const st = d.state;
+    const quiet = st === 'future';
+    g.fillStyle(st === 'lit' ? 0x3a2e1a : st === 'today' ? 0x2e2a50 : 0x1a2048, quiet ? 0.5 : 1);
+    g.fillRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 22);
+    if (st === 'lit') {
+      g.lineStyle(3, 0xffb84d, 0.7);
+      g.strokeRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 22);
     }
-    const num = scene.add.text(x - cell / 2 + 14, y - ch / 2 + 10, String(k + 1), { fontFamily: FONT, fontSize: '22px', color: future ? '#6a72a0' : C.textDim });
-    c.add(num);
-    if (done.has(day) && !future) drawTrailLantern(g, x + 6, y + 10, 20, true);
-    else if (frozen.has(day) && !future) drawSnowflake(g, x + 4, y + 10, 20);
-  }
+    if (st === 'today') {
+      // Пульсирующая золотая рамка и плашка «Сегодня» над клеткой (шире клетки — по центру).
+      const fr = scene.add.graphics();
+      fr.lineStyle(7, 0xffc65c, 1);
+      fr.strokeRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 22);
+      c.add(fr);
+      scene.tweens.add({ targets: fr, alpha: 0.35, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      const label = uiText(scene, 0, 0, t('trail_today'), { w: Math.min(width, cw * 2.4) - 24, size: TYPE.caption, color: '#2a1a05', bold: true, lines: 1 });
+      const tw = label.width * label.scaleX + 28;
+      const tx = Math.max(-width / 2 + tw / 2, Math.min(width / 2 - tw / 2, x));
+      const tag = scene.add.graphics();
+      tag.fillStyle(0xffc65c, 1);
+      tag.fillRoundedRect(tx - tw / 2, y - ch / 2 - tagH + 2, tw, tagH - 6, (tagH - 6) / 2);
+      label.setPosition(tx, y - ch / 2 - tagH / 2 - 1);
+      c.add([tag, label]);
+    }
+    const top = y - ch / 2 + 10;
+    const wdH = TYPE.caption * 1.2;
+    c.add(uiText(scene, x, top + wdH / 2, names[col], { w: cw - 10, size: TYPE.caption, color: quiet ? '#6a72a0' : C.textDim, bold: false, lines: 1 }));
+    c.add(uiText(scene, x, top + wdH + TYPE.body * 0.6, String(+d.day.slice(8, 10)), { w: cw - 10, size: TYPE.body, color: quiet ? '#6a72a0' : C.text, bold: true, lines: 1 }));
+    const m = MILESTONES.find((k) => k === i + 1);
+    const ly = y + ch / 2 - 34;
+    const lx = m ? x - cw * 0.18 : x;
+    if (st === 'lit') drawTrailLantern(g, lx, ly, 22, true);
+    else if (st === 'frozen') {
+      drawTrailLantern(g, lx, ly, 22, false);
+      drawSnowflake(g, lx + 16, ly - 12, 13);
+    } else if (st !== 'future') drawTrailLantern(g, lx, ly, 22, false);
+    if (m) {
+      const got = s.claimed.includes(m);
+      const bx = x + cw / 2 - 26;
+      const by = y + ch / 2 - 30;
+      const bg = scene.add.graphics();
+      bg.fillStyle(got ? 0x2a3418 : 0x0b0f27, 1);
+      bg.fillCircle(bx, by, 22);
+      bg.lineStyle(3, got ? 0x9dff5c : 0xffd36b, 0.9);
+      bg.strokeCircle(bx, by, 22);
+      c.add(bg);
+      const ic = milestoneIcon(scene, s, m, 32);
+      (ic as unknown as Phaser.GameObjects.Components.Transform).setPosition?.(bx, by);
+      ic.setData('icon', true);
+      c.add(ic);
+    }
+  });
   return { c, h };
+}
+
+/** Полоса из 14 делений: зажжённые — тёплые. */
+function progressBar(scene: Phaser.Scene, lit: number, width: number) {
+  const g = scene.add.graphics();
+  const gap = 6;
+  const seg = (width - gap * 13) / 14;
+  for (let i = 0; i < 14; i++) {
+    const x = -width / 2 + i * (seg + gap);
+    g.fillStyle(i < lit ? 0xffb84d : 0x0b0f27, 1);
+    g.fillRoundedRect(x, -12, seg, 24, 8);
+  }
+  return g;
 }
 
 export interface TrailPanelOpts {
@@ -70,48 +140,54 @@ export interface TrailPanelOpts {
 
 export function showTrailPanel(scene: Phaser.Scene, o: TrailPanelOpts): Modal {
   const s = trailStatus();
-  const m = new Modal(scene, { w: 940, accent: 0xffb84d, onClose: o.onClose });
-  m.title(t('trail_title'), 58, '#ffd36b');
-  // Серия и заморозка — одной строкой со значками.
-  const row = scene.add.container(0, 0);
-  const g = scene.add.graphics();
-  drawTrailLantern(g, -m.inner / 2 + 26, 0, 22, s.streak > 0);
-  row.add(g);
-  row.add(uiText(scene, -m.inner / 2 + 60, 0, t('trail_streak', { n: s.streak, best: Math.max(s.best, s.streak) }), { w: m.inner * 0.55, lines: 2, size: 32, color: C.text, bold: true, originX: 0, align: 'left' }));
-  drawSnowflake(g, m.inner * 0.08 + 22, 0, 18, s.freezeReady ? 0xcfe6ff : 0x5a6290);
-  row.add(uiText(scene, m.inner * 0.08 + 52, 0, t(s.freezeReady ? 'trail_freeze_ready' : 'trail_freeze_used'), { w: m.inner * 0.42 - 52, lines: 2, size: 26, color: s.freezeReady ? '#cfe6ff' : C.textDim, bold: false, originX: 0, align: 'left' }));
-  m.add(row, 76, 18);
-  const cal = calendar(scene, m.inner, s.day, new Set(s.state.done), new Set(s.state.frozen));
-  m.add(cal.c, cal.h, 18);
-  // Прогресс до следующей вещи «Путника».
-  const prog = scene.add.container(0, 0);
-  const pg = scene.add.graphics();
-  prog.add(pg);
-  pg.fillStyle(0x1e2448, 1);
-  pg.fillRoundedRect(-m.inner / 2, -66, m.inner, 132, 28);
-  if (s.nextItem) {
-    prog.add(itemIcon(scene, s.nextItem, 104).setPosition(-m.inner / 2 + 76, 0));
-    prog.add(uiText(scene, -m.inner / 2 + 146, -26, t('trail_next_item', { name: tk(`item.${s.nextItem}`), n: s.daysToItem }), { w: m.inner - 176, lines: 2, size: 28, color: C.text, bold: true, originX: 0, align: 'left' }));
-    const done = s.streak % STREAK_ITEM_EVERY;
-    const bw = m.inner - 176;
-    const bx = -m.inner / 2 + 146;
-    pg.fillStyle(0x0b0f27, 1);
-    pg.fillRoundedRect(bx, 24, bw, 22, 11);
-    if (done > 0) {
-      pg.fillStyle(0xffb84d, 1);
-      pg.fillRoundedRect(bx, 24, Math.max(22, (bw * done) / STREAK_ITEM_EVERY), 22, 11);
-    }
-    prog.add(uiText(scene, bx + bw - 4, 35, `${done}/${STREAK_ITEM_EVERY}`, { w: 90, lines: 1, size: 20, color: '#2a1a05', bold: true, originX: 1, align: 'right' }));
-  } else {
-    prog.add(uiText(scene, 0, 0, t('trail_collection_done', { n: 3 }), { w: m.inner - 40, lines: 2, size: 28, color: C.text, bold: true }));
-  }
-  m.add(prog, 132, 20);
+  const m = new Modal(scene, { w: 950, accent: 0xffb84d, onClose: o.onClose });
+  m.title(t('trail_title'), TYPE.title, '#ffd36b');
+  // Крупно: «Зажжено 5 из 14» и полоса из 14 делений.
+  m.text(t('trail_lit', { n: s.lit, total: s.days.length }), TYPE.number, C.text, 1, true);
+  m.add(progressBar(scene, s.lit, m.inner), 24);
+  // Серия — маленькой строкой; рядом снежинка заморозки с цифрой, пояснение — по тапу.
+  const streak = uiText(scene, 0, 0, s.streak > 0 ? t('trail_streak_short', { n: s.streak }) : t('trail_streak_start'), { w: m.inner - 160, size: TYPE.body, color: '#ffd36b', bold: true, lines: 1 });
+  const fz = scene.add.container(0, 0);
+  const fg = scene.add.graphics();
+  fg.fillStyle(0x1a2a48, 1);
+  fg.fillRoundedRect(-58, -32, 116, 64, 32);
+  drawSnowflake(fg, -22, 0, 20, s.freezeReady ? 0xcfe6ff : 0x5a6290);
+  fz.add([fg, uiText(scene, 22, 0, s.freezeReady ? '1' : '0', { w: 40, size: TYPE.body, color: s.freezeReady ? '#cfe6ff' : C.textDim, bold: true, lines: 1 })]);
+  fz.setSize(116, 64).setInteractive({ useHandCursor: true });
+  fz.on('pointerup', () => freezeTip(scene, m, fz, s.freezeReady));
+  m.row([{ obj: streak, w: streak.width * streak.scaleX }, { obj: fz, w: 116 }], 64, SPACE.gap + 8);
+  // Сетка шире полей окна (клетки ≥ 44 pt): по 14 pt от края окна.
+  const grid = lanternGrid(scene, s, m.w - 2 * 14 * PT * (360 / 390));
+  m.add(grid.c, grid.h);
   if (!s.done) {
-    m.rich(t('trail_reward', { coins: Math.round(avgLevelCoins() * remote('daily_coin_mult')) }), 36, '#ffd36b');
-    m.buttons([new Button(scene, 0, 0, { w: 420, h: 130, icon: 'play', label: t('trail_go'), primary: true, fontSize: 52, onClick: () => (m.close(true), o.onGo()) })]);
+    const btn = buttonRichLabel(new Button(scene, 0, 0, { w: 560, h: 130, primary: true, onClick: () => (m.close(true), o.onGo()) }), t('trail_go_reward', { coins: trailCoins() }), TYPE.number);
+    m.buttons([btn]);
   } else {
-    m.text(t('trail_done_today', { time: timerText(s.msToNext) }), 34, '#c8ff7a', 2, true);
-    m.buttons([new Button(scene, 0, 0, { w: 320, h: 110, label: t('rule_ok'), onClick: () => m.close() })]);
+    const done = new Button(scene, 0, 0, { w: 560, h: 120, label: t('trail_done_button', { time: timerText(s.msToNext) }), fontSize: TYPE.body, onClick: () => m.close() });
+    m.buttons([done]);
   }
   return m.open();
 }
+
+/** Всплывающее пояснение заморозки над значком (само исчезает через 3 с или по тапу). */
+function freezeTip(scene: Phaser.Scene, m: Modal, anchor: Phaser.GameObjects.Container, ready: boolean) {
+  const old = m.body.getByName('freezeTip');
+  if (old) return old.destroy();
+  const w = Math.min(m.inner, 700);
+  const label = uiText(scene, 0, 0, t(ready ? 'trail_freeze_ready' : 'trail_freeze_used'), { w: w - 2 * SPACE.card, size: TYPE.body, color: C.text, lines: 3 });
+  const h = label.height + 2 * SPACE.card;
+  const tip = scene.add.container(0, 0).setName('freezeTip');
+  const g = scene.add.graphics();
+  g.fillStyle(0x0b0f27, 0.97);
+  g.fillRoundedRect(-w / 2, -h / 2, w, h, 26);
+  g.lineStyle(3, 0xcfe6ff, 0.8);
+  g.strokeRoundedRect(-w / 2, -h / 2, w, h, 26);
+  tip.add([g, label]);
+  const p = anchor.getWorldTransformMatrix();
+  const local = m.body.getWorldTransformMatrix().applyInverse(p.tx, p.ty);
+  tip.setPosition(Math.max(-m.inner / 2 + w / 2, Math.min(m.inner / 2 - w / 2, local.x)), local.y + 32 + h / 2 + 12);
+  m.body.add(tip);
+  tip.setSize(w, h).setInteractive().on('pointerup', () => tip.destroy());
+  scene.time.delayedCall(3000, () => tip.active && tip.destroy());
+}
+

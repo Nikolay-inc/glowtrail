@@ -1,12 +1,17 @@
-// «Ежедневная тропа» (Р3б): один уровень в день, серия дней подряд, бесплатная «заморозка» раз в неделю, награды
-// серии (каждые 3 дня — свет, каждые 7 — вещь коллекции «Путник»). Чистые функции без Phaser — покрыты тестами;
-// запись в сохранение и лог — src/meta.ts (trail*), окно — src/ui/trailPanel.ts.
+// «Ежедневная тропа» (Р3б): один уровень в день. «Тропа из 14 фонарей»: период — две недели с понедельника
+// по воскресенье следующей недели (по местному времени, одинаково для всех — от PERIOD_EPOCH); каждый пройденный
+// день периода зажигает фонарь. Награды — за число зажжённых фонарей в периоде (не обязательно подряд):
+// 3 — свет, 7 — вещь коллекции «Путник», 14 — сундук (вторая вещь «Путника» и монеты); каждая — один раз за период.
+// Новый период — прошлые фонари гаснут, награды остаются. Серия дней подряд — для напоминаний, бонуса «3 дня
+// подряд = +1 свет» и статистики; бесплатная «заморозка» раз в неделю спасает только серию (фонарь не зажигает).
+// Чистые функции без Phaser — покрыты тестами; запись в сохранение и лог — src/modes.ts (trail*),
+// окно — src/ui/trailPanel.ts.
 //
 // Серия считается из множества пройденных дней (и замороженных), а не хранится счётчиком: так слияние двух
 // устройств — просто объединение, а перевод часов не ломает серию. Дни «из будущего» (часы переводили вперёд)
 // в серии и календаре не учитываются, пока не наступят; пройти один и тот же день дважды нельзя.
 
-import { addDays, isValidDay, mondayOf } from './calendar';
+import { addDays, dayNum, isValidDay, mondayOf } from './calendar';
 
 export interface TrailState {
   /** Пройденные дни (YYYY-MM-DD), по возрастанию. */
@@ -15,15 +20,57 @@ export interface TrailState {
   frozen: string[];
   /** Лучшая серия. */
   best: number;
+  /** Полученные награды периодов: начало периода (понедельник) → пороги фонарей (3, 7, 14). */
+  claims: Record<string, number[]>;
+  /** Начало последнего периода, который игрок видел (событие daily_period_start — один раз за период). */
+  period: string;
 }
 
-export const defaultTrail = (): TrailState => ({ done: [], frozen: [], best: 0 });
+export const defaultTrail = (): TrailState => ({ done: [], frozen: [], best: 0, claims: {}, period: '' });
+
+/** Длина периода тропы (дней) и его начало для всех: понедельник 2026-11-30, дальше каждые 14 дней. */
+export const PERIOD_DAYS = 14;
+export const PERIOD_EPOCH = '2026-11-30';
+/** Пороги наград периода: столько фонарей зажжено (не обязательно подряд). */
+export const MILESTONES = [3, 7, 14] as const;
+export type Milestone = (typeof MILESTONES)[number];
+/** Свет за 3 фонаря и монеты сундука за 14 (× глава — в src/modes.ts). */
+export const MILESTONE_LIGHT = 1;
+export const CHEST_COINS = 100;
+/** Сколько периодов помним полученные награды. */
+const CLAIMS_KEEP = 8;
+
+/** Начало периода, в который попадает день (понедельник; одинаково для всех часовых поясов — по местной дате). */
+export function periodStart(day: string): string {
+  const n = dayNum(day) - dayNum(PERIOD_EPOCH);
+  return addDays(PERIOD_EPOCH, Math.floor(n / PERIOD_DAYS) * PERIOD_DAYS);
+}
+
+/** 14 дней периода по порядку (Пн … Вс, Пн … Вс). */
+export const periodDays = (start: string) => Array.from({ length: PERIOD_DAYS }, (_, i) => addDays(start, i));
+
+/** Сколько фонарей зажжено в периоде дня today (пройденные дни периода, не позже today). */
+export function litCount(s: TrailState, today: string): number {
+  const start = periodStart(today);
+  return s.done.filter((d) => d >= start && d <= today).length;
+}
+
+/** Пороги, которых достигли, но награду ещё не получили. */
+export function pendingMilestones(s: TrailState, today: string): Milestone[] {
+  const got = new Set(s.claims[periodStart(today)] ?? []);
+  const lit = litCount(s, today);
+  return MILESTONES.filter((m) => lit >= m && !got.has(m));
+}
+
+const sortClaims = (c: Record<string, number[]>) => {
+  const keys = Object.keys(c).filter(isValidDay).sort().slice(-CLAIMS_KEEP);
+  return Object.fromEntries(keys.map((k) => [k, [...new Set(c[k].filter((m) => (MILESTONES as readonly number[]).includes(m)))].sort((a, b) => a - b)]));
+};
 
 /** Сколько дней помним (календарь показывает месяц, серия длиннее — уже в best). */
 export const TRAIL_KEEP = 400;
-/** Награды серии: свет каждые 3 дня подряд, вещь «Путника» — каждые 7. */
+/** Бонус серии: свет каждые 3 дня подряд. */
 export const STREAK_LIGHT_EVERY = 3;
-export const STREAK_ITEM_EVERY = 7;
 /** Свет вместо вещи, когда вся коллекция «Путник» уже собрана. */
 export const COLLECTION_DONE_LIGHT = 3;
 
@@ -36,14 +83,22 @@ export function normalizeTrail(raw: unknown): TrailState {
   if (Array.isArray(r.done)) t.done = sortDays(r.done as string[]);
   if (Array.isArray(r.frozen)) t.frozen = sortDays((r.frozen as string[]).filter((d) => !t.done.includes(d)));
   t.best = typeof r.best === 'number' && Number.isFinite(r.best) && r.best > 0 ? Math.floor(r.best) : 0;
+  if (typeof r.claims === 'object' && r.claims !== null && !Array.isArray(r.claims)) {
+    const c: Record<string, number[]> = {};
+    for (const [k, v] of Object.entries(r.claims as Record<string, unknown>)) if (Array.isArray(v)) c[k] = v.filter((x): x is number => typeof x === 'number');
+    t.claims = sortClaims(c);
+  }
+  t.period = isValidDay(r.period) ? r.period : '';
   return t;
 }
 
-/** Слияние устройств: пройденное и замороженное — объединение, лучшая серия — максимум. */
+/** Слияние устройств (берём лучшее): пройденное, замороженное и полученные награды — объединение, серия — максимум. */
 export function mergeTrail(a: TrailState, b: TrailState): TrailState {
   const done = sortDays([...a.done, ...b.done]);
   const doneSet = new Set(done);
-  return { done, frozen: sortDays([...a.frozen, ...b.frozen].filter((d) => !doneSet.has(d))), best: Math.max(a.best, b.best) };
+  const claims: Record<string, number[]> = { ...a.claims };
+  for (const [k, v] of Object.entries(b.claims)) claims[k] = [...(claims[k] ?? []), ...v];
+  return { done, frozen: sortDays([...a.frozen, ...b.frozen].filter((d) => !doneSet.has(d))), best: Math.max(a.best, b.best), claims: sortClaims(claims), period: a.period > b.period ? a.period : b.period };
 }
 
 export const doneOn = (s: TrailState, day: string) => s.done.includes(day);
@@ -88,20 +143,49 @@ export interface TrailWin {
   streak: number;
   /** День, закрытый заморозкой при этом прохождении (или null). */
   frozen: string | null;
-  /** Награды серии: +свет (каждые 3 дня) и вещь (каждые 7 дней). */
+  /** Свет за серию: +1 каждые 3 дня подряд. */
   streakLight: number;
-  streakItem: boolean;
+  /** Начало периода и номер зажжённого фонаря в нём (1–14). */
+  period: string;
+  lantern: number;
+  /** Пороги наград, достигнутые этим прохождением (уже отмечены полученными в state). */
+  milestones: Milestone[];
 }
 
 /** Тропа сегодня пройдена. null — уже была пройдена сегодня (награда — только за первое прохождение дня). */
 export function completeTrail(s0: TrailState, today: string): TrailWin | null {
   if (doneOn(s0, today)) return null;
   const { state: s, frozen } = syncTrail(s0, today);
-  const state = { ...s, done: sortDays([...s.done, today]), frozen: s.frozen.filter((d) => d !== today) };
+  const state: TrailState = { ...s, done: sortDays([...s.done, today]), frozen: s.frozen.filter((d) => d !== today) };
   const streak = streakOf(state, today);
   state.best = Math.max(state.best, streak);
-  return { state, streak, frozen, streakLight: streak % STREAK_LIGHT_EVERY === 0 ? 1 : 0, streakItem: streak % STREAK_ITEM_EVERY === 0 };
+  const period = periodStart(today);
+  const milestones = pendingMilestones(state, today);
+  if (milestones.length) state.claims = sortClaims({ ...state.claims, [period]: [...(state.claims[period] ?? []), ...milestones] });
+  return { state, streak, frozen, streakLight: streak % STREAK_LIGHT_EVERY === 0 ? 1 : 0, period, lantern: litCount(state, today), milestones };
 }
 
-/** Сколько дней серии до следующей вещи (1–7). */
-export const daysToItem = (streak: number) => STREAK_ITEM_EVERY - (streak % STREAK_ITEM_EVERY);
+/** Новый период: игрок впервые видит его (событие daily_period_start). Возвращает состояние с отметкой или null. */
+export function enterPeriod(s: TrailState, today: string): TrailState | null {
+  const p = periodStart(today);
+  return s.period === p ? null : { ...s, period: p };
+}
+
+/**
+ * Модель для экономики: сколько дней нужно игроку, проходящему тропу по шаблону недели (week[i] — пройден ли
+ * i-й день недели, с понедельника), чтобы собрать коллекцию «Путник» (n вещей). null — за limit дней не собрать.
+ */
+export function daysToCollect(week: readonly boolean[], n: number, limit = 730): number | null {
+  let s = defaultTrail();
+  let got = 0;
+  for (let k = 0; k < limit; k++) {
+    const day = addDays(PERIOD_EPOCH, k);
+    if (!week[k % 7]) continue;
+    const r = completeTrail(s, day);
+    if (!r) continue;
+    s = r.state;
+    for (const m of r.milestones) if (m === 7 || m === 14) got++;
+    if (got >= n) return k + 1;
+  }
+  return null;
+}

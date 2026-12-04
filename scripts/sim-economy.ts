@@ -37,12 +37,15 @@ import {
   SHOP_ITEMS,
   simulate3,
   STREET_PRICES,
+  TRAIL_PROFILES,
   STREETS_PER_DISTRICT,
   WEEKLY_QUEST,
   wardrobeTotal,
   type ModelLevel,
   type SimResult,
 } from '../src/core/economyModel';
+import { CHEST_COINS, daysToCollect, MILESTONE_LIGHT } from '../src/core/trail';
+import { TRAIL_ITEMS } from '../src/core/wardrobe';
 
 // Настоящие уровни: глава 1 — «Долина» (1–30), глава 2 — «Туманный лес» (31–60); глава 3 — по плану модели.
 const ch1: ModelLevel[] = LEVELS.slice(0, 90).map((l) => ({ num: l.num, chapter: l.num <= 30 ? 1 : l.num <= 60 ? 2 : 3, rating: l.metrics?.rating ?? 3, fireflies: l.fireflies.length, infinite: l.tileSet !== null }));
@@ -179,6 +182,28 @@ for (const r of adRuns) {
 p();
 
 // ---------------------------------------------------------------------------
+// «Тропа из 14 фонарей»: коллекция «Путник» и хвост с тропой
+
+const TRAIL_NAMES: Record<string, string> = { every: 'каждый день', '5of7': '5 дней из 7', '3of7': '3 дня из 7' };
+p('## Тропа дня: 14 фонарей за 2 недели');
+p();
+p(`Период — 2 недели (пн … вс). Награды за фонари периода: 3 — +${MILESTONE_LIGHT} свет, 7 — вещь «Путника», 14 — сундук: вторая вещь и ${CHEST_COINS} мон. × глава. Коллекция «Путник» — ${TRAIL_ITEMS.length} вещей.`);
+p();
+p(head(['Профиль тропы', 'Фонарей за период', 'Вещей за период', 'Коллекция «Путник»']));
+const collect: Record<string, number | null> = {};
+for (const tp of TRAIL_PROFILES) {
+  const lit = tp.week.filter(Boolean).length * 2;
+  collect[tp.id] = daysToCollect(tp.week, TRAIL_ITEMS.length);
+  const d = collect[tp.id];
+  p(row([TRAIL_NAMES[tp.id], lit, (lit >= 7 ? 1 : 0) + (lit >= 14 ? 1 : 0), d === null ? 'не собрать (до 7 фонарей не доходит)' : `${d} дн. (~${(d / 30).toFixed(1)} мес.)`]));
+}
+p();
+const trailRuns = TRAIL_PROFILES.map((tp) => ({ tp, r: simulate3(ch1, avgP, 15, { ads: 2, trail: tp.week }) }));
+p(head(['Средний, 15 мин/день, 2 ролика + тропа', 'Хвост: постройки ур. 3, улицы, украшение в слоте', 'Всё вместе']));
+for (const { tp, r } of trailRuns) p(row([TRAIL_NAMES[tp.id], dd(tailOf(r)), dd(r.tailDays)]));
+p();
+
+// ---------------------------------------------------------------------------
 // Цели
 
 const problems: string[] = [];
@@ -216,11 +241,21 @@ const avgAds5 = adRuns.find((r) => r.profile === 'average' && r.extra === 15 && 
 const tail5 = tailOf(avgAds5);
 if (tail5 === null || tail5 < 14) problems.push(`средний с 15 мин и 5 роликами: хвост ${dd(tail5)} (нужно не меньше 14 дней)`);
 
+// Тропа: коллекция «Путник» — ~2 месяца у «каждый день», 3–4 месяца у «5 дней из 7»; хвост с тропой и 2 роликами ≥ 14 дней.
+const ce = collect.every;
+if (ce === null || ce < 50 || ce > 65) problems.push(`тропа «каждый день»: коллекция «Путник» за ${ce === null ? 'никогда' : `${ce} дн.`} (нужно ~2 месяца: 50–65 дней)`);
+const c5 = collect['5of7'];
+if (c5 === null || c5 < 90 || c5 > 122) problems.push(`тропа «5 дней из 7»: коллекция «Путник» за ${c5 === null ? 'никогда' : `${c5} дн.`} (нужно 3–4 месяца)`);
+for (const { tp, r } of trailRuns) {
+  const tl = tailOf(r);
+  if (tl === null || tl < 14) problems.push(`средний с 15 мин, 2 роликами и тропой «${TRAIL_NAMES[tp.id]}»: хвост ${dd(tl)} (нужно не меньше 14 дней)`);
+}
+
 console.log(out.join('\n'));
 if (problems.length) {
   console.log(`\n✗ Цели экономики не выполнены:\n${problems.map((x) => `  - ${x}`).join('\n')}`);
   process.exit(1);
 }
 console.log(
-  `\n✓ Цели экономики выполнены: средний ${avg0.chapters.map((c) => pct(c.share)).join('/')} и слабый ${weak0.chapters.map((c) => pct(c.share)).join('/')} построек без перепрохождений; гардероб ${w1} → ${w3} (с 15 мин ${w3x}), стили поля ${f1} → ${f3}, первая вещь на ${Math.round(avg0.firstItemAt!)} мин; свет в конце глав ≤ ${Math.max(...avg0.chapters.map((c) => c.lightLeft))} (с 15 мин ≤ ${Math.max(...avg15.chapters.map((c) => c.lightLeft))}); хвост ${Math.max(m.buildings!, m.streets!, m.decorOne!)} дн. (с 5 роликами в день — ${tail5} дн.); паузы ≤ 5 мин; уровни не блокируются.`,
+  `\n✓ Цели экономики выполнены: средний ${avg0.chapters.map((c) => pct(c.share)).join('/')} и слабый ${weak0.chapters.map((c) => pct(c.share)).join('/')} построек без перепрохождений; гардероб ${w1} → ${w3} (с 15 мин ${w3x}), стили поля ${f1} → ${f3}, первая вещь на ${Math.round(avg0.firstItemAt!)} мин; свет в конце глав ≤ ${Math.max(...avg0.chapters.map((c) => c.lightLeft))} (с 15 мин ≤ ${Math.max(...avg15.chapters.map((c) => c.lightLeft))}); хвост ${Math.max(m.buildings!, m.streets!, m.decorOne!)} дн. (с 5 роликами в день — ${tail5} дн., с тропой и 2 роликами — от ${Math.min(...trailRuns.map((x) => tailOf(x.r) ?? 0))} дн.); «Путник» — ${ce} дн. каждый день, ${c5} дн. 5 из 7; паузы ≤ 5 мин; уровни не блокируются.`,
 );

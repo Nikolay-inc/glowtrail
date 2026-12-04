@@ -281,14 +281,30 @@ const COZY_LIST = [...COZY_ITEMS];
 /** Монет в стартовом наборе (src/core/shop.ts PRODUCT_GRANTS.starter) и его вещь. */
 export const STARTER_COINS = 500;
 export const STARTER_ITEM_ID = 'trail-aurora';
+/** Тропа дня: с какого уровня, длина периода, множитель монет (remote daily_coin_mult) и монеты сундука периода. */
+export const TRAIL_FROM = 12;
+export const TRAIL_PERIOD = 14;
+export const TRAIL_COIN_MULT = 1.25;
+export const TRAIL_CHEST_COINS = 100;
+/** Сколько минут занимает уровень тропы (из бюджета «+мин в день»). */
+export const TRAIL_MINUTES = 5;
+/** Профили тропы для модели: каждый день, 5 дней из 7 (будни), 3 дня из 7 (пн, ср, пт). */
+export const TRAIL_PROFILES: readonly { id: string; week: readonly boolean[] }[] = [
+  { id: 'every', week: [true, true, true, true, true, true, true] },
+  { id: '5of7', week: [true, true, true, true, true, false, false] },
+  { id: '3of7', week: [true, false, true, false, true, false, false] },
+];
 
 /**
  * opts.ads — роликов с наградой в день (Р4): каждый удваивает монеты — сначала награду дня (если это монеты),
  * потом монеты за уровни этого дня (первое прохождение, улучшение, повтор) — самое ценное место для игрока, поэтому
  * модель — верхняя оценка (подсказки и «+3 плитки» за ролик монет не дают). opts.starterAt — после какого уровня куплен
  * стартовый набор (500 монет и вещь; подсказки и «Без рекламы» на монеты не влияют).
+ * opts.trail — «Тропа из 14 фонарей» по шаблону недели (trail[i] — проходит ли игрок тропу в i-й день недели,
+ * с понедельника; с уровня TRAIL_AFTER): монеты среднего уровня × 1,5 (× глава; ролик удваивает), +1 свет,
+ * +1 свет за 3 дня подряд, за 3 фонаря периода — свет, за 14 — монеты сундука (вещи «Путника» — не из магазина).
  */
-export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts: { tailMaxDays?: number; ads?: number; starterAt?: number } = {}): SimResult {
+export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts: { tailMaxDays?: number; ads?: number; starterAt?: number; trail?: readonly boolean[] } = {}): SimResult {
   const adsPerDay = opts.ads ?? 0;
   let adsLeft = adsPerDay;
   let adCoins = 0;
@@ -396,7 +412,33 @@ export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts:
     }
   };
 
-  /** Новый день: награда дня, сундук площади. */
+  // Тропа: день недели (0 — понедельник), дней подряд, фонарей в текущем периоде.
+  let trailDay = 0;
+  let trailRun = 0;
+  let trailLit = 0;
+  /** Минуты, которые тропа заняла сегодня (из того же бюджета перепрохождений). */
+  let trailMin = 0;
+  const trailPlay = () => {
+    trailMin = 0;
+    const week = opts.trail;
+    if (!week) return;
+    const k = trailDay++;
+    if (k % TRAIL_PERIOD === 0) trailLit = 0;
+    if (curLevel < TRAIL_FROM || !week[k % 7]) {
+      trailRun = 0;
+      return;
+    }
+    trailMin = TRAIL_MINUTES;
+    trailRun++;
+    trailLit++;
+    const mult = CHAPTERS[chapterIdx].coinMult;
+    const tc = Math.round(20 * TRAIL_COIN_MULT * mult);
+    coins += tc + adDouble(tc);
+    light += 1 + (trailRun % 3 === 0 ? 1 : 0) + (trailLit === 3 ? 1 : 0);
+    if (trailLit === 14) coins += Math.round(TRAIL_CHEST_COINS * mult);
+  };
+
+  /** Новый день: награда дня, сундук площади, тропа (если играет). */
   const newDay = () => {
     day++;
     dayNew = 0;
@@ -406,6 +448,7 @@ export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts:
     if ('coins' in r) coins += r.coins + adDouble(r.coins);
     else if ('item' in r && !reward(r.item)) coins += r.orCoins;
     if (bon().chestTier) openChest();
+    trailPlay();
   };
 
   /** Купить в слот k вариант v. */
@@ -750,7 +793,8 @@ export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts:
     const maxDays = opts.tailMaxDays ?? 400;
     for (let k = 1; k <= maxDays; k++) {
       newDay();
-      replayRound(extra);
+      // Уровень тропы — из тех же минут в день, что и перепрохождения.
+      replayRound(Math.max(0, extra - trailMin));
       for (let n = 0; n < 6; n++) spend(true);
       mark(k);
       if (everything()) {

@@ -24,6 +24,10 @@ import { loadProducts, setMonetization } from '../monetization/index';
 import { noStore, testStore } from '../monetization/store';
 import { showBuyCoins, showStarterOffer } from '../ui/storeUi';
 import { localDay } from '../profile';
+import { periodDays, periodStart } from '../core/trail';
+import { todayStr } from '../modes';
+import { showTrailPanel } from '../ui/trailPanel';
+import { showHikePanel } from '../ui/hikePanel';
 import { overlap, type Box } from '../ui/gesture';
 import { ellipsisLog, type UIBox } from '../ui/UIText';
 
@@ -530,6 +534,35 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   // Резерв: плитка лежит в резерве (ниша справа от лотка, бирюзовая рамка, подпись «Резерв»); и пустой резерв.
   v['level-reserve'] = () => levelView(11, (st) => applyAction(st, { type: 'stash', slot: 0, to: 0 }));
   v['level-reserve-empty'] = () => levelView(6);
+  // «Тропа из 14 фонарей»: часть дней периода пройдена, один — спасён заморозкой; сегодня — не пройдено / пройдено.
+  const trailSetup = (todayDone: boolean) => {
+    const today = todayStr();
+    const start = periodStart(today);
+    const days = periodDays(start).filter((d) => d < today);
+    SaveService.update((d) => {
+      const done = days.filter((_, i) => i % 3 !== 1);
+      const frozen = days.filter((_, i) => i % 3 === 1).slice(0, 1);
+      // Награда дня уже забрана — её окно не откроется поверх тропы.
+      d.economy = { ...d.economy, daily: { ...d.economy.daily, lastDay: localDay(new Date()) }, trail: { ...d.economy.trail, done: todayDone ? [...done, today] : done, frozen, best: 5 } };
+    });
+  };
+  for (const done of [false, true]) {
+    v[done ? 'trail-panel-done' : 'trail-panel'] = async () => {
+      trailSetup(done);
+      const s = await start('Menu');
+      showTrailPanel(s, { onGo: () => undefined });
+      await sleep(500);
+    };
+  }
+  v['hike-panel'] = async () => {
+    const s = await start('Menu');
+    showHikePanel(s, { onGo: () => undefined });
+    await sleep(500);
+  };
+  v['map-modes'] = async () => {
+    trailSetup(false);
+    await start('Menu');
+  };
   v['goal-card-forest'] = async () => void (await forestLevel(59));
   v['almost-shadow'] = async () => {
     const s = await forestLevel(40);

@@ -152,7 +152,7 @@ export function addModeCards(scene: Phaser.Scene, cx: number, y: number, depth: 
     const update = () => {
       if (kind === 'trail') {
         const s = trailStatus();
-        setFitted(sub, s.done ? t('trail_card_done', { time: timerText(s.msToNext) }) : s.streak > 0 ? t('trail_card_streak', { n: s.streak }) : t('trail_card_go'), subOpts);
+        setFitted(sub, s.done ? t('trail_card_done', { time: timerText(s.msToNext) }) : s.lit > 0 ? t('trail_card_lit', { n: s.lit }) : t('trail_card_go'), subOpts);
         badge.setVisible(trailAvailable());
       } else {
         const h = hikeStatus();

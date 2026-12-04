@@ -5,7 +5,7 @@
 import { countdown, dailyIndex, dailyNumber, dayOf, hikeIndex, hikeWindow, nextMidnight, type HikeWindow } from './core/calendar';
 import { grant, lightBalance } from './core/economy';
 import { canContinue, continueHike, hikeComplete, hikeFor, hikeOver, HIKE_CONTINUE_LIGHT, HIKE_REWARDS, loseLight, startHike, winStage, type HikeState, type HikeVariant } from './core/hike';
-import { COLLECTION_DONE_LIGHT, completeTrail, daysToItem, doneOn, freezeAvailable, streakOf, syncTrail, type TrailState } from './core/trail';
+import { CHEST_COINS, COLLECTION_DONE_LIGHT, completeTrail, doneOn, enterPeriod, freezeAvailable, litCount, MILESTONE_LIGHT, PERIOD_DAYS, periodDays, periodStart, streakOf, syncTrail, type Milestone, type TrailState } from './core/trail';
 import { grantItem, HIKE_ITEMS, nextOf, TRAIL_ITEMS } from './core/wardrobe';
 import type { Level } from './core/types';
 import { remote } from './analytics/remoteConfig';
@@ -56,10 +56,20 @@ export const avgLevelCoins = () => Math.round(20 * rewardMult());
 // ---------------------------------------------------------------------------
 // «Ежедневная тропа»
 
-/** Заморозить вчерашний пропуск, если можно (при открытии карты и окна тропы). Возвращает замороженный день. */
+/**
+ * При открытии карты и окна тропы: новый период (событие daily_period_start — один раз) и заморозка вчерашнего
+ * пропуска, если можно. Возвращает замороженный день.
+ */
 export function trailSync(): string | null {
   if (!trailUnlocked()) return null;
   const today = todayStr();
+  const entered = enterPeriod(SaveService.load().economy.trail, today);
+  if (entered) {
+    SaveService.update((d) => {
+      d.economy = { ...d.economy, trail: { ...d.economy.trail, period: entered.period } };
+      push(d, { ev: 'daily_period_start', item: entered.period });
+    });
+  }
   const res = syncTrail(SaveService.load().economy.trail, today);
   if (!res.frozen) return null;
   SaveService.update((d) => {
@@ -68,6 +78,9 @@ export function trailSync(): string | null {
   });
   return res.frozen;
 }
+
+/** Состояние дня в тропе из 14 фонарей. */
+export type LanternState = 'lit' | 'today' | 'missed' | 'frozen' | 'future';
 
 export interface TrailStatus {
   day: string;
@@ -78,10 +91,15 @@ export interface TrailStatus {
   streak: number;
   best: number;
   state: TrailState;
-  /** Следующая вещь «Путника» (null — собрана вся) и сколько дней серии до неё. */
+  /** Период: начало, 14 дней с состояниями, зажжено фонарей, полученные пороги наград. */
+  period: string;
+  days: { day: string; state: LanternState }[];
+  lit: number;
+  claimed: Milestone[];
+  /** Следующие две вещи «Путника» (для клеток 7 и 14; null — коллекция собрана). */
   nextItem: string | null;
-  daysToItem: number;
-  /** Заморозка этой недели ещё не использована. */
+  secondItem: string | null;
+  /** Заморозка этой недели ещё не использована (0 или 1). */
   freezeReady: boolean;
   /** До новой тропы (полночь), мс. */
   msToNext: number;
@@ -92,6 +110,12 @@ export function trailStatus(): TrailStatus {
   const d = SaveService.load();
   const s = d.economy.trail;
   const streak = streakOf(s, day);
+  const period = periodStart(day);
+  const done = new Set(s.done);
+  const frozen = new Set(s.frozen);
+  const days = periodDays(period).map((x) => ({ day: x, state: (done.has(x) && x <= day ? 'lit' : x === day ? 'today' : x > day ? 'future' : frozen.has(x) ? 'frozen' : 'missed') as LanternState }));
+  const owned = d.economy.wardrobe.owned;
+  const nextItem = nextOf(TRAIL_ITEMS, owned);
   return {
     day,
     number: dailyNumber(day),
@@ -100,12 +124,21 @@ export function trailStatus(): TrailStatus {
     streak,
     best: s.best,
     state: s,
-    nextItem: nextOf(TRAIL_ITEMS, d.economy.wardrobe.owned),
-    daysToItem: daysToItem(streak),
+    period,
+    days,
+    lit: litCount(s, day),
+    claimed: (s.claims[period] ?? []) as Milestone[],
+    nextItem,
+    secondItem: nextItem ? nextOf(TRAIL_ITEMS, [...owned, nextItem]) : null,
     freezeReady: freezeAvailable(s, day),
     msToNext: nextMidnight(clock()) - clock(),
   };
 }
+
+/** Монеты тропы за сегодня и монеты сундука периода (× глава). */
+export const trailCoins = () => Math.round(avgLevelCoins() * remote('daily_coin_mult'));
+export const trailChestCoins = () => Math.round(CHEST_COINS * rewardMult());
+export { PERIOD_DAYS };
 
 /** Тропа доступна для прохождения прямо сейчас (бейдж «!» на карточке). */
 export const trailAvailable = () => trailUnlocked() && !doneOn(SaveService.load().economy.trail, todayStr());
@@ -132,10 +165,13 @@ export async function trailLevel(day = todayStr()): Promise<TrailPick | null> {
 export interface TrailReward {
   coins: number;
   light: number;
-  /** Свет за серию (каждые 3 дня) — уже в light. */
+  /** Свет за серию (каждые 3 дня подряд) — уже в light. */
   streakLight: number;
-  /** Вещь «Путника» за 7 дней серии (или свет вместо неё, если коллекция собрана — тоже в light). */
-  item: string | null;
+  /** Вещи «Путника» за 7 и 14 фонарей (свет вместо них, если коллекция собрана, — в light; монеты сундука — в coins). */
+  items: string[];
+  /** Номер зажжённого фонаря в периоде и достигнутые пороги наград. */
+  lantern: number;
+  milestones: Milestone[];
   streak: number;
   frozen: string | null;
 }
@@ -145,27 +181,38 @@ export function trailWin(day: string, variant: Variant, stars: number): TrailRew
   const d0 = SaveService.load();
   const res = completeTrail(d0.economy.trail, day);
   if (!res) return null;
-  const coins = Math.round(avgLevelCoins() * remote('daily_coin_mult'));
+  let coins = trailCoins();
   let light = 1 + res.streakLight;
-  let item: string | null = null;
-  if (res.streakItem) {
-    item = nextOf(TRAIL_ITEMS, d0.economy.wardrobe.owned);
-    if (!item) light += COLLECTION_DONE_LIGHT;
+  const items: string[] = [];
+  const owned = [...d0.economy.wardrobe.owned];
+  for (const ms of res.milestones) {
+    if (ms === 3) light += MILESTONE_LIGHT;
+    else {
+      // 7 — вещь «Путника», 14 — сундук: вторая вещь и монеты. Коллекция собрана — свет вместо вещи.
+      const item = nextOf(TRAIL_ITEMS, owned);
+      if (item) {
+        items.push(item);
+        owned.push(item);
+      } else light += COLLECTION_DONE_LIGHT;
+      if (ms === 14) coins += trailChestCoins();
+    }
   }
   SaveService.update((d) => {
     let e = { ...d.economy, trail: res.state };
     e = grant(e, { coins });
     e = grant(e, { light });
-    if (item) e = { ...e, wardrobe: grantItem(e.wardrobe, item) };
+    for (const item of items) e = { ...e, wardrobe: grantItem(e.wardrobe, item) };
     d.economy = e;
     if (res.frozen) push(d, { ev: 'daily_freeze_used', item: res.frozen, length: res.streak });
     push(d, { ev: 'daily_win', day: dailyNumber(day), variant, stars });
     push(d, { ev: 'daily_streak', length: res.streak });
+    push(d, { ev: 'daily_lantern', amount: res.lantern, item: res.period });
+    for (const ms of res.milestones) push(d, { ev: 'daily_milestone', amount: ms, item: res.period });
     push(d, { ev: 'currency_earn', currency: 'coins', amount: coins, source: 'daily_trail' });
     push(d, { ev: 'currency_earn', currency: 'light', amount: light, source: 'daily_trail' });
-    if (item) push(d, { ev: 'wardrobe_buy', item, source: 'daily_trail', amount: 0 });
+    for (const item of items) push(d, { ev: 'wardrobe_buy', item, source: 'daily_trail', amount: 0 });
   });
-  return { coins, light, streakLight: res.streakLight + (res.streakItem && !item ? COLLECTION_DONE_LIGHT : 0), item, streak: res.streak, frozen: res.frozen };
+  return { coins, light, streakLight: res.streakLight, items, lantern: res.lantern, milestones: res.milestones, streak: res.streak, frozen: res.frozen };
 }
 
 /** «×2 монеты за ролик» в окне тропы: ещё столько же монет (свет не удваивается). */

@@ -23,7 +23,7 @@ export const REMOTE_DEFAULTS = {
   /** «Ночной поход» включён (Р3б). */
   hike_enabled: true,
   /** Монеты за тропу: × монеты среднего уровня текущего мира. */
-  daily_coin_mult: 1.5,
+  daily_coin_mult: 1.25,
   /** Продолжить поход после погасших огоньков — за ролик (false — за свет, как в вебе). */
   hike_continue_by_ad: true,
 } as const;
