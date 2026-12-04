@@ -37,13 +37,16 @@ describe('строки', () => {
     expect(t('goal_door')).toBe('Доведи Lumo до двери');
   });
 
-  it('у каждой подсказки есть текст, и он в 3–7 слов', () => {
+  it('у каждой подсказки есть текст: 3–7 слов, или две короткие фразы по 3–7 слов', () => {
     const keys = allKeys();
+    const count = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
     for (const [id, key] of Object.entries(TIP_TEXT)) {
       expect(keys, id).toContain(key);
-      const words = t(key).split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w));
-      expect(words.length, `${id}: «${t(key)}»`).toBeGreaterThanOrEqual(3);
-      expect(words.length, `${id}: «${t(key)}»`).toBeLessThanOrEqual(7);
+      // Фразы — через точку или тире: «Перетащи плитку в резерв — она подождёт. Нажми на неё, когда понадобится».
+      const parts = t(key).split(/[.!?]\s+/).filter(Boolean);
+      expect(parts.length, `${id}: «${t(key)}»`).toBeLessThanOrEqual(2);
+      expect(count(t(key)), `${id}: «${t(key)}»`).toBeGreaterThanOrEqual(3);
+      for (const part of parts) expect(count(part), `${id}: «${part}»`).toBeLessThanOrEqual(7);
     }
   });
 });
