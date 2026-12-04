@@ -131,7 +131,7 @@ const SLOTS: Record<DistrictId, [number, number][]> = {
     [40, 0.12], [325, 0.12], [715, 0.12], [355, 0.24], [70, 0.25], [1045, 0.31],
     [670, 0.35], [40, 0.43], [445, 0.5], [730, 0.5], [970, 0.5], [475, 0.63],
     [70, 0.65], [685, 0.65], [1045, 0.69], [370, 0.73], [40, 0.88], [325, 0.88],
-    [610, 0.88], [1045, 0.88], [40, 1.05], [265, 1.07], [745, 1.07], [1045, 1.07],
+    [610, 0.88], [1045, 0.88], [40, 1.05], [265, 1.07], [690, 1.14], [1045, 1.07],
   ],
 };
 
@@ -143,7 +143,7 @@ const STREET_SIGN: Record<DistrictId, [number, number][]> = {
 };
 
 /** Масштаб построек и украшений по высоте свободной области (на коротких экранах — помельче, без наложений). */
-const mapScale = (h: number) => Phaser.Math.Clamp(h / 1100, 0.7, 1.25);
+const mapScale = (h: number) => Phaser.Math.Clamp(h / 1100, 0.8, 1.25);
 
 const DISTRICT_ORDER: DistrictId[] = ['valley', 'forest', 'mountain'];
 
@@ -204,7 +204,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Шапка — 4 ряда по общему стеку (отступ между рядами ≥ 12 pt): район со стрелками; валюты и бонусы;
     // полоса уюта с сундучком; плашка ближайшей цели. Карта начинается под шапкой.
     this.rows = villageHeaderRows(topY);
-    this.yTop = this.rows.bottom + 60;
+    this.yTop = this.rows.bottom + 30;
     this.yBot = rowY - 300;
     this.goalY = this.rows.goal;
     this.header = this.add.container(0, 0).setDepth(22);

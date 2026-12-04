@@ -599,16 +599,16 @@ function questCard(host: VillageHost, m: Modal, q: Quest, weekly: boolean, rerol
   const gap = SPACE.gap;
   const c = host.add.container(0, 0);
   const done = q.progress >= q.target;
-  const resW = 120;
+  const resW = 104;
   const rewW = 210;
   const tw = w - 2 * pad - resW - rewW - 2 * gap;
-  const tag = weekly ? uiText(host, 0, 0, t('quest_weekly'), { w: tw, size: TYPE.caption, color: '#d8b8ff', bold: true, originX: 0, align: 'left', lines: 1 }) : null;
+  const tag = weekly ? uiText(host, 0, 0, t('quest_weekly'), { w: tw, size: TYPE.caption, color: '#d8b8ff', bold: true, originX: 0, align: 'left', lines: 2 }) : null;
   const qt = uiText(host, 0, 0, questText(q), { w: tw, lines: 2, size: TYPE.body, color: q.claimed ? C.textDim : C.text, bold: true, originX: 0, align: 'left' });
   const who = uiText(host, 0, 0, residentName(q.resident), { w: tw, size: TYPE.caption, color: C.textDim, originX: 0, align: 'left', lines: 2 });
-  const tagH = tag ? TYPE.caption * 1.3 + 6 : 0;
+  const tagH = tag ? tag.height + 6 : 0;
   const colH = tagH + qt.height + 6 + who.height;
   const topH = Math.max(resW, colH);
-  const row2H = 84;
+  const row2H = 76;
   const h = pad + topH + gap + row2H + pad;
   const g = host.add.graphics();
   g.fillStyle(q.claimed ? 0x1a1e3a : weekly ? 0x2e2440 : C.card, 1);
@@ -622,7 +622,7 @@ function questCard(host: VillageHost, m: Modal, q: Quest, weekly: boolean, rerol
   const tx = -w / 2 + pad + resW + gap;
   let ty = top + (topH - colH) / 2;
   if (tag) {
-    tag.setPosition(tx, ty + (TYPE.caption * 1.3) / 2);
+    tag.setPosition(tx, ty + tag.height / 2);
     c.add(tag);
     ty += tagH;
   }
@@ -663,7 +663,6 @@ export function showQuests(host: VillageHost) {
   const qs = quests();
   const m = newModal(host, 980);
   m.title(t('quests_title'));
-  m.text(t('quests_text'), TYPE.caption, C.textDim, 2);
   const rr = rerollsLeft();
   for (const q of qs.daily) questCard(host, m, q, false, rr);
   if (qs.weekly) questCard(host, m, qs.weekly, true, 0);

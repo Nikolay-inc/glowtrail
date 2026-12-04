@@ -38,7 +38,8 @@ export function showNameDialog(scene: Phaser.Scene, opts: NameDialogOptions) {
   panel.fillRoundedRect(W / 2 - pw / 2, top, pw, panelH, 60);
   panel.lineStyle(6, C.cardEdge, 1);
   panel.strokeRoundedRect(W / 2 - pw / 2, top, pw, panelH, 60);
-  o.add([dim, panel, text(scene, W / 2, top + 100, opts.title, 66)]);
+  // Заголовок — между полями под крестик (по 130 с каждой стороны), длинный перевод переносится и сжимается.
+  o.add([dim, panel, text(scene, W / 2, top + 100, opts.title, 66, C.text, true, { w: pw - 2 * 130, lines: 2, h: 150 })]);
 
   // Поле имени
   const input = scene.add.dom(W / 2, top + 240, 'input', {
