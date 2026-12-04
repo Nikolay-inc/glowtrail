@@ -5,7 +5,7 @@ import { SaveService } from './save/SaveService';
 import type { StringKey } from './strings';
 
 /** Подсказки Lumo. Каждая показывается один раз и запоминается в сохранении. */
-export type TipId = 'undo' | 'hint' | 'restart' | 'stash' | 'turn' | 'turn_shape' | 'turn_cells' | 'rock' | 'water' | 'lantern' | 'side_entry' | 'drag' | 'turnbridge' | 'fade' | 'ice' | 'drift' | 'wind' | 'signals' | 'trail' | 'hike';
+export type TipId = 'undo' | 'hint' | 'restart' | 'stash' | 'turn' | 'turn_shape' | 'turn_cells' | 'rock' | 'water' | 'lantern' | 'side_entry' | 'drag' | 'turnbridge' | 'fade' | 'ice' | 'drift' | 'wind' | 'ring' | 'signals' | 'trail' | 'hike';
 
 /** Ключ текста подсказки в файле строк. */
 export const TIP_TEXT: Record<TipId, StringKey> = {
@@ -28,6 +28,7 @@ export const TIP_TEXT: Record<TipId, StringKey> = {
   ice: 'tip_ice',
   drift: 'tip_drift',
   wind: 'tip_wind',
+  ring: 'tip_ring',
   signals: 'tip_signals',
 };
 

@@ -1087,6 +1087,11 @@ export class BoardView {
     return this.shadow?.position ?? null;
   }
 
+  /** Подсветить табличку тени на старте (карточка правила «Тень»). */
+  highlightShadowBadge() {
+    this.shadow?.highlightBadge();
+  }
+
   // -------------------------------------------------------------------------
   // Lumo на поле
 

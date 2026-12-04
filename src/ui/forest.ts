@@ -340,6 +340,17 @@ export class ShadowView {
   }
 
   /** Привести вид к состоянию партии. animate — после хода (тень бежит), иначе — сразу (старт, отмена). */
+  /** Подсветка таблички на старте (карточка правила «Тень»: число объясняет картинка, а не текст). */
+  highlightBadge() {
+    const ring = this.scene.add.graphics().setDepth(7.01).setPosition(this.badge.x, this.badge.y);
+    const cell = this.geom.cell;
+    const r = cell * 0.24;
+    ring.lineStyle(cell * 0.04, 0xd8b8ff, 1);
+    ring.strokeCircle(0, 0, r);
+    this.scene.tweens.add({ targets: ring, scale: { from: 0.8, to: 1.25 }, alpha: { from: 1, to: 0.2 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.scene.tweens.add({ targets: this.badge, scale: 1.25, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  }
+
   sync(state: GameState, animate: boolean, delay = 0) {
     const sh = timeOf(state).sh;
     if (!sh) return;

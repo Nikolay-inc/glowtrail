@@ -761,7 +761,7 @@ export class GameScene extends Phaser.Scene {
         this.tip('water', { x: card.homeX, y: this.trayY - CARD / 2 }, 'above');
       }
     }
-    // Вершины: подсказка Lumo у элемента, когда он встречается впервые (каждая — один раз за игру).
+    // Лес и вершины: подсказка Lumo у элемента, когда он встречается впервые (каждая — один раз за игру).
     const first = (pred: (c: string, i: number) => boolean) => level.cells.findIndex(pred);
     const above = (idx: number) => {
       const c = this.board.center(idx);
@@ -771,6 +771,7 @@ export class GameScene extends Phaser.Scene {
       : first((c) => c === 'wind') >= 0 && !hasSeenTip('wind') ? (['wind', first((c) => c === 'wind')] as const)
       : first((c) => c === 'drift') >= 0 && !hasSeenTip('drift') ? (['drift', first((c) => c === 'drift')] as const)
       : first((c) => c === 'ice') >= 0 && !hasSeenTip('ice') ? (['ice', first((c) => c === 'ice')] as const)
+      : first((c) => c === 'ring') >= 0 && !hasSeenTip('ring') ? (['ring', first((c) => c === 'ring')] as const)
       : null;
     if (peaksTip) this.tip(peaksTip[0], above(peaksTip[1]), 'above');
     // Две неудачи подряд — показываем, где подсказка.

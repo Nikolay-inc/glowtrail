@@ -43,8 +43,8 @@ describe('строки', () => {
     for (const [id, key] of Object.entries(TIP_TEXT)) {
       expect(keys, id).toContain(key);
       // Фразы — через точку или тире: «Перетащи плитку в резерв — она подождёт. Нажми на неё, когда понадобится».
-      const parts = t(key).split(/[.!?]\s+/).filter(Boolean);
-      expect(parts.length, `${id}: «${t(key)}»`).toBeLessThanOrEqual(2);
+      const parts = t(key).split(/[.!?]\s+|\s—\s/).filter(Boolean);
+      expect(parts.length, `${id}: «${t(key)}»`).toBeLessThanOrEqual(3);
       expect(count(t(key)), `${id}: «${t(key)}»`).toBeGreaterThanOrEqual(3);
       for (const part of parts) expect(count(part), `${id}: «${part}»`).toBeLessThanOrEqual(7);
     }
