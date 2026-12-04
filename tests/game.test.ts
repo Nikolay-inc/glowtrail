@@ -56,13 +56,14 @@ describe('размещение плиток', () => {
     expect(s.status).toBe('won');
   });
 
-  it('угол и первая клетка «прямо x2» — промежуточные: арка и кольцо только в конце хода', () => {
+  it('угол и первая клетка «прямо x2» — промежуточные для арки; кольцо срабатывает, как только на него наступили', () => {
     // Сквозь арку нельзя ни на углу, ни посредине «прямо x2».
     expect(previewTile(createGame(level(['...', '.E.', '.S.'], ['left'])), 'left').reason).toBe('exitPassThrough');
     expect(previewTile(createGame(level(['...', '.E.', '.S.'], ['straight2'])), 'straight2').reason).toBe('exitPassThrough');
-    // Грибное кольцо посреди хода не срабатывает и не пропускает — в кольцо можно только встать.
-    expect(previewTile(createGame(level(['E.a', '.a.', '.S.'], ['left'])), 'left').reason).toBe('ringPassThrough');
-    expect(previewTile(createGame(level(['E.a', '.a.', '.S.'], ['straight2'])), 'straight2').reason).toBe('ringPassThrough');
+    // «Наступил — сработало»: кольцо на углу или посреди «прямо x2» — телепорт к парному, ход окончен, направление то же.
+    for (const k of ['left', 'straight2'] as const) {
+      expect(previewTile(createGame(level(['E.a', '.a.', '.S.'], [k])), k)).toMatchObject({ ok: true, newDir: 0, cells: [{ x: 1, y: 1, portal: 'in' }, { x: 2, y: 0, portal: 'out' }] });
+    }
     // А второй клеткой поворота — входим в кольцо и выходим из парного в новом направлении.
     expect(previewTile(createGame(level(['E.a', 'a..', '.S.'], ['left'])), 'left')).toMatchObject({ ok: true, newDir: 3, cells: [{ x: 1, y: 1 }, { x: 0, y: 1, portal: 'in' }, { x: 2, y: 0, portal: 'out' }] });
   });

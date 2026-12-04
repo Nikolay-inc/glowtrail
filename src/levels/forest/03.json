@@ -69,10 +69,10 @@
     ]
   ],
   "metrics": {
-    "rating": 2.9,
+    "rating": 3,
     "roads": 10,
     "minTiles": 8,
     "reserve": 6,
-    "trap": 0.187
+    "trap": 0.195
   }
 }

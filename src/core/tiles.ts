@@ -10,8 +10,6 @@ export type BlockReason =
   | 'road'
   | 'exitClosed'
   | 'exitPassThrough'
-  /** Грибное кольцо посреди хода (угол поворота, первая клетка «прямо x2»): в кольцо можно только встать. */
-  | 'ringPassThrough'
   | 'bridgeNeedsWater'
   /** Поворотный мост стоит поперёк дороги (или на мосту нельзя повернуть). */
   | 'bridgeTurned'
@@ -212,16 +210,20 @@ export function tileShape(kind: TileKind, dir: Dir): { steps: number; moves: Dir
 }
 
 /**
- * Что можно делать на клетке посреди хода (угол поворота, первая клетка «прямо x2»), а что — только в конце хода.
- * Посреди хода клетка — обычная клетка дороги (фонари, огни, светлячки, туман, тень), но то, что срабатывает
- * в конце хода, здесь не срабатывает: лёд и ветер не двигают, сквозь арку и грибное кольцо пройти нельзя,
- * повернуть на поворотном мосту нельзя. Одна функция для поворота и «прямо x2».
+ * Что нельзя делать на клетке посреди хода (угол поворота, первая клетка «прямо x2»): пройти сквозь арку
+ * и повернуть на поворотном мосту. Ветер и грибное кольцо посреди хода не запрещены — они срабатывают сразу,
+ * как только Lumo на них наступил, и ход на этом заканчивается (placeTile); лёд посреди хода — обычная клетка.
  */
 export function transitBlock(type: CellType, turnsHere: boolean): BlockReason | null {
   if (type === 'exit') return 'exitPassThrough';
-  if (type === 'ring') return 'ringPassThrough';
   if (type === 'turnbridge' && turnsHere) return 'bridgeTurned';
   return null;
+}
+
+/** Клетка прерывает ход, как только на неё наступили: ветер (со стрелкой) и грибное кольцо. */
+export function stopsMove(level: Level, idx: number): boolean {
+  const type = level.cells[idx];
+  return type === 'ring' || (type === 'wind' && level.wind[idx] >= 0);
 }
 
 /** Цель достигнута: конец дороги в арке или (цель «светлячки») дорога собрала всех светлячков. */
@@ -257,8 +259,10 @@ export function firesLit(level: Level, isOnRoad: (idx: number) => boolean): numb
  * Плитка идёт на шаг (или два) от конца дороги; поворот — буква «Г»: клетка вперёд (угол), разворот
  * и клетка в новом направлении — обе должны быть свободны. «Прыжок» перелетает через одну клетку (кроме арки)
  * и встаёт на следующую; перепрыгнутая клетка на дорогу не попадает (фонарь не зажигается).
- * Клетка посреди хода (угол, первая клетка «прямо x2») — обычная клетка дороги; лёд, ветер, кольцо и арка
- * срабатывают только на последней клетке (transitBlock).
+ * «Наступил — сработало»: ветер и грибное кольцо срабатывают на любом шаге хода (угол поворота, первая клетка
+ * «прямо x2», последняя клетка) — ход на этом прерывается, остаток плитки не выполняется (stopsMove). Лёд посреди
+ * хода — обычная клетка; скользят, только если ход закончился на льду (в том числе после ветра или кольца).
+ * Сквозь арку пройти и на поворотном мосту повернуть посреди хода нельзя (transitBlock).
  * После плитки — то, что двигает Lumo само: закончил ход на льду — скользит дальше по направлению дороги,
  * пока не встанет на не-ледяную клетку (камень, край поля и прочие препятствия останавливают на последней
  * ледяной); закончил ход на ветре — порыв сдвигает на клетку по стрелке (если там не препятствие), дорога
@@ -302,6 +306,8 @@ export function placeTile(
 
   const fail = (reason: BlockReason, fire?: number): Placement => ({ ok: false, kind, cells, newDir, jumped, blocked: { x, y }, reason, ...(fire !== undefined ? { fire } : {}) });
 
+  // Направление последнего шага: если ход прервался (ветер, кольцо), дорога идёт туда, куда шагнули.
+  let d = newDir;
   for (let s = 0; s < steps; s++) {
     const md = moves[s];
     x += DX[md];
@@ -321,7 +327,9 @@ export function placeTile(
     if (type === 'drift' && !driftMelted(level, onRoad, idx)) return fail('drift');
     if (kind === 'bridge' && type !== 'water') return fail('bridgeNeedsWater');
     if (type === 'water' && kind !== 'bridge') return fail('water');
-    if (!last) {
+    // «Наступил — сработало»: ветер и кольцо прерывают ход на любом шаге — остаток плитки не выполняется.
+    const stop = !last && stopsMove(level, idx);
+    if (!last && !stop) {
       // Посреди хода: на этой клетке поворачиваем, если следующий шаг в другую сторону.
       const block = transitBlock(type, moves[s + 1] !== md);
       if (block) return fail(block);
@@ -336,20 +344,25 @@ export function placeTile(
     }
     if (type === 'lantern') lanternsLeft--;
     if (type === 'ring') {
-      // Грибное кольцо (только в конце хода): дорога выходит из парного кольца в том же направлении.
+      // Грибное кольцо (на любом шаге): дорога выходит из парного кольца в том же направлении, ход окончен.
       const to = level.ringPair[idx];
       if (to < 0 || onRoad(to)) return fail('road');
       push({ x, y, idx, portal: 'in', din: md });
       x = to % level.width;
       y = Math.floor(to / level.width);
       push({ x, y, idx: to, portal: 'out', din: md });
-      continue;
+      d = md;
+      break;
     }
-    push({ x, y, idx, din: md, ...(!last && moves[s + 1] !== md ? { corner: true as const } : {}) });
+    push({ x, y, idx, din: md, ...(!last && !stop && moves[s + 1] !== md ? { corner: true as const } : {}) });
+    if (stop) {
+      // Ветер посреди хода: ход прерван, порыв ниже сдвинет Lumo по стрелке.
+      d = md;
+      break;
+    }
   }
 
   // Lumo двигается само: скольжение по льду и порывы ветра (пока есть куда).
-  let d = newDir;
   for (let guard = 0; guard < 64; guard++) {
     const last = cells[cells.length - 1];
     if (!last || last.idx === exitIdx) break;

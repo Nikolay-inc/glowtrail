@@ -2,24 +2,19 @@
   "id": "peaks-17",
   "name": "Метель",
   "grid": [
-    "#.....",
-    "..a..S",
-    "......",
-    "..vF..",
-    "F.....",
-    "===#.L",
-    "L.===a",
-    ".>=.E#"
+    "..F...",
+    "L.>...",
+    "...#..",
+    ".#.=E.",
+    "..L=.L",
+    "...a.F",
+    "#.#===",
+    ".S..a."
   ],
-  "startDir": "W",
+  "startDir": "N",
   "deck": [
     "right",
-    "left",
-    "left",
-    "straight",
     "right",
-    "straight",
-    "straight",
     "straight",
     "left",
     "left",
@@ -28,24 +23,22 @@
     "straight2",
     "straight",
     "straight",
-    "straight",
-    "straight",
-    "left"
+    "left",
+    "right",
+    "right",
+    "right",
+    "straight2",
+    "straight"
   ],
   "stars": {
-    "two": 3,
-    "three": 5
+    "two": 1,
+    "three": 2
   },
   "easeDecks": [
     [
-      "right",
-      "left",
-      "left",
       "straight",
       "right",
-      "straight",
-      "straight2",
-      "straight",
+      "right",
       "straight",
       "left",
       "left",
@@ -54,38 +47,39 @@
       "straight2",
       "straight",
       "straight",
-      "straight",
-      "straight",
-      "left"
+      "left",
+      "right",
+      "right",
+      "right",
+      "straight2",
+      "straight"
     ],
     [
       "straight",
       "right",
+      "right",
+      "straight",
       "left",
       "left",
+      "straight",
+      "left",
+      "straight2",
       "straight",
       "right",
       "straight",
+      "left",
+      "right",
+      "right",
+      "right",
       "straight2",
-      "straight",
-      "straight",
-      "left",
-      "left",
-      "straight",
-      "left",
-      "straight2",
-      "straight",
-      "straight",
-      "straight",
-      "straight",
-      "left"
+      "straight"
     ]
   ],
   "metrics": {
-    "rating": 5.1,
-    "roads": 5,
-    "minTiles": 12,
-    "reserve": 6,
-    "trap": 0.335
+    "rating": 4.9,
+    "roads": 4,
+    "minTiles": 13,
+    "reserve": 3,
+    "trap": 0.217
   }
 }

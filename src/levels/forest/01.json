@@ -30,8 +30,8 @@
       "right",
       "left",
       "straight",
-      "straight",
       "straight2",
+      "straight",
       "straight",
       "left",
       "right"
@@ -41,19 +41,19 @@
       "right",
       "left",
       "straight",
-      "straight",
       "straight2",
       "straight",
+      "straight2",
       "straight",
       "left",
       "right"
     ]
   ],
   "metrics": {
-    "rating": 2.5,
-    "roads": 10,
+    "rating": 2.4,
+    "roads": 14,
     "minTiles": 5,
     "reserve": 3,
-    "trap": 0.165
+    "trap": 0.163
   }
 }

@@ -32,12 +32,12 @@
   },
   "easeDecks": [
     [
-      "straight2",
       "straight",
       "straight",
       "jump",
       "left",
       "left",
+      "jump",
       "straight",
       "straight2",
       "left",
@@ -48,13 +48,13 @@
       "left"
     ],
     [
-      "straight2",
       "straight",
       "straight",
       "jump",
       "left",
-      "jump",
       "left",
+      "jump",
+      "straight",
       "straight",
       "straight2",
       "left",
@@ -67,9 +67,9 @@
   ],
   "metrics": {
     "rating": 5.1,
-    "roads": 5,
+    "roads": 6,
     "minTiles": 10,
     "reserve": 3,
-    "trap": 0.297
+    "trap": 0.302
   }
 }

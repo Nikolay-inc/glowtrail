@@ -16,7 +16,6 @@
   "tip_turn": "Arrows turn along with the road",
   "tip_turn_shape": "Turn: a step forward, a turn and one more step",
   "tip_turn_cells": "A turn needs two free cells",
-  "tip_ring_pass": "You can only stop in a ring",
   "tip_rock": "You can't go through rocks",
   "tip_water": "Cross water only by bridge",
   "tip_lantern": "Light all lanterns to open the door",

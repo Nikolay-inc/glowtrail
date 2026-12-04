@@ -54,10 +54,10 @@
       "straight2"
     ],
     [
+      "left",
       "straight2",
       "straight",
       "right",
-      "straight",
       "right",
       "straight",
       "straight",
@@ -78,6 +78,6 @@
     "roads": 4,
     "minTiles": 10,
     "reserve": 5,
-    "trap": 0.325
+    "trap": 0.323
   }
 }

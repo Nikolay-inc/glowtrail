@@ -1,6 +1,6 @@
 // Механики «Ледяных вершин»: лёд, сугроб и тёплый фонарь, ветер, сигнальные огни.
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, isExitOpen, previewTile, signalsLit, type GameState } from '../src/core/game';
+import { applyAction, createGame, isExitOpen, previewTile, signalsLit, undo, type GameState } from '../src/core/game';
 import { levelRows, parseLevel } from '../src/core/level';
 import { solutionOf, solveLevel } from '../src/core/solver';
 import { driftMelted } from '../src/core/tiles';
@@ -120,10 +120,46 @@ describe('ветер', () => {
     expect(windIceChains(l)).toBe(1);
   });
 
-  it('проход по ветру плиткой «прямо x2» не сдвигает (только конец хода)', () => {
+  it('«наступил — сработало»: ветер посреди «прямо x2» прерывает ход и сдувает по стрелке', () => {
     const l = level(['.E.', '...', '.>.', '.S.'], ['straight2']);
     const p = previewTile(createGame(l), 'straight2');
-    expect(p.cells.map((c) => c.idx)).toEqual([7, 4]);
+    expect(p.ok).toBe(true);
+    expect(p.cells.map((c) => c.idx)).toEqual([7, 8]);
+    expect(p.cells.map((c) => c.forced ?? '')).toEqual(['', 'wind']);
+    expect(p.newDir).toBe(1);
+  });
+
+  it('угол поворота на ветре: сдувает по стрелке, поворот не выполняется', () => {
+    // Старт (1,3) на север, «направо»: угол (1,2) — ветер ↑, сдувает на (1,1); клетка (2,2) не занята.
+    const l = level(['....', '...E', '.^..', '.S..'], ['right']);
+    const p = previewTile(createGame(l), 'right');
+    expect(p.ok).toBe(true);
+    expect(p.cells.map((c) => [c.idx, c.forced ?? '', c.corner ?? false])).toEqual([[9, '', false], [5, 'wind', false]]);
+    expect(p.newDir).toBe(0);
+  });
+
+  it('сдув на лёд: дальше скольжение по правилам льда', () => {
+    const l = level(['......', '.=....', '.^....', '.S...E'], ['right']);
+    const p = previewTile(createGame(l), 'right');
+    expect(p.cells.map((c) => [c.idx, c.forced ?? ''])).toEqual([[13, ''], [7, 'wind'], [1, 'ice']]);
+  });
+
+  it('сдув в препятствие: Lumo остаётся на ветре, ход окончен', () => {
+    const l = level(['.#..', '.^..', '.S.E'], ['right']);
+    const p = previewTile(createGame(l), 'right');
+    expect(p).toMatchObject({ ok: true, newDir: 0 });
+    expect(p.cells.map((c) => c.idx)).toEqual([5]);
+  });
+
+  it('отмена откатывает прерванный ход целиком', () => {
+    const l = level(['......', '.=....', '.^....', '.S...E'], ['right', 'straight']);
+    const g = createGame(l);
+    const s = play(g, ['right']);
+    expect(s.road).toHaveLength(4);
+    const u = undo(s);
+    expect(u.road.map((r) => r.idx)).toEqual(g.road.map((r) => r.idx));
+    expect(u.dir).toBe(g.dir);
+    expect(u.tray).toEqual(g.tray);
   });
 });
 

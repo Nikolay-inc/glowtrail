@@ -35,10 +35,14 @@ describe('грибные кольца', () => {
     expect(solveLevel(l).solvable).toBe(true);
   });
 
-  it('кольцо — только в конце хода: посреди «прямо x2» и на углу поворота сквозь него нельзя; поворот во второй клетке входит в кольцо', () => {
+  it('кольцо срабатывает на любом шаге: посреди «прямо x2» и на углу поворота — телепорт, остаток плитки не выполняется', () => {
     const l = level(['.E..', '.a..', '....', '...a', '...S'], ['straight2']);
-    expect(previewTile(createGame(l), 'straight2')).toMatchObject({ ok: false, reason: 'ringPassThrough', blocked: { x: 3, y: 3 } });
-    expect(previewTile(createGame(l), 'left')).toMatchObject({ ok: false, reason: 'ringPassThrough' });
+    const mid = previewTile(createGame(l), 'straight2');
+    expect(mid).toMatchObject({ ok: true, newDir: 0 });
+    expect(mid.cells.map((c) => [c.idx, c.portal])).toEqual([[15, 'in'], [5, 'out']]);
+    const corner = previewTile(createGame(l), 'left');
+    expect(corner).toMatchObject({ ok: true, newDir: 0 });
+    expect(corner.cells.map((c) => [c.idx, c.portal, c.corner ?? false])).toEqual([[15, 'in', false], [5, 'out', false]]);
     // «Прямо» встаёт в кольцо и выходит из парного.
     expect(previewTile(createGame(l), 'straight').cells.map((c) => c.idx)).toEqual([15, 5]);
     // Поворот: угол (3,3), вторая клетка — кольцо (2,3), выход из парного (1,1) уже налево.

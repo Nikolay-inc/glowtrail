@@ -375,3 +375,28 @@ export class FireView {
     return { x: this.x, y: this.y };
   }
 }
+
+/** Порыв ветра: снежинки летят по стрелке от клетки ветра (сдуло Lumo). */
+export function gustFx(scene: Phaser.Scene, x: number, y: number, dir: Dir, cell: number, depth = 7.2) {
+  if (reducedMotion()) return;
+  const fx = DX[dir];
+  const fy = DY[dir];
+  for (let i = 0; i < 9; i++) {
+    const off = (i / 8 - 0.5) * cell * 0.8;
+    const g = scene.add.graphics().setDepth(depth);
+    const r = cell * (0.03 + (i % 3) * 0.012);
+    g.fillStyle(0xf2fbff, 0.95);
+    g.fillCircle(0, 0, r);
+    g.setPosition(x - fx * cell * 0.3 - fy * off, y - fy * cell * 0.3 + fx * off);
+    scene.tweens.add({
+      targets: g,
+      x: g.x + fx * cell * (1.1 + (i % 4) * 0.15),
+      y: g.y + fy * cell * (1.1 + (i % 4) * 0.15),
+      alpha: 0,
+      duration: 380 + (i % 3) * 90,
+      delay: (i % 4) * 30,
+      ease: 'Sine.out',
+      onComplete: () => g.destroy(),
+    });
+  }
+}

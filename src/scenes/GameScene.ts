@@ -1351,8 +1351,6 @@ export class GameScene extends Phaser.Scene {
       if (at) this.tip('turnbridge', at, 'above');
     } else if (p.reason === 'drift' && at) {
       this.tip('drift', at, 'above');
-    } else if (p.reason === 'ringPassThrough' && at) {
-      this.tips.show({ text: t('tip_ring_pass'), target: at, side: 'above', autoCloseMs: 2400 });
     } else if (p.reason === 'fireOrder' && p.fire !== undefined) {
       // Не тот костёр: вежливо мигает номером, Lumo подсказывает, какой сначала. Это не проигрыш.
       this.board.blinkFire(p.fire);

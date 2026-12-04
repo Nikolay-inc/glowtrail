@@ -16,7 +16,7 @@ import { DEFAULT_LOOK, type Look } from '../core/wardrobe';
 import { ARCH_COLORS, decorateArch, drawIceDetails, ROAD_COLORS, type ArchStyle, type RoadStyle } from './skins';
 import { fogVisible } from '../core/fog';
 import { addSnowfall } from './snow';
-import { DriftView, drawIceBase, drawSnowCap, FireView, peaksCellDecor, SLIDE_BEAM, WindView } from './peaks';
+import { DriftView, drawIceBase, drawSnowCap, FireView, gustFx, peaksCellDecor, SLIDE_BEAM, WindView } from './peaks';
 import { drawRingBase, FogView, forestCellDecor, forestDrops, forestMist, PALETTES, paletteOf, RingView, ShadowView, type Palette, type PaletteColors } from './forest';
 
 /** Точка дороги: центр клетки; jump — к ней дорога пришла прыжком (рисуем дугу, а не линию). */
@@ -1179,6 +1179,11 @@ export class BoardView {
           from.y = this.lumo.y;
           this.face(r.dirIn);
           if (jump && this.sound) sfx.jump();
+          // Порыв ветра сдувает Lumo: снежинки по стрелке и свист.
+          if (r.forced === 'wind' && r.dirIn !== undefined) {
+            gustFx(this.scene, from.x, from.y, r.dirIn, s);
+            if (this.sound) sfx.gust();
+          }
         },
         onUpdate: () => {
           const k = prog.k;
@@ -1524,6 +1529,43 @@ export class BoardView {
     g.strokePath();
   }
 
+  /**
+   * «Наступил — сработало» в предпросмотре: на клетке ветра или кольца, где ход прервался, — метка-вспышка;
+   * от кольца к парному — пунктирная дуга телепорта и кружок там, где Lumo появится.
+   */
+  private ghostInterrupt(g: Phaser.GameObjects.Graphics, p: Placement) {
+    const s = this.cell;
+    for (let i = 0; i < p.cells.length; i++) {
+      const c = p.cells[i];
+      const type = this.level.cells[c.idx];
+      const stopsHere = (type === 'wind' && this.level.wind[c.idx] >= 0 && !c.forced) || c.portal === 'in';
+      if (!stopsHere) continue;
+      const cc = this.center(c.idx);
+      // Метка-вспышка: здесь срабатывает ветер или кольцо.
+      g.lineStyle(s * 0.04, SLIDE_BEAM, 0.95);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        g.lineBetween(cc.x + Math.cos(a) * s * 0.2, cc.y + Math.sin(a) * s * 0.2, cc.x + Math.cos(a) * s * 0.3, cc.y + Math.sin(a) * s * 0.3);
+      }
+      const out = c.portal === 'in' ? p.cells[i + 1] : undefined;
+      if (!out) continue;
+      // Дуга телепорта: из кольца вверх и к парному, пунктиром.
+      const oc = this.center(out.idx);
+      const mx = (cc.x + oc.x) / 2;
+      const my = Math.min(cc.y, oc.y) - s * 0.9;
+      const N = 18;
+      g.lineStyle(s * 0.06, 0xe0b0ff, 0.9);
+      for (let k = 0; k < N; k += 2) {
+        const pt = (t: number) => ({ x: (1 - t) * (1 - t) * cc.x + 2 * (1 - t) * t * mx + t * t * oc.x, y: (1 - t) * (1 - t) * cc.y + 2 * (1 - t) * t * my + t * t * oc.y });
+        const a = pt(k / N);
+        const b = pt((k + 1) / N);
+        g.lineBetween(a.x, a.y, b.x, b.y);
+      }
+      g.lineStyle(s * 0.05, 0xe0b0ff, 0.95);
+      g.strokeCircle(oc.x, oc.y, s * 0.34);
+    }
+  }
+
   /** Полупрозрачный предпросмотр плитки (или красный — если её нельзя поставить). */
   showGhost(state: GameState, p: Placement | null, target: 'ghost' | 'hint' = 'ghost') {
     const g = target === 'ghost' ? this.ghostG : this.hintG;
@@ -1558,6 +1600,7 @@ export class BoardView {
         g.strokePath();
       }
     }
+    if (p.ok && target === 'ghost') this.ghostInterrupt(g, p);
     if (p.ok && target === 'ghost' && p.cells.some((c) => c.forced)) {
       // Луч-превью: лёд и ветер понесут Lumo дальше — голубой луч до клетки, где он остановится, и мишень там.
       const k = p.cells.findIndex((c) => c.forced);
