@@ -77,7 +77,7 @@ import {
 } from '../tutorial';
 import { RULES_CLOSED } from './RulesScene';
 import { C, FONT, H, hex, W } from '../ui/theme';
-import { TYPE } from '../ui/typo';
+import { SPACE, TYPE } from '../ui/typo';
 import { CARD, MiniCard, RESERVE, TileCard } from '../ui/TileCard';
 import { trayLayout, type TrayLayout } from '../ui/layout';
 import { irisIn } from '../ui/fx';
@@ -95,8 +95,11 @@ const TOP_Y = 105;
 const TRAY_Y = 1640;
 const PREVIEW_Y = 1492;
 const BOTTOM_Y = 1835;
-const BOARD_Y = 250;
-const BOARD_H = 1190;
+/** Шапка уровня в два ряда: кнопки и название; под ними — чипы целей (высота CHIP_H). Поле — ниже на 12 pt. */
+const CHIP_H = 76;
+const CHIPS_DY = 65 + 36 + CHIP_H / 2;
+const BOARD_Y = TOP_Y + CHIPS_DY + CHIP_H / 2 + 36;
+const BOARD_H = 1440 - BOARD_Y;
 
 // Пороги защиты от застревания — в src/stuck.ts (чистый модуль, проверяется тестами).
 export { EASE_TILES, STUCK };
@@ -293,10 +296,10 @@ export class GameScene extends Phaser.Scene {
     new Button(this, 90, this.topY, { w: 130, h: 130, icon: 'menu', onClick: () => this.leave('Menu') });
     text(this, W / 2, this.topY - 22, this.titleText(), 50, C.text, true, { w: 460 });
     this.badgesG = this.add.graphics().setDepth(1);
-    this.goalText = text(this, 0, this.topY + 58, '', 40).setOrigin(0, 0.5).setDepth(2);
-    this.ffText = text(this, 0, this.topY + 58, '', 40).setOrigin(0, 0.5).setDepth(2);
-    this.shadowText = text(this, 0, this.topY + 58, '', 40).setOrigin(0, 0.5).setDepth(2);
-    this.fireText = text(this, 0, this.topY + 58, '', 40).setOrigin(0, 0.5).setDepth(2);
+    this.goalText = text(this, 0, this.topY + CHIPS_DY, '', TYPE.body).setOrigin(0, 0.5).setDepth(2);
+    this.ffText = text(this, 0, this.topY + CHIPS_DY, '', TYPE.body).setOrigin(0, 0.5).setDepth(2);
+    this.shadowText = text(this, 0, this.topY + CHIPS_DY, '', TYPE.body).setOrigin(0, 0.5).setDepth(2);
+    this.fireText = text(this, 0, this.topY + CHIPS_DY, '', TYPE.body).setOrigin(0, 0.5).setDepth(2);
     this.undoBtn = new Button(this, 840, this.topY, { w: 130, h: 130, icon: 'undo', onClick: () => this.onUndo() });
     this.restartBtn = new Button(this, 990, this.topY, { w: 130, h: 130, icon: 'restart', onClick: () => this.restart() });
 
@@ -367,7 +370,14 @@ export class GameScene extends Phaser.Scene {
     // «Поворот плитки» (способность из деревни): кнопка рядом с меню, на ней — сколько зарядов осталось.
     if (ab.rotations > 0) {
       this.rotateBtn = new Button(this, 240, this.topY, { w: 130, h: 130, icon: 'rotate', onClick: () => this.toggleRotate() });
-      this.rotateText = text(this, 290, this.topY + 50, String(ab.rotations), 34, '#ffd36b').setDepth(5);
+      // Счётчик зарядов — значок в правом нижнем углу кнопки, внутри её границ.
+      const bg = this.add.graphics();
+      bg.fillStyle(0x0b0f27, 1);
+      bg.fillCircle(38, 38, 22);
+      bg.lineStyle(3, 0xffd36b, 1);
+      bg.strokeCircle(38, 38, 22);
+      this.rotateText = text(this, 38, 38, String(ab.rotations), 30, '#ffd36b');
+      this.rotateBtn.add([bg, this.rotateText]);
     }
     this.input.on('pointermove', this.onPointerMove, this);
     this.input.on('pointerup', this.onPointerUp, this);
@@ -824,63 +834,81 @@ export class GameScene extends Phaser.Scene {
     this.log({ ev: 'fog_revealed', level: this.state.level.id, attempt: this.attempt, cells: this.fogOpened.size, total: this.fogHidden.size });
   }
 
-  /** Строка цели под заголовком: арка (с замком, пока не все фонари), фонари и светлячки «собрано/всего». */
+  /**
+   * Ряд целей под кнопками (на всю ширину, поля 24 pt): каждая цель — в своём чипе «значок + число», между чипами
+   * не меньше 12 pt; 1–2 чипа — по центру, больше — равномерно. Длинный текст (de, fi) — меньше шрифт, не налезание.
+   * Чипы: фонари/арка (арка с замком, пока не все фонари), огни, светлячки, тень («через N» / «N кл.»).
+   */
   private drawBadges() {
     const g = this.badgesG;
     g.clear();
     const level = this.state.level;
     const n = level.lanterns.length;
     const ffTotal = level.fireflies.length;
-    const y = this.topY + 58;
+    const y = this.topY + CHIPS_DY;
     const open = lanternsLeft(this.state) === 0;
     // «Побег»: фонари не обязательны — считаем, сколько зажжено на самом деле.
     const lit = lanternsOnRoad(this.state);
     const ff = firefliesOnRoad(this.state);
     const fires = level.fires.length;
     const firesLit = signalsLit(this.state);
-    this.goalText.setText(n > 0 ? `${lit}/${n}` : '');
-    this.fireText.setText(fires > 0 ? `${firesLit}/${fires}` : '');
-    this.ffText.setText(ffTotal > 0 ? `${ff}/${ffTotal}` : '');
-    // Тень: через сколько ходов появится или сколько клеток до неё.
     const ts = level.shadow ? timeOf(this.state) : null;
     const gap = ts ? shadowGap(ts) : -1;
+    const door = level.goal !== 'fireflies';
+    this.goalText.setText(n > 0 ? `${lit}/${n}` : '').setColor(lit === n ? '#ffd36b' : C.text);
+    this.fireText.setText(fires > 0 ? `${firesLit}/${fires}` : '').setColor(firesLit === fires ? '#ffb070' : C.text);
+    this.ffText.setText(ffTotal > 0 ? `${ff}/${ffTotal}` : '').setColor(ff === ffTotal ? '#c8ff7a' : C.text);
     this.shadowText.setText(!ts ? '' : gap < 0 ? t('shadow_in', { n: shadowIn(level, ts) }) : t('shadow_gap', { n: gap }));
     this.shadowText.setColor(gap >= 0 && gap <= 2 ? '#ff8a7a' : '#d8c8ff');
-    // Ширина строки: арка, [фонарь + текст], [светлячок + текст], [тень + текст].
-    const door = level.goal !== 'fireflies';
-    // Строка между кнопками (поворот слева, отмена справа): если не влезает — шрифт мельче.
-    const parts = [n > 0, ffTotal > 0, !!ts, fires > 0].filter(Boolean).length;
-    const fs = parts >= 3 ? 34 : 40;
-    for (const tx of [this.goalText, this.ffText, this.shadowText, this.fireText]) tx.setFontSize(fs);
-    const fireW = fires > 0 ? 30 + 50 + this.fireText.width : 0;
-    const lanternW = n > 0 ? 30 + 50 + this.goalText.width : 0;
-    const ffW = ffTotal > 0 ? 40 + 50 + this.ffText.width : 0;
-    const shW = ts ? 40 + 50 + this.shadowText.width : 0;
-    const total = (door ? 44 : -40) + fireW + lanternW + ffW + shW;
+    type Chip = { icons: number; text?: Phaser.GameObjects.Text; draw: (x: number) => void };
+    const ICON = 52;
+    const chips: Chip[] = [];
+    if (door || n > 0) {
+      chips.push({
+        icons: (door ? 1 : 0) + (n > 0 ? 1 : 0),
+        text: n > 0 ? this.goalText : undefined,
+        draw: (x) => {
+          let ix = x;
+          if (door) {
+            drawPortalIcon(g, ix + ICON / 2, y, 24, open);
+            ix += ICON;
+          }
+          if (n > 0) this.drawLanternIcon(g, ix + ICON / 2, y + 4, lit === n);
+        },
+      });
+    }
+    if (fires > 0) chips.push({ icons: 1, text: this.fireText, draw: (x) => this.drawFireIcon(g, x + ICON / 2, y + 2, firesLit === fires, 0.9) });
+    if (ffTotal > 0) chips.push({ icons: 1, text: this.ffText, draw: (x) => drawFireflyIcon(g, x + ICON / 2, y, 20, ff > 0) });
+    if (ts) chips.push({ icons: 1, text: this.shadowText, draw: (x) => this.drawShadowIcon(g, x + ICON / 2, y, 0.85) });
+    for (const tx of [this.goalText, this.ffText, this.shadowText, this.fireText]) tx.setVisible(false);
+    if (!chips.length) return;
+    const PADX = 22;
+    const avail = W - 2 * SPACE.pad;
+    const minGap = SPACE.gap;
+    // Ширина чипов; не влезает — шрифт меньше (до подписи 13 pt), потом весь ряд сжимается.
+    let fs: number = TYPE.body;
+    const widthOf = () => chips.map((c) => PADX * 2 + c.icons * ICON + (c.text ? 10 + c.text.setFontSize(fs).width : 0));
+    let ws = widthOf();
+    while (ws.reduce((a, b) => a + b, 0) + minGap * (chips.length - 1) > avail && fs > TYPE.caption) {
+      fs -= 2;
+      ws = widthOf();
+    }
+    const sum = ws.reduce((a, b) => a + b, 0);
+    const k = Math.min(1, (avail - minGap * (chips.length - 1)) / sum);
+    const cw = ws.map((w) => w * k);
+    const between = chips.length <= 2 ? minGap + 12 : Math.max(minGap, (avail - cw.reduce((a, b) => a + b, 0)) / (chips.length - 1));
+    const total = cw.reduce((a, b) => a + b, 0) + between * (chips.length - 1);
     let x = W / 2 - total / 2;
-    if (door) {
-      drawPortalIcon(g, x + 22, y, 22, open);
-      x += 44;
-    } else x -= 40; // цель «светлячки»: арки нет, в строке цели только светлячки
-    if (fires > 0) {
-      this.drawFireIcon(g, x + 66, y + 2, firesLit === fires, 0.9);
-      this.fireText.setX(x + 96).setColor(firesLit === fires ? '#ffb070' : C.text);
-      x += fireW;
-    }
-    if (n > 0) {
-      this.drawLanternIcon(g, x + 66, y + 4, lit === n);
-      this.goalText.setX(x + 96).setColor(lit === n ? '#ffd36b' : C.text);
-      x += lanternW;
-    }
-    if (ffTotal > 0) {
-      drawFireflyIcon(g, x + 76, y, 20, ff > 0);
-      this.ffText.setX(x + 106).setColor(ff === ffTotal ? '#c8ff7a' : C.text);
-      x += ffW;
-    }
-    if (ts) {
-      this.drawShadowIcon(g, x + 76, y, 0.85);
-      this.shadowText.setX(x + 106);
-    }
+    chips.forEach((c, i) => {
+      g.fillStyle(0x0b0f27, 0.55);
+      g.fillRoundedRect(x, y - CHIP_H / 2, cw[i], CHIP_H, CHIP_H / 2);
+      g.lineStyle(2, 0x4a57a8, 0.6);
+      g.strokeRoundedRect(x, y - CHIP_H / 2, cw[i], CHIP_H, CHIP_H / 2);
+      const inner = x + PADX * k;
+      c.draw(inner);
+      if (c.text) c.text.setVisible(true).setScale(k).setX(inner + (c.icons * ICON + 10) * k).setY(y);
+      x += cw[i] + between;
+    });
   }
 
   private drawLanternIcon(g: Phaser.GameObjects.Graphics, x: number, y: number, on: boolean, k = 1) {

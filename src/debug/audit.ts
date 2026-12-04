@@ -534,6 +534,8 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   // Резерв: плитка лежит в резерве (ниша справа от лотка, бирюзовая рамка, подпись «Резерв»); и пустой резерв.
   v['level-reserve'] = () => levelView(11, (st) => applyAction(st, { type: 'stash', slot: 0, to: 0 }));
   v['level-reserve-empty'] = () => levelView(6);
+  // Шапка уровня со всеми типами целей: фонари + арка (12), светлячки-цель (19), тень (41), «Побег» (51), огни (81).
+  for (const n of [12, 19, 41, 51, 81]) v[`level-header-${n}`] = () => levelView(n - 1);
   // «Тропа из 14 фонарей»: часть дней периода пройдена, один — спасён заморозкой; сегодня — не пройдено / пройдено.
   const trailSetup = (todayDone: boolean) => {
     const today = todayStr();
