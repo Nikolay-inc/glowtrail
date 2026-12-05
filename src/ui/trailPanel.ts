@@ -163,7 +163,8 @@ export function showTrailPanel(scene: Phaser.Scene, o: TrailPanelOpts): Modal {
     const btn = buttonRichLabel(new Button(scene, 0, 0, { w: 560, h: 130, primary: true, onClick: () => (m.close(true), o.onGo()) }), t('trail_go_reward', { coins: trailCoins() }), TYPE.number);
     m.buttons([btn]);
   } else {
-    const done = new Button(scene, 0, 0, { w: 560, h: 120, label: t('trail_done_button', { time: timerText(s.msToNext) }), fontSize: TYPE.body, onClick: () => m.close() });
+    // Высота — на две строки полным шрифтом: с таймером подпись в одну строку не влезает (uk, 360 pt) и ужималась бы ниже 13 pt.
+    const done = new Button(scene, 0, 0, { w: 560, h: 156, label: t('trail_done_button', { time: timerText(s.msToNext) }), fontSize: TYPE.body, onClick: () => m.close() });
     m.buttons([done]);
   }
   return m.open();
