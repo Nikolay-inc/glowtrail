@@ -107,6 +107,9 @@ export const AFTER_REWARDED_MS = 120_000;
 // ---------------------------------------------------------------------------
 // Ролики по выбору игрока: общий дневной лимит и лимиты мест
 
+/** «Без рекламы+» (отдельно или в стартовом наборе): награды за ролики — без просмотра, с теми же лимитами. */
+export const freeRewards = (shop: ShopState) => shop.noAds || shop.starter;
+
 /** Сколько роликов с наградой ещё можно сегодня (на все места вместе). */
 export function rewardedLeft(shop: ShopState, today: string, cap: number): number {
   const used = shop.ads.day === today ? shop.ads.rewarded : 0;
@@ -146,13 +149,14 @@ export interface RewardedCtx {
  * Что показать на месте ролика:
  * hidden — ничего (место выключено, лимит дня, реклама выключена или её нет на платформе);
  * loading — неактивная кнопка «Ролик загружается» (ролик не загружен или ждём после ошибки) — награда не теряется;
- * ready — кнопка «Смотреть»; free — кнопка «Забрать» без ролика (зарезервировано).
+ * ready — кнопка «Смотреть»; free — «Без рекламы+»: кнопка «Забрать» без ролика (те же лимиты).
  */
 export type RewardedState = 'hidden' | 'loading' | 'ready' | 'free';
 
 export function rewardedState(c: RewardedCtx): RewardedState {
   const left = c.place ? placeLeft(c.shop, c.place, c.today, c.settings) : rewardedLeft(c.shop, c.today, c.settings.rewardedCap);
   if (left <= 0) return 'hidden';
+  if (freeRewards(c.shop)) return 'free';
   if (!c.supported || !c.settings.enabled) return 'hidden';
   if (c.now < c.retryAt || c.loaded === false) return 'loading';
   return 'ready';

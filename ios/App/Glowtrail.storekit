@@ -8,18 +8,23 @@
       "internalID": "6740000000",
       "localizations": [
         {
-          "description": "Removes ads between levels. Reward videos stay optional.",
-          "displayName": "No Ads",
+          "description": "No ads ever. Every video reward is yours at once — no watching.",
+          "displayName": "No Ads+",
           "locale": "en_US"
         },
         {
-          "description": "Убирает рекламу между уровнями. Ролики за награду — по желанию.",
-          "displayName": "Без рекламы",
+          "description": "Никакой рекламы. Все награды за ролики — сразу, без просмотра.",
+          "displayName": "Без рекламы+",
           "locale": "ru"
+        },
+        {
+          "description": "Жодної реклами. Усі нагороди за ролики — одразу, без перегляду.",
+          "displayName": "Без реклами+",
+          "locale": "uk"
         }
       ],
       "productID": "com.severgames.glowtrail.noads",
-      "referenceName": "No Ads",
+      "referenceName": "No Ads+",
       "type": "NonConsumable"
     },
     {
@@ -28,14 +33,19 @@
       "internalID": "6740000001",
       "localizations": [
         {
-          "description": "No ads, 20 hints, 500 coins and a rare Aurora trail.",
+          "description": "No Ads+, 20 hints, 500 coins and a rare Aurora trail.",
           "displayName": "Starter Pack",
           "locale": "en_US"
         },
         {
-          "description": "Без рекламы, 20 подсказок, 500 монет и редкий след «Северное сияние».",
+          "description": "Без рекламы+, 20 подсказок, 500 монет и редкий след «Северное сияние».",
           "displayName": "Стартовый набор",
           "locale": "ru"
+        },
+        {
+          "description": "Без реклами+, 20 підказок, 500 монет і рідкісний слід «Північне сяйво».",
+          "displayName": "Стартовий набір",
+          "locale": "uk"
         }
       ],
       "productID": "com.severgames.glowtrail.starter",

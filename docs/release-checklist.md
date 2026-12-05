@@ -30,7 +30,7 @@
 - **Перед релизом: товары созданы в App Store Connect и привязаны в RevenueCat (entitlement `no_ads` ← `noads`,
   `starter`; offering `default` ← все 6).** ID товаров — как в `ios/App/Glowtrail.storekit` и в коде
   (`productId` в `src/monetization/config.ts`):
-  - `com.severgames.glowtrail.noads` — «Без рекламы», непотребляемый;
+  - `com.severgames.glowtrail.noads` — «Без рекламы+» (No Ads+ / Без реклами+), непотребляемый; описание — как в StoreKit-файле;
   - `com.severgames.glowtrail.starter` — стартовый набор, непотребляемый;
   - `com.severgames.glowtrail.hints_10`, `com.severgames.glowtrail.hints_30` — подсказки, потребляемые;
   - `com.severgames.glowtrail.coins_s`, `com.severgames.glowtrail.coins_l` — монеты, потребляемые.

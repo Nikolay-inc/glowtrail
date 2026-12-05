@@ -27,6 +27,7 @@ import {
   CHEST_AD_COINS,
   chestAdReward,
   chestAdStatus,
+  freeRewards,
   placeLeft,
   rewardedAvailable,
   rewardedLeft,
@@ -154,6 +155,16 @@ describe('ролики по выбору игрока: общий дневной
     for (const place of ['chest', 'village_light', 'almost_tiles', 'trail_freeze'] as const) expect(rewardedState(c({ settings: off, place }))).toBe('hidden');
     expect(rewardedState(c({ settings: off, place: 'hint' }))).toBe('ready');
     expect(placeLeft(defaultShop(), 'chest', D, adSettings({ ...REMOTE_DEFAULTS, rewarded_chest_daily: 5 }))).toBe(5);
+  });
+
+  it('«Без рекламы+»: «Забрать» без ролика — и в вебе, и пока ролик грузится; лимиты те же', () => {
+    const noads = { ...defaultShop(), noAds: true };
+    expect(rewardedState(c({ shop: noads, supported: false, loaded: false }))).toBe('free');
+    expect(rewardedState(c({ shop: { ...defaultShop(), starter: true }, place: 'chest' }))).toBe('free');
+    let s = noads;
+    for (let i = 0; i < 3; i++) s = recordRewarded(s, D, i, 'chest');
+    expect(rewardedState(c({ shop: s, place: 'chest' }))).toBe('hidden');
+    expect(freeRewards(noads)).toBe(true);
   });
 
   it('«Сундук за ролик»: монеты растут, третий — +1 свет, × глава; пауза 30 мин; 3 в день', () => {
@@ -333,6 +344,20 @@ describe('веб-заглушки и связка с сохранением', ()
     expect(M.rewardedStateOf('chest')).toBe('ready');
     expect(await M.playRewarded('chest')).toBe('rewarded');
     expect(SaveService.load().economy.shop.ads.places.chest).toBe(1);
+  });
+
+  it('«Без рекламы+»: награда без ролика (reward_claim), лимиты те же', async () => {
+    const ads = fakeAds({ ms: 0 });
+    M.setMonetization({ ads, store: noStore, now: () => now });
+    SaveService.update((d) => void (d.economy.shop.noAds = true));
+    expect(M.rewardedStateOf('chest')).toBe('free');
+    for (let i = 0; i < 3; i++) expect(await M.playRewarded('chest')).toBe('rewarded');
+    expect(M.rewardedStateOf('chest')).toBe('hidden');
+    expect(await M.playRewarded('chest')).toBe('failed');
+    expect(ads.shown.rewarded).toBe(0);
+    const log = SaveService.load().log;
+    expect(log.filter((e) => e.ev === 'reward_claim' && e.place === 'chest')).toHaveLength(3);
+    expect(log.some((e) => e.ev === 'ad_reward')).toBe(false);
   });
 
   it('доход показа (paid event) → ad_impression с value и currency; флаг ad_impression_manual выключает', async () => {

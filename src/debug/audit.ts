@@ -273,6 +273,8 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     SaveService.update((d) => void (d.economy.shop.plus3Day = ''));
   };
   v.starter = async () => {
+    // Награда дня уже забрана — её окно не откроется поверх набора.
+    SaveService.update((d) => void (d.economy.daily = { ...d.economy.daily, lastDay: localDay(new Date()) }));
     const s = await start('Menu');
     showStarterOffer(s, 'shop');
     await sleep(500);
