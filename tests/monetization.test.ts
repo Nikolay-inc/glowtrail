@@ -2,8 +2,8 @@
 // по transaction id, стартовый набор, веб-заглушки, согласие (TCF → статистика), файлы iOS.
 
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { REMOTE_DEFAULTS } from '../src/analytics/remoteConfig';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { applyRemote, REMOTE_DEFAULTS } from '../src/analytics/remoteConfig';
 import { coins, defaultEconomy, mergeEconomy, normalizeEconomy } from '../src/core/economy';
 import { applyTransaction, defaultShop, mergeShop, normalizeShop, PRODUCT_KEYS, STARTER_ITEM, type ShopState } from '../src/core/shop';
 import { itemById } from '../src/core/wardrobe';
@@ -32,7 +32,8 @@ import {
 import { createStore, noStore, ownedFromCustomerInfo, testStore } from '../src/monetization/store';
 import { memoryBackend, migrate, SAVE_VERSION, SaveService } from '../src/save/SaveService';
 
-const S = adSettings(REMOTE_DEFAULTS);
+// Правила частоты межуровневой рекламы проверяем с включённым флагом (по умолчанию она выключена).
+const S = adSettings({ ...REMOTE_DEFAULTS, interstitial_enabled: true });
 const MIN = 60_000;
 
 describe('межуровневая реклама: когда показывать', () => {
@@ -59,6 +60,7 @@ describe('межуровневая реклама: когда показыват
     ['пройдено 2 уровня из 3', { shop: ready({ winsSince: 2 }) }, 'every_n'],
     ['реклама выключена в Remote Config', { settings: { ...S, enabled: false } }, 'disabled'],
     ['веб-версия — рекламы нет', { supported: false }, 'unsupported'],
+    ['межуровневая выключена флагом interstitial_enabled', { settings: { ...S, interstitial: false } }, 'interstitial_off'],
   ] as const)('%s', (_name, o, want) => {
     expect(interstitialDecision(ctx(o as Partial<InterstitialCtx>))).toBe(want);
   });
@@ -74,8 +76,19 @@ describe('межуровневая реклама: когда показыват
     expect(s.ads).toMatchObject({ winsSince: 0, lastInterstitialAt: T0 });
   });
 
+  it('interstitial_enabled: по умолчанию false — межуровневой нет никогда; true — всё по правилам частоты', () => {
+    expect(REMOTE_DEFAULTS.interstitial_enabled).toBe(false);
+    const off = adSettings(REMOTE_DEFAULTS);
+    expect(off.interstitial).toBe(false);
+    expect(interstitialDecision(ctx({ settings: off }))).toBe('interstitial_off');
+    expect(interstitialDecision(ctx({ settings: off, shop: ready({ winsSince: 99 }), now: T0 + 60 * MIN }))).toBe('interstitial_off');
+    const on = adSettings({ ...REMOTE_DEFAULTS, interstitial_enabled: true });
+    expect(interstitialDecision(ctx({ settings: on }))).toBe('ok');
+    expect(interstitialDecision(ctx({ settings: on, shop: ready({ winsSince: 2 }) }))).toBe('every_n');
+  });
+
   it('числа берутся из Remote Config', () => {
-    const r = adSettings({ ...REMOTE_DEFAULTS, ads_interstitial_from_level: 30, ads_interstitial_every_n_levels: 5, ads_interstitial_min_gap_sec: 60, ads_session_grace_sec: 0 });
+    const r = adSettings({ ...REMOTE_DEFAULTS, interstitial_enabled: true, ads_interstitial_from_level: 30, ads_interstitial_every_n_levels: 5, ads_interstitial_min_gap_sec: 60, ads_session_grace_sec: 0 });
     expect(interstitialDecision(ctx({ settings: r, levelNum: 25 }))).toBe('early_level');
     expect(interstitialDecision(ctx({ settings: r, levelNum: 31, now: T0 + 1000 }))).toBe('every_n');
   });
@@ -239,7 +252,17 @@ describe('веб-заглушки и связка с сохранением', ()
     expect(SaveService.load().log.some((e) => e.ev === 'ad_fail' && e.place === 'daily_double')).toBe(true);
   });
 
-  it('межуровневая через связку: после ролика — пауза 2 минуты, «Без рекламы» — никогда', async () => {
+  it('межуровневая через связку: по умолчанию выключена флагом', async () => {
+    const ads = fakeAds({ ms: 0 });
+    M.setMonetization({ ads, store: noStore, now: () => now, sessionStart: now - 10 * MIN });
+    for (const n of [20, 21, 22, 23]) M.onLevelWin(n, false);
+    expect(await M.maybeInterstitial({ levelNum: 23, tutorial: false, intro: false })).toBe(false);
+    expect(ads.shown.interstitial).toBe(0);
+  });
+
+  it('межуровневая через связку (interstitial_enabled = true): после ролика — пауза 2 минуты, «Без рекламы» — никогда', async () => {
+    applyRemote({ interstitial_enabled: true });
+    onTestFinished(() => applyRemote({}));
     const ads = fakeAds({ ms: 0 });
     M.setMonetization({ ads, store: noStore, now: () => now, sessionStart: now - 10 * MIN });
     for (const n of [20, 21, 22]) M.onLevelWin(n, false);

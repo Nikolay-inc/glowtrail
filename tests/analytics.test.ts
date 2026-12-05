@@ -112,9 +112,9 @@ describe('Remote Config', () => {
   it('значения по умолчанию в коде, неверные значения отбрасываются', () => {
     expect(parseRemote({})).toEqual(REMOTE_DEFAULTS);
     expect(parseRemote({ economy_coin_multiplier: '1.5', quests_enabled: 'false', ads_rewarded_daily_cap: 'abc', unknown: 1 })).toEqual({ ...REMOTE_DEFAULTS, economy_coin_multiplier: 1.5, quests_enabled: false });
-    expect(Object.keys(REMOTE_DEFAULTS).sort()).toEqual(['ads_enabled', 'ads_interstitial_every_n_levels', 'ads_interstitial_from_level', 'ads_interstitial_min_gap_sec', 'ads_rewarded_daily_cap', 'ads_session_grace_sec', 'daily_coin_mult', 'daily_enabled', 'economy_coin_multiplier', 'hike_continue_by_ad', 'hike_enabled', 'quests_enabled']);
+    expect(Object.keys(REMOTE_DEFAULTS).sort()).toEqual(['ads_enabled', 'ads_interstitial_every_n_levels', 'ads_interstitial_from_level', 'ads_interstitial_min_gap_sec', 'ads_rewarded_daily_cap', 'ads_session_grace_sec', 'daily_coin_mult', 'daily_enabled', 'economy_coin_multiplier', 'hike_continue_by_ad', 'hike_enabled', 'interstitial_enabled', 'quests_enabled']);
     // Реклама (Р4): значения по умолчанию из задания, выключатель — булев.
-    expect(REMOTE_DEFAULTS).toMatchObject({ ads_enabled: true, ads_interstitial_from_level: 15, ads_interstitial_every_n_levels: 3, ads_interstitial_min_gap_sec: 180, ads_session_grace_sec: 180, ads_rewarded_daily_cap: 5 });
+    expect(REMOTE_DEFAULTS).toMatchObject({ ads_enabled: true, interstitial_enabled: false, ads_interstitial_from_level: 15, ads_interstitial_every_n_levels: 3, ads_interstitial_min_gap_sec: 180, ads_session_grace_sec: 180, ads_rewarded_daily_cap: 5 });
     expect(parseRemote({ ads_enabled: 'false' }).ads_enabled).toBe(false);
   });
 });

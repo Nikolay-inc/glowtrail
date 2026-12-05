@@ -11,6 +11,8 @@ export const REWARDED_PLACES: readonly RewardedPlace[] = ['hint', 'plus3', 'doub
 
 export interface AdSettings {
   enabled: boolean;
+  /** Межуровневая реклама включена (Remote Config interstitial_enabled, по умолчанию — нет). */
+  interstitial: boolean;
   rewardedCap: number;
   fromLevel: number;
   everyN: number;
@@ -18,9 +20,10 @@ export interface AdSettings {
   graceMs: number;
 }
 
-export function adSettings(r: Pick<RemoteValues, 'ads_enabled' | 'ads_rewarded_daily_cap' | 'ads_interstitial_from_level' | 'ads_interstitial_every_n_levels' | 'ads_interstitial_min_gap_sec' | 'ads_session_grace_sec'>): AdSettings {
+export function adSettings(r: Pick<RemoteValues, 'ads_enabled' | 'interstitial_enabled' | 'ads_rewarded_daily_cap' | 'ads_interstitial_from_level' | 'ads_interstitial_every_n_levels' | 'ads_interstitial_min_gap_sec' | 'ads_session_grace_sec'>): AdSettings {
   return {
     enabled: r.ads_enabled,
+    interstitial: r.interstitial_enabled,
     rewardedCap: Math.floor(r.ads_rewarded_daily_cap),
     fromLevel: Math.max(1, Math.floor(r.ads_interstitial_from_level)),
     everyN: Math.max(1, Math.floor(r.ads_interstitial_every_n_levels)),
@@ -83,12 +86,13 @@ export interface InterstitialCtx {
   sessionStart: number;
 }
 
-export type InterstitialReason = 'ok' | 'disabled' | 'unsupported' | 'noads' | 'tutorial' | 'not_win' | 'early_level' | 'intro' | 'grace' | 'gap' | 'after_rewarded' | 'every_n';
+export type InterstitialReason = 'ok' | 'disabled' | 'interstitial_off' | 'unsupported' | 'noads' | 'tutorial' | 'not_win' | 'early_level' | 'intro' | 'grace' | 'gap' | 'after_rewarded' | 'every_n';
 
 /** Показать ли межуровневую рекламу по нажатию «Дальше» / «На карту» в окне победы — и почему нет. */
 export function interstitialDecision(c: InterstitialCtx): InterstitialReason {
   const s = c.settings;
   if (!s.enabled) return 'disabled';
+  if (!s.interstitial) return 'interstitial_off';
   if (!c.supported) return 'unsupported';
   if (c.shop.noAds || c.shop.starter) return 'noads';
   if (c.tutorial) return 'tutorial';
