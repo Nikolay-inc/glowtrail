@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from 'vite';
 import { buildTools, sdkRoot } from './android-env';
+import { sentryEnvProblems, trackedTokenFiles } from './sentry-checks';
 import {
   admobAndroidProblems,
   bundleMetadataProblems,
@@ -77,7 +78,9 @@ const bundle = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith
 list(revenueCatAndroidProblems(env, bundle), 'ключ RevenueCat Android (goog_…, без test_…)');
 list(googleServicesProblems(existsSync('android/app/google-services.json') ? read('android/app/google-services.json') : null), 'google-services.json (Firebase)');
 ok(ignored('android/app/google-services.json'), 'google-services.json в .gitignore');
-ok(/^https:\/\/[^@]+@[^/]+\/\d+$/.test((env.VITE_SENTRY_DSN ?? '').trim()), 'VITE_SENTRY_DSN для сборки приложения (нативный Sentry)');
+list(sentryEnvProblems(env), 'Sentry: DSN и окружение (VITE_SENTRY_ENV)');
+const leaks = trackedTokenFiles();
+ok(leaks.length === 0, `токен Sentry не в git${leaks.length ? ` (${leaks.join(', ')})` : ''}`);
 
 const ndk = gradleExt(read('android/variables.gradle'), 'ndkVersion');
 ok(!!ndk && existsSync(join(sdkRoot(), 'ndk', ndk)), `NDK ${ndk || '?'} установлен (символы нативных библиотек в AAB)`);

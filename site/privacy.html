@@ -24,7 +24,7 @@
 
   <section id="ru">
     <h1>Политика конфиденциальности Glowtrail</h1>
-    <p class="muted">Последнее обновление: 27 ноября 2026 г.</p>
+    <p class="muted">Последнее обновление: 5 декабря 2026 г.</p>
 
     <h2>Кратко</h2>
     <p>Glowtrail — игра-головоломка. Играть можно без аккаунта. В приложении для iPhone и Android есть реклама Google AdMob: ролики — только по вашему выбору (за подсказку, плитки или монеты) и редкая реклама между уровнями; её можно убрать покупкой «Без рекламы». Рекламный идентификатор используется только с вашего разрешения. С вашего согласия игра отправляет анонимную статистику (как проходят уровни), а при сбоях — отчёты об ошибках без персональных данных. В веб-версии рекламы и покупок нет.</p>
@@ -35,7 +35,7 @@
       <li><b>ID игрока</b> — случайный идентификатор, который создаётся при первом запуске. Связывает ваше сохранение с аккаунтом.</li>
       <li><b>Игровой прогресс</b> — пройденные уровни, звёзды, светлячки, монеты, свет, деревня, улучшения, скины, имя и выбранный костюм. Если вы вошли в аккаунт, прогресс хранится в облаке, чтобы продолжить игру на другом устройстве.</li>
       <li><b>Анонимная статистика игры</b> (Google Firebase Analytics) — только если она включена: события игры (начало, победа, поражение и выход с уровня, попытка, звёзды, оставшиеся плитки, подсказки, отмены, время; шаги обучения; заработанные и потраченные монеты и свет; действия в деревне и магазине; изменение настроек и языка) и общие сведения: глава, сумма звёзд, уровень уюта, язык, версия игры, модель устройства и версия системы, приблизительное местоположение (страна или город — определяется по IP-адресу, сам адрес не хранится) и случайный идентификатор установки. Статистика <b>не связана</b> с вашей почтой, аккаунтом или ID игрока. Зачем: понять, где уровни слишком сложные, где игроки бросают обучение, и улучшить игру.</li>
-      <li><b>Отчёты об ошибках</b> (Sentry) — при сбое или ошибке в игре: текст ошибки и место в коде, версия и номер сборки, платформа, модель устройства, версия системы и браузера, последние действия в игре перед ошибкой. Без почты, имени, ID игрока и IP-адреса (адреса почты автоматически вырезаются из отчётов). Зачем: находить и исправлять сбои. Отчёты об ошибках отправляются и без согласия на статистику — это нужно, чтобы игра работала стабильно, и они не содержат персональных данных.</li>
+      <li><b>Отчёты об ошибках</b> (Sentry) — при сбое или ошибке в игре: текст ошибки и место в коде, версия и номер сборки, платформа, модель устройства, версия системы и браузера, последние действия в игре перед ошибкой. Случайный идентификатор установки приложения, а если вы вошли в аккаунт — его идентификатор (UUID), чтобы понять, сколько игроков затронул сбой. Без почты, имени и IP-адреса (адреса почты и токены автоматически вырезаются из отчётов). Отчёты хранятся на серверах Sentry в ЕС (Германия). Зачем: находить и исправлять сбои. Отчёты об ошибках отправляются и без согласия на статистику — это нужно, чтобы игра работала стабильно, и они не содержат персональных данных.</li>
       <li><b>Настройки игры</b> (Firebase Remote Config) — при запуске игра запрашивает настройки (например, экономики). Передаются идентификатор установки, версия игры и язык; это не статистика и не связано с вами.</li>
       <li><b>Журнал событий на устройстве</b> — те же события игры хранятся и на вашем устройстве (для экрана «Статистика»). Мы получаем его, только если вы сами нажмёте «Отправить отзыв» и отправите письмо.</li>
       <li><b>Реклама</b> (Google AdMob, только в приложении) — чтобы показать рекламу, Google получает сведения об устройстве (модель, система, язык), IP-адрес и приблизительное местоположение, данные о показах рекламы и нажатиях на неё. Рекламный идентификатор (IDFA на iPhone, рекламный ID Android) — только если вы разрешили: на iPhone игра спрашивает об этом системным окном «Разрешить отслеживание», в ЕС/ЕЭЗ, Великобритании и Швейцарии — формой согласия Google. Без разрешения реклама показывается без персонализации. Реклама настроена для всех возрастов (рейтинг не выше PG). Зачем: реклама оплачивает разработку игры.</li>
@@ -50,7 +50,7 @@
     <ul>
       <li><a href="https://supabase.com/privacy">Supabase</a> — вход и облачное сохранение. Доступ к записям защищён: каждый игрок видит только своё сохранение.</li>
       <li><a href="https://firebase.google.com/support/privacy">Google Firebase</a> (Analytics, Remote Config) — статистика и настройки игры. Без рекламного идентификатора, рекламных сигналов и Google Signals; данные не используются для рекламы. Подробные события хранятся 2 месяца.</li>
-      <li><a href="https://sentry.io/privacy/">Sentry</a> — отчёты об ошибках; хранятся до 90 дней.</li>
+      <li><a href="https://sentry.io/privacy/">Sentry</a> — отчёты об ошибках; серверы в ЕС, хранятся до 90 дней.</li>
       <li><a href="https://policies.google.com/technologies/partner-sites">Google AdMob</a> — реклама в приложении (и форма согласия Google UMP).</li>
       <li><a href="https://www.revenuecat.com/privacy/">RevenueCat</a> — учёт покупок в приложении; <a href="https://www.apple.com/legal/privacy/">Apple</a> и <a href="https://policies.google.com/privacy">Google Play</a> — оплата.</li>
     </ul>
@@ -81,7 +81,7 @@
 
   <section id="en" lang="en">
     <h1>Glowtrail Privacy Policy</h1>
-    <p class="muted">Last updated: November 27, 2026</p>
+    <p class="muted">Last updated: December 5, 2026</p>
 
     <h2>Summary</h2>
     <p>Glowtrail is a puzzle game. You can play without an account. The iPhone and Android app shows Google AdMob ads: videos only when you choose to watch one (for a hint, tiles or coins) and an occasional ad between levels, which the “No ads” purchase removes. The advertising identifier is used only with your permission. With your consent the game sends anonymous statistics (how levels are played), and if something breaks it sends error reports without personal data. The web version has no ads and no purchases.</p>
@@ -94,7 +94,7 @@
       <li><b>Anonymous game statistics</b> (Google Firebase Analytics) — only when enabled: game events (starting, winning, losing and leaving a level, attempt, stars, tiles left, hints, undos, time; tutorial steps; coins and light earned and spent; village and shop actions; settings and language changes) and general information: chapter, total stars, coziness level, language, game version, device model and OS version, approximate location (country or city, derived from the IP address, which is not stored) and a random installation identifier. Statistics are <b>not linked</b> to your email, account or player ID. Why: to see where levels are too hard or where players quit the tutorial, and to improve the game.</li>
       <li><b>Ads</b> (Google AdMob, app only) — to show ads, Google receives device information (model, OS, language), IP address and approximate location, and data about ad impressions and taps. The advertising identifier (IDFA on iPhone, Android advertising ID) is used only if you allow it: on iPhone the game asks with the system “Allow tracking” prompt, and in the EU/EEA, the UK and Switzerland with Google’s consent form. Without permission ads are not personalised. Ads are limited to all-ages content (PG rating at most). Why: ads pay for the game’s development.</li>
       <li><b>Purchases</b> (App Store / Google Play via RevenueCat, app only) — what was bought, when, and the transaction number (Apple or Google handle payment details; we never see them). If you are signed in, purchases are linked to your player ID so “No ads” is restored on another device. Why: to deliver and restore purchases.</li>
-      <li><b>Error reports</b> (Sentry) — when the game crashes or hits an error: error message and code location, version and build number, platform, device model, OS and browser version, recent in-game actions before the error. No email, name, player ID or IP address (email addresses are automatically removed from reports). Why: to find and fix crashes. Error reports are sent even without consent to statistics — they are needed to keep the game stable and contain no personal data.</li>
+      <li><b>Error reports</b> (Sentry) — when the game crashes or hits an error: error message and code location, version and build number, platform, device model, OS and browser version, recent in-game actions before the error. A random identifier of the app installation and, if you are signed in, your account’s identifier (UUID), so we can tell how many players a crash affects. No email, name or IP address (email addresses and tokens are automatically removed from reports). Reports are stored on Sentry’s servers in the EU (Germany). Why: to find and fix crashes. Error reports are sent even without consent to statistics — they are needed to keep the game stable and contain no personal data.</li>
       <li><b>Game settings</b> (Firebase Remote Config) — on launch the game requests its settings (for example, economy). The installation identifier, game version and language are sent; this is not statistics and is not linked to you.</li>
       <li><b>On-device event log</b> — the same game events are also kept on your device (for the “Statistics” screen). We receive it only if you tap “Send feedback” and send the email yourself.</li>
     </ul>
@@ -107,7 +107,7 @@
     <ul>
       <li><a href="https://supabase.com/privacy">Supabase</a> — sign-in and cloud saves. Access is restricted: each player can only read their own save.</li>
       <li><a href="https://firebase.google.com/support/privacy">Google Firebase</a> (Analytics, Remote Config) — statistics and game settings. No advertising identifier, ad signals or Google Signals; data is not used for advertising. Detailed events are kept for 2 months.</li>
-      <li><a href="https://sentry.io/privacy/">Sentry</a> — error reports, kept for up to 90 days.</li>
+      <li><a href="https://sentry.io/privacy/">Sentry</a> — error reports; servers in the EU, kept for up to 90 days.</li>
       <li><a href="https://policies.google.com/technologies/partner-sites">Google AdMob</a> — ads in the app (and Google’s UMP consent form).</li>
       <li><a href="https://www.revenuecat.com/privacy/">RevenueCat</a> — in-app purchase records; <a href="https://www.apple.com/legal/privacy/">Apple</a> and <a href="https://policies.google.com/privacy">Google Play</a> — payments.</li>
     </ul>

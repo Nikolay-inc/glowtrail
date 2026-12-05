@@ -29,22 +29,37 @@ function privacyPage(): Plugin {
 }
 
 /**
- * Source maps для Sentry: при сборке с SENTRY_AUTH_TOKEN, SENTRY_ORG и SENTRY_PROJECT (в .env.local или в окружении CI)
- * карты собираются скрытыми, загружаются в Sentry под релизом glowtrail@<версия>+<сборка> и удаляются из dist —
- * на сайт и в приложение не попадают. Без токена — обычная сборка без карт.
+ * Source maps для Sentry: при сборке (web и приложение) с SENTRY_AUTH_TOKEN, SENTRY_ORG и SENTRY_PROJECT (токен — только
+ * в .env.local или окружении сборки) карты собираются скрытыми, загружаются в Sentry под релизом glowtrail@<версия>
+ * и dist = номер сборки (как в src/monitoring/sentry.ts) и удаляются из dist — на сайт и в приложение не попадают.
+ * Без токена — обычная сборка без карт и предупреждение.
  */
 function sentrySourceMaps(command: string, mode: string): Plugin[] {
   const env = loadEnv(mode, process.cwd(), '');
-  if (command !== 'build' || !env.SENTRY_AUTH_TOKEN || !env.SENTRY_ORG || !env.SENTRY_PROJECT) return [];
-  return sentryVitePlugin({
+  if (command !== 'build' || process.env.VITEST) return [];
+  if (!env.SENTRY_AUTH_TOKEN || !env.SENTRY_ORG || !env.SENTRY_PROJECT) {
+    if (env.VITE_SENTRY_DSN) console.warn('⚠ Sentry: source maps не загружаются — нет SENTRY_AUTH_TOKEN/SENTRY_ORG/SENTRY_PROJECT (стек ошибок будет минифицирован)');
+    return [];
+  }
+  // CLI Sentry внутри плагина поднимает свой SDK (телеметрия CLI) с рабочим потоком — он держит Node после сборки,
+  // и `vite build` не завершается. Телеметрию CLI выключаем, а после сборки даём процессу выйти (таймер unref:
+  // если всё завершилось само, он не мешает).
+  process.env.SENTRY_CLI_NO_TELEMETRY = '1';
+  const exitAfterBuild: Plugin = {
+    name: 'sentry-exit-after-build',
+    apply: 'build',
+    closeBundle: { order: 'post', handler: () => void setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref() },
+  };
+  return [...sentryVitePlugin({
     org: env.SENTRY_ORG,
     project: env.SENTRY_PROJECT,
     authToken: env.SENTRY_AUTH_TOKEN,
     url: env.SENTRY_URL || undefined,
-    release: { name: `glowtrail@${pkg.version}+${appBuild}`, dist: String(appBuild) },
+    release: { name: `glowtrail@${pkg.version}`, dist: String(appBuild) },
     sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
     telemetry: false,
-  });
+    debug: env.SENTRY_DEBUG === '1',
+  }), exitAfterBuild];
 }
 
 export default defineConfig(({ command, mode }) => {

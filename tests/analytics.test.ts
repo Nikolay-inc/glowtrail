@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { analyticsAllowed, consentDue, consentRegion, FIREBASE_EVENT_NAMES, firebaseEvent, userProperties } from '../src/analytics/events';
 import { firebaseWebConfig, sentryDsn } from '../src/analytics/config';
 import { parseRemote, REMOTE_DEFAULTS } from '../src/analytics/remoteConfig';
-import { scrubEmails } from '../src/analytics/scrub';
+import { scrubDeep as scrubEmails } from '../src/monitoring/sentryConfig';
 import { memoryBackend, migrate, newLogEntries, SAVE_VERSION, SaveService, type LogEvent } from '../src/save/SaveService';
 import { logEvent } from '../src/storage';
 import { mergeSaves, toCloudPayload } from '../src/cloud/merge';

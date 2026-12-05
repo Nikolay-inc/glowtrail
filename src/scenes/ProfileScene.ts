@@ -25,6 +25,7 @@ import { showNameDialog } from '../ui/NameDialog';
 import { addTabBar, toast } from '../ui/meta';
 import { openPrivacy, openTerms, sendFeedback } from '../feedback';
 import { versionLabel } from '../version';
+import { currentEnvironment, nativeDebug, sentryOn, sentryTestJs, sentryTestNative } from '../monitoring/sentry';
 import { isNative } from '../platform';
 import { reminderChoice, setReminderOn } from '../notify';
 import { currentLook } from '../ui/skins';
@@ -32,6 +33,9 @@ import { Account } from '../cloud/account';
 import { openAuthDialog } from '../ui/AuthDialog';
 import { edgeRows, stretchLayout } from '../ui/viewport';
 import { C, W } from '../ui/theme';
+
+/** Отладочная сборка: dev-сервер, debug APK, Debug в Xcode. */
+const debugBuild = () => import.meta.env.DEV || nativeDebug();
 
 const MAX_STARS = () => LEVELS.length * 3;
 
@@ -195,7 +199,9 @@ export class ProfileScene extends Phaser.Scene {
         openAuthDialog(user ? 'account' : 'register', { onClose: () => this.scene.isActive() && this.scene.restart() });
       },
     });
-    text(this, W / 2, rowY - 115, t('profile_id_version', { id: profile.playerId.slice(0, 8), version: versionLabel() }), 24, C.textDim, false, { w: W - 80 }).setAlpha(0.5);
+    const ver = text(this, W / 2, rowY - 115, t('profile_id_version', { id: profile.playerId.slice(0, 8), version: versionLabel() }), 24, C.textDim, false, { w: W - 80 }).setAlpha(0.5);
+    // Отладочное меню — только в отладочных сборках (debug APK, Debug в Xcode, dev-сервер): тап по версии.
+    if (debugBuild()) ver.setAlpha(0.9).setInteractive({ useHandCursor: true }).on('pointerup', () => this.showDebugMenu());
     // «Написать в поддержку» (письмо с версией, сборкой, id игрока и статистикой) и политика конфиденциальности.
     const feedbackBtn = new Button(this, W / 2 - 200, rowY - 320, {
       w: 380,
@@ -265,6 +271,16 @@ export class ProfileScene extends Phaser.Scene {
     row(t('set_sounds'), 'sounds', () => !isMuted(), (v) => setMuted(!v), 'sound', 'mute', getSfxVolume, setSfxVolume, () => sfx.place(2, false));
     m.open();
     return m;
+  }
+
+  /** Отладочное меню (только отладочные сборки): тестовые ошибки Sentry — JS и нативный краш. Тексты не переводятся. */
+  showDebugMenu() {
+    const m = new Modal(this, { w: 820 });
+    m.title('Debug', 48);
+    m.text(sentryOn() ? `Sentry: ${currentEnvironment()}` : 'Sentry: off (no DSN)');
+    m.buttons([new Button(this, 0, 0, { w: 640, h: 96, icon: 'bulb', label: 'Sentry: JS error', fontSize: 32, onClick: () => void setTimeout(() => sentryTestJs()) })]);
+    m.buttons([new Button(this, 0, 0, { w: 640, h: 96, icon: 'close', label: 'Sentry: native crash', fontSize: 32, onClick: () => sentryTestNative() })]);
+    m.open();
   }
 
   /** Выбор языка: ru / en / uk; «как в системе» — снять выбор. */

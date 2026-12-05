@@ -1,6 +1,7 @@
+import { crumbFromLog, initSentry, setSentryTag, setSentryUser, trackScenes } from './monitoring/sentry';
 import Phaser from 'phaser';
 import './assets/fonts.css';
-import { setLocale, systemLang, type Locale } from './i18n';
+import { getLocale, setLocale, systemLang, type Locale } from './i18n';
 import { initMusic } from './audio';
 import { VillageScene } from './scenes/VillageScene';
 import { WorkshopScene } from './scenes/WorkshopScene';
@@ -15,7 +16,7 @@ import { PeaksIntroScene } from './scenes/PeaksIntroScene';
 import { RulesScene } from './scenes/RulesScene';
 import { applyConsentAnalytics, ConsentScene, privacyFlowDue } from './scenes/ConsentScene';
 import { initTelemetry } from './analytics/index';
-import { adsProvider, gatherConsent, newSession, onAccount, startAds, startStore } from './monetization/index';
+import { adsProvider, gatherConsent, newSession, noAdsOwned, onAccount, startAds, startStore } from './monetization/index';
 import { isTutorialDone, markTutorialDoneForReturningPlayer } from './tutorial';
 import { recordPlayDay } from './profile';
 import { Account } from './cloud/account';
@@ -115,6 +116,8 @@ function hideSplash() {
 
 // Запуск: в приложении сначала читаем сохранение из Preferences (асинхронно), потом стартует игра.
 async function boot() {
+  // Sentry — первым: до Phaser, Supabase, AdMob и RevenueCat (без DSN — не запускается; src/monitoring/sentry.ts).
+  initSentry();
   // Страховка: заставка с launchAutoHide: false сама не уйдёт — если старт где-то застрял или упал, всё равно
   // прячем её через 10 с, чтобы не висеть на картинке.
   if (isNative()) setTimeout(hideSplash, 10_000);
@@ -165,6 +168,15 @@ async function boot() {
   });
 
   initLifecycle(game);
+  // Sentry: переходы между сценами, уровень, реклама и покупки — хлебными крошками; язык и «Без рекламы» — тегами.
+  trackScenes(game);
+  setSentryTag('lang', getLocale());
+  setSentryTag('no_ads', noAdsOwned());
+  SaveService.onLog((events) => {
+    for (const e of events) crumbFromLog(e);
+    setSentryTag('lang', getLocale());
+    setSentryTag('no_ads', noAdsOwned());
+  });
   // Поворот экрана: Phaser сам не всегда перестраивает холст (src/ui/viewport.ts).
   refreshScaleOnRotate(game);
   // Отладка режимов Р3б (только при разработке и проверке вёрстки): ?now=2026-12-12T12:00 — «часы» тропы и похода.
@@ -188,6 +200,9 @@ async function boot() {
 
   // Аккаунт и облачное сохранение (если заданы ключи Supabase).
   Account.init();
+  // В отчётах об ошибках — только UUID аккаунта (без почты и имени); гость — без пользователя.
+  setSentryUser(Account.user?.id ?? null);
+  Account.on((e) => e.type === 'changed' && setSentryUser(Account.user?.id ?? null));
   // Покупки: стор с id аккаунта (вход — Purchases.logIn, выход — logOut; «Без рекламы» восстанавливается само).
   let storeUser: string | null | undefined;
   const syncStoreUser = () => {

@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { loadEnv } from 'vite';
 import { iosLaunchCheck, sceneLifecycleProblems } from './launch-check';
 import { revenueCatProblems } from './revenuecat-check';
+import { sentryEnvProblems, trackedTokenFiles } from './sentry-checks';
 
 const errors: string[] = [];
 const ok = (cond: boolean, msg: string) => (cond ? console.log(`✓ ${msg}`) : errors.push(msg));
@@ -47,7 +48,17 @@ ok(/href="mailto:[^"%]+@[^"]+"/.test(readFileSync('site/privacy.html', 'utf8')),
 // DSN Sentry задан для сборки приложения. Без них игра работает, но статистики и отчётов о сбоях не будет.
 ok(existsSync('ios/App/App/GoogleService-Info.plist') && pbx.includes('GoogleService-Info.plist in Resources'), 'GoogleService-Info.plist в ресурсах App (Firebase)');
 const appEnv = ['.env.app', '.env.app.local', '.env.local', '.env.production'].map((f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')).join('\n');
-ok(/^VITE_SENTRY_DSN=https:\/\/.+/m.test(appEnv), 'VITE_SENTRY_DSN для сборки приложения (.env.app или .env.local)');
+// Sentry: DSN, окружение (в сборке для App Store — production), токен не в git, фаза загрузки dSYM.
+const sentryEnv: Record<string, string> = {};
+for (const f of ['.env.app', '.env.app.local', '.env.local']) {
+  if (!existsSync(f)) continue;
+  for (const m of readFileSync(f, 'utf8').matchAll(/^([A-Z0-9_]+)=(.*)$/gm)) if (!sentryEnv[m[1]] && m[2].trim()) sentryEnv[m[1]] = m[2].trim();
+}
+for (const p of sentryEnvProblems({ ...sentryEnv, ...process.env })) ok(false, `Sentry: ${p}`);
+if (!sentryEnvProblems({ ...sentryEnv, ...process.env }).length) ok(true, `Sentry: DSN и окружение ${sentryEnv.VITE_SENTRY_ENV}`);
+const leaks = trackedTokenFiles();
+ok(leaks.length === 0, `токен Sentry не в git${leaks.length ? ` (${leaks.join(', ')})` : ''}`);
+ok(pbx.includes('sentry-dsym-upload.sh') && /DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"/.test(pbx), 'Sentry: фаза загрузки dSYM (Release, dwarf-with-dsym)');
 ok(/<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED<\/key>\s*<false\/>/.test(plist), 'Firebase Analytics выключен до согласия (Info.plist)');
 // Реклама и покупки (Р4): текст ATT, SKAdNetwork, StoreKit-файл; боевые ID AdMob и ключ RevenueCat — перед релизом.
 ok(/<key>NSUserTrackingUsageDescription<\/key>/.test(plist) && ['en', 'ru', 'uk'].every((l) => existsSync(`ios/App/App/${l}.lproj/InfoPlist.strings`)), 'текст запроса ATT (Info.plist и InfoPlist.strings)');

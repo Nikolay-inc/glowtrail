@@ -45,8 +45,11 @@ const config: CapacitorConfig = {
     // чтобы ловить падения на запуске. Без DSN — не запускается.
     GlowtrailNative: {
       sentryDsn,
-      release: version && build ? `glowtrail@${version}+${build}` : '',
+      // Те же release/dist/environment, что у JS (src/monitoring/sentry.ts) и загруженных символов.
+      release: version ? `glowtrail@${version}` : '',
       dist: build,
+      // VITE_SENTRY_ENV: beta → testflight (iOS) / closed-test (Android), отладочная сборка — development (в нативном коде).
+      environment: appEnv('VITE_SENTRY_ENV') || 'beta',
     },
     SplashScreen: {
       launchShowDuration: 1200,

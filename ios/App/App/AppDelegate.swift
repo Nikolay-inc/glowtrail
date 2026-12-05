@@ -12,7 +12,7 @@ import Sentry
 //
 // Sentry: нативный SDK стартует здесь, до веб-вью и плагинов, чтобы ловить и падения на запуске. DSN, версия
 // и номер сборки — из capacitor.config.json (plugins.GlowtrailNative, его пишет `cap sync` из VITE_SENTRY_DSN,
-// см. capacitor.config.ts). Нет DSN — Sentry не запускается. Позже JS (src/analytics/sentry.ts) инициализирует
+// см. capacitor.config.ts). Нет DSN — Sentry не запускается. Позже JS (src/monitoring/sentry.ts) инициализирует
 // Sentry ещё раз с полными настройками — нативный SDK перезапускается с тем же DSN.
 
 @UIApplicationMain
@@ -102,14 +102,26 @@ enum NativeSentry {
             options.dsn = dsn
             if let release = cfg["release"] as? String, !release.isEmpty { options.releaseName = release }
             if let dist = cfg["dist"] as? String, !dist.isEmpty { options.dist = dist }
-            options.environment = "app"
-            // Как в JS (src/analytics/sentry.ts): только ошибки и падения, без персональных данных.
+            options.environment = environment(cfg["environment"] as? String)
+            // Как в JS (src/monitoring/sentry.ts): только ошибки и падения, без персональных данных.
             options.sendDefaultPii = false
             options.tracesSampleRate = 0
             options.maxBreadcrumbs = 50
             options.enableCrashHandler = true
             options.enableWatchdogTerminationTracking = true
         }
+    }
+
+    /// Как sentryEnvironment в src/monitoring/sentryConfig.ts: Debug — development, beta — testflight.
+    static func environment(_ value: String?) -> String {
+        #if DEBUG
+        return "development"
+        #else
+        switch value ?? "" {
+        case "development", "testflight", "closed-test", "production": return value!
+        default: return "testflight"
+        }
+        #endif
     }
 
     private static func config() -> [String: Any]? {

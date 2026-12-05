@@ -19,3 +19,13 @@ VITE_ADMOB_ANDROID_INTERSTITIAL=ca-app-pub-3850971552291763/3056125200
 # RevenueCat отдаёт пустой список — магазин пишет «Покупки скоро появятся» (см. docs/release-checklist.md).
 # Ключ Test Store (test_…) — только в VITE_REVENUECAT_IOS_TEST_KEY и при VITE_RC_TEST_STORE=1, не для App Store.
 VITE_REVENUECAT_IOS_KEY=appl_knTcAljhsqpbpqEqBbYdFumyWHW
+
+# Sentry — один проект на web, iOS и Android (регион EU). DSN не секрет: вшивается в приложение.
+VITE_SENTRY_DSN=https://e751b29cdeb5fe09e64a813844d7eff3@o4512550047514624.ingest.de.sentry.io/4512550057410640
+# Окружение: beta — тестовая раздача (iOS — testflight, Android — closed-test); сборка для App Store и Play —
+# VITE_SENTRY_ENV=production (вместе с VITE_ADMOB_TEST=0). Отладочные сборки сами пишут development.
+VITE_SENTRY_ENV=beta
+# Загрузка source maps, mapping и символов (не секрет); токен SENTRY_AUTH_TOKEN — только в .env.local.
+SENTRY_ORG=sever-games
+SENTRY_PROJECT=glowtrail
+SENTRY_URL=https://de.sentry.io

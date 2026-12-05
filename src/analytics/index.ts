@@ -11,7 +11,6 @@ import { openDistricts } from '../meta';
 import { totalStars } from '../profile';
 import { SaveService, type AnalyticsChoice, type SaveData } from '../save/SaveService';
 import { APP_BUILD, APP_VERSION } from '../version';
-import { sentryDsn } from './config';
 import { analyticsAllowed, consentDue, consentRegion, firebaseEvent, userProperties } from './events';
 import { loadRemoteConfig, setAnalyticsEnabled, setUserProperties, track } from './firebase';
 
@@ -71,15 +70,13 @@ function facts(d: SaveData) {
 let started = false;
 
 /**
- * Запуск при старте игры: Sentry (если задан DSN), Firebase и Remote Config. Возвращает обещание,
+ * Запуск при старте игры: Firebase и Remote Config. Возвращает обещание,
  * которое выполняется, когда Remote Config загружен или прошло 2 с (игра не ждёт дольше).
  */
 export function initTelemetry(): Promise<void> {
   if (started) return Promise.resolve();
   started = true;
-  const dsn = sentryDsn();
-  // Sentry — в собранной игре (в dev — только с VITE_SENTRY_DEV=1).
-  if (dsn && (!import.meta.env.DEV || import.meta.env.VITE_SENTRY_DEV === '1')) void import('./sentry').then((m) => m.initSentry(dsn)).catch(() => undefined);
+  // Sentry запускается раньше, первой строкой boot() (src/monitoring/sentry.ts).
 
   SaveService.onLog((events, d) => {
     if (!analyticsOn()) return;

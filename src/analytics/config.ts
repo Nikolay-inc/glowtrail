@@ -30,8 +30,5 @@ export function firebaseWebConfig(env: Env = import.meta.env): FirebaseWebConfig
   return cfg.apiKey && cfg.appId && cfg.projectId && cfg.measurementId ? cfg : null;
 }
 
-/** DSN проекта Sentry (публичный, можно хранить в .env.production). Пусто — Sentry выключен. */
-export function sentryDsn(env: Env = import.meta.env): string {
-  const v = env.VITE_SENTRY_DSN;
-  return typeof v === 'string' && /^https:\/\/[^@]+@[^/]+\/\d+$/.test(v.trim()) ? v.trim() : '';
-}
+/** DSN проекта Sentry (публичный, хранится в .env.app). Пусто — Sentry выключен. */
+export { sentryDsnOf as sentryDsn } from '../monitoring/sentryConfig';

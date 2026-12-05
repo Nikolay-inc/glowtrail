@@ -9,7 +9,7 @@ import org.json.JSONObject;
 /**
  * Ранний старт нативного Sentry (DSN из capacitor.config.json → plugins.GlowtrailNative.sentryDsn; его пишет
  * `cap sync` из VITE_SENTRY_DSN, см. capacitor.config.ts). Нет DSN — Sentry не запускается. Позже JS
- * (src/analytics/sentry.ts) инициализирует Sentry ещё раз с полными настройками — с тем же DSN.
+ * (src/monitoring/sentry.ts) инициализирует Sentry ещё раз с полными настройками — с тем же DSN.
  */
 final class NativeSentry {
 
@@ -26,8 +26,8 @@ final class NativeSentry {
                 options.setDsn(dsn);
                 if (!release.isEmpty()) options.setRelease(release);
                 if (!dist.isEmpty()) options.setDist(dist);
-                options.setEnvironment("app");
-                // Как в JS (src/analytics/sentry.ts): только ошибки и падения, без персональных данных.
+                options.setEnvironment(environment(cfg.optString("environment", "")));
+                // Как в JS (src/monitoring/sentry.ts): только ошибки и падения, без персональных данных.
                 options.setSendDefaultPii(false);
                 options.setTracesSampleRate(0.0);
                 options.setMaxBreadcrumbs(50);
@@ -35,6 +35,20 @@ final class NativeSentry {
             });
         } catch (Throwable ignored) {
             // Отчёты о сбоях — не повод не запуститься.
+        }
+    }
+
+    /** Как sentryEnvironment в src/monitoring/sentryConfig.ts: debug-сборка — development, beta — closed-test. */
+    static String environment(String value) {
+        if (BuildConfig.DEBUG) return "development";
+        switch (value) {
+            case "development":
+            case "testflight":
+            case "closed-test":
+            case "production":
+                return value;
+            default:
+                return "closed-test";
         }
     }
 
