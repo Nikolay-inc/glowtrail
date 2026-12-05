@@ -5,7 +5,8 @@
 //   VITE_ADMOB_IOS_REWARDED / _INTERSTITIAL — ID рекламных блоков iOS (ca-app-pub-…/…);
 //   VITE_ADMOB_ANDROID_REWARDED / _INTERSTITIAL — то же для Android;
 //   VITE_REVENUECAT_IOS_KEY / VITE_REVENUECAT_ANDROID_KEY — публичные ключи RevenueCat (appl_… / goog_…);
-//   VITE_REVENUECAT_IOS_TEST_KEY + VITE_RC_TEST_STORE=1 — ключ Test Store RevenueCat (test_…), только в тестовом режиме.
+//   VITE_REVENUECAT_IOS_TEST_KEY / _ANDROID_TEST_KEY + VITE_RC_TEST_STORE=1 — ключ Test Store RevenueCat (test_…),
+//   только в тестовом режиме.
 // ID приложения AdMob (GADApplicationIdentifier) — в ios/App/App/Info.plist и в AndroidManifest (meta-data
 // com.google.android.gms.ads.APPLICATION_ID): сейчас тестовые ID Google, их нужно заменить вместе с блоками.
 
@@ -35,16 +36,17 @@ export function adUnits(platform: AdPlatform, e: Env = env, test = TEST_MODE): {
 }
 
 /**
- * Публичный ключ RevenueCat платформы. iOS — боевой appl_… (VITE_REVENUECAT_IOS_KEY); ключ Test Store RevenueCat
- * (test_…, VITE_REVENUECAT_IOS_TEST_KEY) — только при явном VITE_RC_TEST_STORE=1 и в тестовом режиме (TestFlight,
- * наши телефоны): в сборку для App Store (VITE_ADMOB_TEST=0) test_… не попадает никогда, ios:check это проверяет.
- * Пусто — покупки через тестовую заглушку в тестовом режиме, иначе выключены.
+ * Публичный ключ RevenueCat платформы: iOS — боевой appl_… (VITE_REVENUECAT_IOS_KEY), Android — goog_…
+ * (VITE_REVENUECAT_ANDROID_KEY). Ключ Test Store RevenueCat (test_…, VITE_REVENUECAT_IOS_TEST_KEY /
+ * VITE_REVENUECAT_ANDROID_TEST_KEY) — только при явном VITE_RC_TEST_STORE=1 и в тестовом режиме (TestFlight, debug,
+ * наши телефоны): в сборку для App Store / Google Play (VITE_ADMOB_TEST=0) test_… не попадает никогда; ios:check и
+ * android:check это проверяют. Пусто — покупки через тестовую заглушку в тестовом режиме, иначе выключены.
  */
 export function revenueCatKey(platform: AdPlatform, e: Env = env, test = TEST_MODE): string {
-  if (platform === 'android') return s('VITE_REVENUECAT_ANDROID_KEY', e);
-  const testKey = s('VITE_REVENUECAT_IOS_TEST_KEY', e);
+  const P = platform.toUpperCase();
+  const testKey = s(`VITE_REVENUECAT_${P}_TEST_KEY`, e);
   if (test && s('VITE_RC_TEST_STORE', e) === '1' && testKey.startsWith('test_')) return testKey;
-  const key = s('VITE_REVENUECAT_IOS_KEY', e);
+  const key = s(`VITE_REVENUECAT_${P}_KEY`, e);
   return !test && key.startsWith('test_') ? '' : key;
 }
 

@@ -1,5 +1,6 @@
 // Покупки за интерфейсом: в приложении — RevenueCat (@revenuecat/purchases-capacitor; цены и покупка — из App Store /
-// Google Play), без ключа RevenueCat в тестовом режиме — тестовый магазин (подтверждение покупки, цены с пометкой
+// Google Play; ключи appl_… / goog_…, ID товаров и право no_ads общие), без ключа RevenueCat в тестовом режиме —
+// тестовый магазин (подтверждение покупки, цены с пометкой
 // «тест», история покупок на устройстве — чтобы проверить начисление и «Восстановить покупки»), в веб-версии —
 // покупок нет (supported = false, витрина пишет «доступно в приложении»). При разработке: ?store=fake.
 
@@ -37,8 +38,9 @@ export interface StoreProvider {
   logOut(): Promise<void>;
 }
 
+/** Ключ товара по ID стора; Google Play может добавить «:вариант» (`…noads:base`) — отбрасываем. */
 export const keyOfProduct = (id: string): ProductKey | null => {
-  const k = id.split('.').pop() as ProductKey;
+  const k = id.split(':')[0].split('.').pop() as ProductKey;
   return PRODUCT_KEYS.includes(k) ? k : null;
 };
 
@@ -151,7 +153,7 @@ type StoreProductRC = import('@revenuecat/purchases-capacitor').PurchasesStorePr
 
 /** Права и транзакции из CustomerInfo RevenueCat. */
 export function ownedFromCustomerInfo(info: Pick<CustomerInfo, 'entitlements' | 'allPurchasedProductIdentifiers' | 'nonSubscriptionTransactions'>): StoreOwned {
-  const has = (k: ProductKey) => info.allPurchasedProductIdentifiers.includes(productId(k));
+  const has = (k: ProductKey) => info.allPurchasedProductIdentifiers.some((id) => keyOfProduct(id) === k);
   const starter = has('starter');
   const transactions = info.nonSubscriptionTransactions.flatMap((t) => {
     const key = keyOfProduct(t.productIdentifier);
@@ -203,10 +205,11 @@ function revenueCat(apiKey: string): StoreProvider {
     async purchase(key) {
       if (!(await ensure())) return { ok: false, cancelled: false, error: 'not_configured' };
       const m = await load();
-      let product = cache.find((x) => x.identifier === productId(key));
+      const find = () => cache.find((x) => keyOfProduct(x.identifier) === key);
+      let product = find();
       if (!product) {
         await this.products();
-        product = cache.find((x) => x.identifier === productId(key));
+        product = find();
       }
       if (!product) return { ok: false, cancelled: false, error: 'no_product' };
       try {
@@ -225,7 +228,7 @@ function revenueCat(apiKey: string): StoreProvider {
       try {
         return ownedFromCustomerInfo((await (await P()).p.restorePurchases()).customerInfo);
       } catch {
-        // Синхронизация с App Store не удалась (нет входа в Apple ID, отменили) — то, что RevenueCat уже знает.
+        // Синхронизация со стором не удалась (нет входа в Apple ID / Google, отменили) — то, что RevenueCat уже знает.
         return this.owned();
       }
     },

@@ -59,8 +59,8 @@
 
 - `npm run android:bundle` → `artifacts/android/glowtrail-<версия>-<сборка>.aab`. `versionCode` — номер из
   `app-build.json` (общий с iOS, `android:bundle` его не поднимает), `versionName` — из `package.json`.
-- `npm run android:check` — всё зелёное. До ключей красные (так и задумано): `VITE_REVENUECAT_ANDROID_KEY` (`goog_…`),
-  DSN Sentry.
+- `npm run android:check` — всё зелёное: ключ RevenueCat `goog_…` (без `VITE_RC_TEST_STORE=1` и `test_…`, бандл
+  собран с ключом), разрешение BILLING в собранном манифесте, DSN Sentry.
 - minSdk 24 и выше (`android/variables.gradle`): с 23 Play отклоняет набор («для автоматической защиты в Google Play
   требуется SDK 24»). Отклонённая загрузка номер сборки не занимает.
 - Android NDK `27.0.12077973` установлен (`sdkmanager "ndk;27.0.12077973"`): без него AGP молча не кладёт символы
@@ -85,7 +85,10 @@
 - Карточка: иконка 512×512 (`assets/icon-only.png`), графика 1024×500, скриншоты телефона (9:16) и планшета 7"/10".
 - Товары (Monetize → Products) с теми же ID, что в iOS: `com.severgames.glowtrail.noads`, `.starter`,
   `.hints_10`, `.hints_30`, `.coins_s`, `.coins_l`; в RevenueCat — приложение Play (ключ `goog_…`), сервисный
-  аккаунт Google Cloud для проверки покупок, entitlement `no_ads` ← `noads`, `starter`; offering `default`.
+  аккаунт Google Cloud для проверки покупок, entitlement `no_ads` ← `noads`, `starter`; offering `default`. Тип
+  товаров Play в RevenueCat: `noads`, `starter` — Non-consumable (иначе покупка «потребляется» и после переустановки
+  не восстанавливается), `hints_*`, `coins_*` — Consumable. Первые сутки после настройки RevenueCat может отдавать
+  пустой список — магазин пишет «Покупки скоро появятся», это не ошибка.
 - AdMob: приложение Android → ID приложения в `ADMOB_ANDROID_APP_ID`, блоки rewarded и interstitial — в
   `VITE_ADMOB_ANDROID_*`; app-ads.txt на сайте разработчика; форма UMP (GDPR) для Android в Privacy & messaging.
 - Firebase: приложение Android с пакетом `com.severgames.glowtrail` → `google-services.json` в `android/app`.

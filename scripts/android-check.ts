@@ -1,7 +1,7 @@
 // npm run android:check — проверка Android-проекта перед загрузкой в Google Play (как ios:check): targetSdk и
 // compileSdk 36, категория «игра», портрет, predictive back, разрешения (AD_ID, POST_NOTIFICATIONS, без точных
 // будильников), версия и номер сборки, подпись upload key (вне git), ID приложения AdMob и боевые блоки (обязательны при VITE_ADMOB_TEST=0),
-// RevenueCat goog_… без ключа test_…, google-services.json (Firebase), DSN Sentry, монохромная иконка и значок
+// RevenueCat goog_… без ключа test_… (окружение и бандл), BILLING в манифесте, google-services.json (Firebase), DSN Sentry, монохромная иконка и значок
 // уведомления, выравнивание нативных библиотек под 16 КБ (в собранном AAB; в APK — ещё zipalign -c -P 16).
 
 import { execFileSync, execSync } from 'node:child_process';
@@ -12,6 +12,7 @@ import { buildTools, sdkRoot } from './android-env';
 import { sentryEnvProblems, trackedTokenFiles } from './sentry-checks';
 import {
   admobAndroidProblems,
+  billingPermissionProblems,
   bundleMetadataProblems,
   elfHasSymbols,
   elfLoadAlign,
@@ -75,7 +76,7 @@ list(admobAndroidProblems(env), 'AdMob Android: APPLICATION_ID и боевые �
 console.log((env.VITE_ADMOB_TEST ?? '').trim() === '0' ? '  реклама: боевые блоки (VITE_ADMOB_TEST=0, продакшен)' : '  реклама: тестовый режим (debug, закрытый тест; для продакшена — VITE_ADMOB_TEST=0)');
 const assets = 'android/app/src/main/assets/public/assets';
 const bundle = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => read(join(assets, f))).join('\n') : undefined;
-list(revenueCatAndroidProblems(env, bundle), 'ключ RevenueCat Android (goog_…, без test_…)');
+list(revenueCatAndroidProblems(env, bundle), `ключ RevenueCat Android (goog_…, без test_…${bundle === undefined ? '' : ', бандл собран с ключом'})`);
 list(googleServicesProblems(existsSync('android/app/google-services.json') ? read('android/app/google-services.json') : null), 'google-services.json (Firebase)');
 ok(ignored('android/app/google-services.json'), 'google-services.json в .gitignore');
 list(sentryEnvProblems(env), 'Sentry: DSN и окружение (VITE_SENTRY_ENV)');
@@ -96,7 +97,10 @@ else {
   list(misaligned16k(libs), `нативные библиотеки выровнены под 16 КБ (64-битных: ${n64})`);
   console.log(`  библиотеки: ${[...new Set(Object.keys(libs).map((p) => p.split('/').pop()))].join(', ') || 'нет'}`);
   const merged = 'android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml';
-  if (existsSync(merged)) list(mergedManifestProblems(read(merged)), 'собранный манифест: minSdk 24+, targetSdk 36, «игра», без точных будильников');
+  if (existsSync(merged)) {
+    list(mergedManifestProblems(read(merged)), 'собранный манифест: minSdk 24+, targetSdk 36, «игра», без точных будильников');
+    list(billingPermissionProblems(read(merged)), 'собранный манифест: разрешение BILLING (покупки Google Play)');
+  }
   const signed = /META-INF\/[^/\n]+\.(RSA|DSA|EC)$/m.test(entries.join('\n'));
   ok(signed, 'AAB подписан (upload key)');
   const minify = /release\s*\{[^}]*minifyEnabled\s+true/.test(read('android/app/build.gradle'));

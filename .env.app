@@ -20,6 +20,10 @@ VITE_ADMOB_ANDROID_INTERSTITIAL=ca-app-pub-3850971552291763/3056125200
 # Ключ Test Store (test_…) — только в VITE_REVENUECAT_IOS_TEST_KEY и при VITE_RC_TEST_STORE=1, не для App Store.
 VITE_REVENUECAT_IOS_KEY=appl_knTcAljhsqpbpqEqBbYdFumyWHW
 
+# RevenueCat Android — публичный ключ SDK goog_… (не секрет). Товары те же 6 ID, что в App Store (com.severgames.glowtrail.*).
+# Ключ Test Store — только VITE_REVENUECAT_ANDROID_TEST_KEY при VITE_RC_TEST_STORE=1 (debug); в AAB для Play — нельзя.
+VITE_REVENUECAT_ANDROID_KEY=goog_uCqGlehHBULSnoRSKLhGZJjCyFV
+
 # Sentry — один проект на web, iOS и Android (регион EU). DSN не секрет: вшивается в приложение.
 VITE_SENTRY_DSN=https://e751b29cdeb5fe09e64a813844d7eff3@o4512550047514624.ingest.de.sentry.io/4512550057410640
 # Окружение: beta — тестовая раздача (iOS — testflight, Android — closed-test); сборка для App Store и Play —

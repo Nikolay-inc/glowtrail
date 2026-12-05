@@ -37,7 +37,7 @@ import {
   type InterstitialCtx,
   type RewardedPlace,
 } from '../src/monetization/rules';
-import { createStore, noStore, ownedFromCustomerInfo, testStore } from '../src/monetization/store';
+import { createStore, keyOfProduct, noStore, ownedFromCustomerInfo, testStore } from '../src/monetization/store';
 import { memoryBackend, migrate, SAVE_VERSION, SaveService } from '../src/save/SaveService';
 
 // Правила частоты межуровневой рекламы проверяем с включённым флагом (по умолчанию она выключена).
@@ -261,6 +261,16 @@ describe('покупки: начисление один раз на транза
       ] as never,
     });
     expect(o).toEqual({ noAds: true, starter: true, transactions: [{ key: 'coins_s', txId: 't1' }] });
+    // Google Play: ID с вариантом покупки (`…:base`), транзакции — GPA-номер заказа; право no_ads — то же.
+    const g = ownedFromCustomerInfo({
+      entitlements: { active: { no_ads: {} }, all: {} } as never,
+      allPurchasedProductIdentifiers: [`${productId('noads')}:base`],
+      nonSubscriptionTransactions: [{ transactionIdentifier: 'GPA.3312-1', productIdentifier: `${productId('coins_l')}:base`, purchaseDate: '', purchaseToken: 'tok' }] as never,
+    });
+    expect(g).toEqual({ noAds: true, starter: false, transactions: [{ key: 'coins_l', txId: 'GPA.3312-1' }] });
+    expect(keyOfProduct('com.severgames.glowtrail.hints_10')).toBe('hints_10');
+    expect(keyOfProduct('com.severgames.glowtrail.hints_10:option-1')).toBe('hints_10');
+    expect(keyOfProduct('com.severgames.glowtrail.gems')).toBeNull();
   });
 });
 
@@ -522,6 +532,14 @@ describe('согласие и настройки', () => {
     expect(revenueCatKey('ios', { ...both, VITE_RC_TEST_STORE: '1' }, false)).toBe('appl_x');
     expect(revenueCatKey('ios', { VITE_REVENUECAT_IOS_KEY: 'test_y' }, false)).toBe('');
     expect(revenueCatKey('android', { VITE_REVENUECAT_ANDROID_KEY: 'goog_z', VITE_RC_TEST_STORE: '1' }, true)).toBe('goog_z');
+    // Android: свой ключ goog_…, ключ Test Store — по тем же правилам; ключи другой платформы не берутся.
+    const android = { VITE_REVENUECAT_ANDROID_KEY: 'goog_z', VITE_REVENUECAT_ANDROID_TEST_KEY: 'test_a', ...both };
+    expect(revenueCatKey('android', android, true)).toBe('goog_z');
+    expect(revenueCatKey('android', { ...android, VITE_RC_TEST_STORE: '1' }, true)).toBe('test_a');
+    expect(revenueCatKey('android', { ...android, VITE_RC_TEST_STORE: '1' }, false)).toBe('goog_z');
+    expect(revenueCatKey('ios', { ...android, VITE_RC_TEST_STORE: '1' }, true)).toBe('test_y');
+    expect(revenueCatKey('android', { VITE_REVENUECAT_IOS_KEY: 'appl_x' }, false)).toBe('');
+    expect(revenueCatKey('android', { VITE_REVENUECAT_ANDROID_KEY: 'test_a' }, false)).toBe('');
     expect(productId('noads')).toBe('com.severgames.glowtrail.noads');
   });
 
@@ -530,6 +548,8 @@ describe('согласие и настройки', () => {
     expect(env).toMatch(/^VITE_REVENUECAT_IOS_KEY=appl_[A-Za-z0-9]+$/m);
     expect(env).not.toMatch(/^VITE_REVENUECAT_IOS_KEY=test_/m);
     expect(env).not.toMatch(/^VITE_RC_TEST_STORE=1/m);
+    expect(env).toMatch(/^VITE_REVENUECAT_ANDROID_KEY=goog_[A-Za-z0-9]+$/m);
+    expect(env).not.toMatch(/^VITE_REVENUECAT_ANDROID_TEST_KEY=/m);
     expect(ENTITLEMENT_NO_ADS).toBe('no_ads');
     // ID товаров: код, StoreKit-файл (тест ниже) и App Store Connect / RevenueCat (docs/release-checklist.md).
     expect(PRODUCT_KEYS.map(productId).sort()).toEqual(

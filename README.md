@@ -160,7 +160,7 @@ npm run cap:android
   Номер сборки не поднимает: `versionCode` = номер из `app-build.json` (тот же, что у iOS), `versionName` — версия
   из `package.json`. `-- --apk` — ещё и release APK для установки на телефон.
 - **Проверка:** `npm run android:check` — targetSdk 36, категория «игра», разрешения, подпись вне git, боевые ID
-  AdMob при `VITE_ADMOB_TEST=0`, RevenueCat `goog_…` без `test_…`, `google-services.json`, DSN Sentry, монохромная
+  AdMob при `VITE_ADMOB_TEST=0`, RevenueCat `goog_…` без `test_…` (бандл с ключом, разрешение BILLING), `google-services.json`, DSN Sentry, монохромная
   иконка, выравнивание нативных библиотек под 16 КБ (в AAB; в APK — ещё `zipalign -c -P 16`).
 - **Ключи Android** (в `.env.app`): `ADMOB_ANDROID_APP_ID` (ID приложения AdMob, `ca-app-pub-…~…`; без него —
   тестовый ID Google), `VITE_ADMOB_ANDROID_REWARDED` / `VITE_ADMOB_ANDROID_INTERSTITIAL`,

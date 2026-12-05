@@ -112,8 +112,8 @@ describe('Sentry: проверки перед релизом', () => {
 
   it('токен в файле находится, пустой — нет', () => {
     expect(tokenLeaks(['.env.example:29:SENTRY_AUTH_TOKEN=', 'README.md:5:SENTRY_AUTH_TOKEN=<токен>'])).toEqual([]);
-    expect(tokenLeaks(['.env.app:3:SENTRY_AUTH_TOKEN=sntrys_abcdefghijklmnopqrstuvwxyz0123'])).toHaveLength(1);
-    expect(tokenLeaks(['x.ts:1:const t = "sntryu_abcdefghijklmnopqrstuvwxyz"'])).toHaveLength(1);
+    expect(tokenLeaks(['.env.app:3:SENTRY_AUTH_TOKEN=sntrys_' + 'abcdefghijklmnopqrstuvwxyz0123'])).toHaveLength(1);
+    expect(tokenLeaks(['x.ts:1:const t = "sntryu_' + 'abcdefghijklmnopqrstuvwxyz"'])).toHaveLength(1);
   });
 
   it('.env.local с токеном не попадает в git', () => {

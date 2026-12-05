@@ -5,6 +5,7 @@ import { isLowEndDevice, isWeakGpu } from '../src/ui/device';
 import { renderScale } from '../src/ui/viewport';
 import {
   admobAndroidProblems,
+  billingPermissionProblems,
   bundleMetadataProblems,
   elfHasSymbols,
   elfLoadAlign,
@@ -154,11 +155,25 @@ describe('android:check', () => {
     expect(admobAndroidProblems({ ADMOB_ANDROID_APP_ID: real.ADMOB_ANDROID_APP_ID, VITE_ADMOB_TEST: '0' })).toHaveLength(2);
   });
 
-  it('RevenueCat: goog_… и без test_… в бандле', () => {
+  it('RevenueCat: goog_…, без test_… в окружении и бандле, бандл собран с ключом', () => {
+    const env = { VITE_REVENUECAT_ANDROID_KEY: 'goog_uCqGlehHBULSnoRSKLhGZJjCyFV' };
     expect(revenueCatAndroidProblems({}).length).toBe(1);
-    expect(revenueCatAndroidProblems({ VITE_REVENUECAT_ANDROID_KEY: 'goog_abc' }, 'x="goog_abc"')).toEqual([]);
-    expect(revenueCatAndroidProblems({ VITE_REVENUECAT_ANDROID_KEY: 'goog_abc' }, 'x="goog_abc";y="test_abcdefghijklmnopq"').length).toBe(1);
-    expect(revenueCatAndroidProblems({ VITE_REVENUECAT_ANDROID_KEY: 'goog_abc' }, 'nothing').length).toBe(1);
+    expect(revenueCatAndroidProblems({ VITE_REVENUECAT_ANDROID_KEY: 'appl_abc' }).length).toBe(1);
+    expect(revenueCatAndroidProblems({ VITE_REVENUECAT_ANDROID_KEY: 'test_abcdefghijklmnopq' }).length).toBe(1);
+    expect(revenueCatAndroidProblems(env)).toEqual([]);
+    expect(revenueCatAndroidProblems(env, `x="${env.VITE_REVENUECAT_ANDROID_KEY}"`)).toEqual([]);
+    // Release: Test Store нельзя ни флагом, ни ключом, ни в бандле.
+    expect(revenueCatAndroidProblems({ ...env, VITE_RC_TEST_STORE: '1' }).length).toBe(1);
+    expect(revenueCatAndroidProblems({ ...env, VITE_REVENUECAT_ANDROID_TEST_KEY: 'test_abcdefghijklmnopq' }).length).toBe(1);
+    expect(revenueCatAndroidProblems(env, `x="${env.VITE_REVENUECAT_ANDROID_KEY}";y="test_abcdefghijklmnopq"`).length).toBe(1);
+    // Бандл собран до ключа (cap sync не делали).
+    expect(revenueCatAndroidProblems(env, 'nothing').length).toBe(1);
+    expect(revenueCatAndroidProblems(env, '')).toHaveLength(1);
+  });
+
+  it('разрешение BILLING в собранном манифесте', () => {
+    expect(billingPermissionProblems('<uses-permission android:name="com.android.vending.BILLING" />')).toEqual([]);
+    expect(billingPermissionProblems('<uses-permission android:name="android.permission.INTERNET" />')).toHaveLength(1);
   });
 
   it('google-services.json: есть клиент приложения', () => {

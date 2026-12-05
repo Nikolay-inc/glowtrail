@@ -114,14 +114,26 @@ export function admobAndroidProblems(env: AppEnv): string[] {
   return out;
 }
 
-/** RevenueCat Android: боевой публичный ключ goog_…; ключа Test Store (test_…) нет ни в окружении, ни в бандле. */
+/**
+ * RevenueCat Android (AAB для Google Play — всегда release): публичный ключ goog_…; ключа Test Store (test_…) нет ни
+ * в окружении (VITE_RC_TEST_STORE=1, VITE_REVENUECAT_ANDROID_TEST_KEY — только для debug), ни в бандле; бандл из
+ * android/app/src/main/assets/public (если есть) собран с ключом goog_….
+ */
 export function revenueCatAndroidProblems(env: AppEnv, bundle?: string): string[] {
-  const key = (env.VITE_REVENUECAT_ANDROID_KEY ?? '').trim();
+  const v = (k: string) => (env[k] ?? '').trim();
+  const key = v('VITE_REVENUECAT_ANDROID_KEY');
   const out: string[] = [];
   if (!/^goog_[A-Za-z0-9]+$/.test(key)) out.push(`VITE_REVENUECAT_ANDROID_KEY — нужен публичный ключ goog_… (сейчас ${key ? `${key.slice(0, 5)}…` : 'пусто'})`);
+  if (v('VITE_RC_TEST_STORE') === '1') out.push('release-сборка с VITE_RC_TEST_STORE=1 (Test Store RevenueCat — только debug) — убрать');
+  if (v('VITE_REVENUECAT_ANDROID_TEST_KEY')) out.push('release-сборка с ключом Test Store VITE_REVENUECAT_ANDROID_TEST_KEY — убрать');
   if (bundle && TEST_KEY_IN_JS.test(bundle)) out.push('в android/app/src/main/assets/public попал ключ Test Store RevenueCat (test_…) — пересобрать без него');
-  if (bundle !== undefined && key.startsWith('goog_') && !bundle.includes(key)) out.push('веб-часть в android/ собрана без ключа RevenueCat — npm run android:bundle');
+  if (bundle !== undefined && key.startsWith('goog_') && !bundle.includes(key)) out.push('android/app/src/main/assets/public собрана без ключа RevenueCat — npm run build:app && npx cap sync android');
   return out;
+}
+
+/** Разрешение com.android.vending.BILLING в собранном манифесте: без него Play Console не даст завести товары. */
+export function billingPermissionProblems(xml: string): string[] {
+  return /android:name="com\.android\.vending\.BILLING"/.test(xml) ? [] : ['в собранном манифесте нет com.android.vending.BILLING (Google Play Billing из RevenueCat)'];
 }
 
 /** google-services.json: есть клиент с package_name приложения (иначе плагин google-services упадёт при сборке). */
