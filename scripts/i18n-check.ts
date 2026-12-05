@@ -151,13 +151,16 @@ const VILLAGE_VIEWS = ['village', 'village-edit', 'village-all', 'village-all-ed
 const CLASH_VIEWS = [
   'map', 'map-modes', 'daily', 'trail-panel', 'trail-panel-done', 'hike-panel', 'currency', 'bloom-gift', 'win-challenge', 'starter', 'buy-coins',
   'village', 'village-forest', 'village-mountain-open', 'village-restore', 'village-upgrade', 'village-building-lit', 'village-restored', 'village-upgraded',
-  'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
+  'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-quests-long', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
   'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',
   'level-reserve', 'level-reserve-empty', 'level-header-12', 'level-header-19', 'level-header-41', 'level-header-51', 'level-header-81',
   'rule-turn', 'rule-shadow', 'rule-fog', 'rule-ring', 'rule-escape', 'rule-ice', 'rule-drift', 'rule-wind', 'rule-signals', 'rule-turnbridge', 'rule-fade',
 ];
-/** Ширины проверки пересечений: 360, 390, 430 pt и moto g06 (1080×2400 при DPR 2,625 — 412×915 CSS px). */
-const CLASH_SIZES = ['360x780', '390x844', '430x932', '412x915'];
+/**
+ * Ширины проверки пересечений: 360, 390, 430 pt и moto g06 (1080×2400 при DPR 2,625 — 412×915 CSS px) — с флагом
+ * --full (≈ 2 мин на проход в CI). По умолчанию (и в CI) — самая узкая ширина 360 pt: на ней налезания видны раньше всего.
+ */
+const CLASH_SIZES = args.includes('--full') ? ['360x780', '390x844', '430x932', '412x915'] : ['360x780'];
 
 async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split(','), size = flag('size') ?? '375x667') {
   const [vw, vh] = size.split('x').map(Number);
@@ -289,8 +292,8 @@ if (!args.includes('--static')) {
     for (const l of ['ru', 'en']) await layout(l, VILLAGE_VIEWS);
     // Касания — и на высоком экране: там камера сдвигает раскладку, и экранные координаты касания расходятся с мировыми.
     await layout('qps', ['village-tap'], '390x844');
-    // Пересечения: ru, en, uk на ширинах 360 / 390 / 430 pt и moto g06 (немецкого и финского в игре нет —
-    // длинные строки проверяет псевдо-язык qps выше).
+    // Пересечения: ru, en, uk на 360 pt (с --full — ещё 390 / 430 pt и moto g06). Немецкого и финского в игре нет —
+    // длинные строки проверяет псевдо-язык qps выше.
     for (const l of ['ru', 'en', 'uk']) for (const sz of CLASH_SIZES) await layout(l, CLASH_VIEWS, sz);
   }
 }

@@ -25,18 +25,19 @@ export function goToLevel(scene: Phaser.Scene, levelIndex: number) {
 /** Строка подсказки: текст слева, кнопка справа. */
 function hintRow(scene: Phaser.Scene, m: Modal, label: string, btnLabel: string, icon: 'play' | 'gift' | null, onClick: () => void) {
   const row = scene.add.container(0, 0);
-  const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.25);
-  g.fillRoundedRect(-m.inner / 2, -62, m.inner, 124, 30);
-  row.add(g);
   const btn = new Button(scene, 0, 0, { w: 200, h: 84, icon: icon ?? undefined, label: btnLabel, primary: true, fontSize: TYPE.caption, maxW: 300, onClick });
   btn.setX(m.inner / 2 - 20 - btn.buttonWidth / 2);
   const textW = m.inner - btn.buttonWidth - 70;
-  const rt = richText(scene, 0, 0, label, TYPE.caption, C.text, true, textW, false, 2);
+  // До 3 строк: длинное задание жителя не сжимается мельче 13 pt; высота ряда — по тексту.
+  const rt = richText(scene, 0, 0, label, TYPE.caption, C.text, true, textW, false, 3);
   rt.setX(-m.inner / 2 + 30 + (rt.width * rt.scaleX) / 2);
-  rt.setData('ui', { w: textW, h: 120, src: label });
-  row.add([rt, btn]);
-  m.add(row, 124);
+  const h = Math.max(124, rt.height * rt.scaleY + 40);
+  rt.setData('ui', { w: textW, h: h - 4, src: label });
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.25);
+  g.fillRoundedRect(-m.inner / 2, -h / 2, m.inner, h, 30);
+  row.add([g, rt, btn]);
+  m.add(row, h);
 }
 
 const leave = (scene: Phaser.Scene, m: Modal, key: string, data?: object) => {

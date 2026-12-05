@@ -599,11 +599,12 @@ function questCard(host: VillageHost, m: Modal, q: Quest, weekly: boolean, rerol
   const gap = SPACE.gap;
   const c = host.add.container(0, 0);
   const done = q.progress >= q.target;
-  const resW = 104;
-  const rewW = 210;
+  const resW = 92;
+  const rewW = 176;
   const tw = w - 2 * pad - resW - rewW - 2 * gap;
   const tag = weekly ? uiText(host, 0, 0, t('quest_weekly'), { w: tw, size: TYPE.caption, color: '#d8b8ff', bold: true, originX: 0, align: 'left', lines: 2 }) : null;
-  const qt = uiText(host, 0, 0, questText(q), { w: tw, lines: 2, size: TYPE.body, color: q.claimed ? C.textDim : C.text, bold: true, originX: 0, align: 'left' });
+  // Текст задания — до 3 строк, чтобы длинные задания («Улучши результат…») не сжимались мельче 13 pt.
+  const qt = uiText(host, 0, 0, questText(q), { w: tw, lines: 3, size: TYPE.caption + 4, color: q.claimed ? C.textDim : C.text, bold: true, originX: 0, align: 'left' });
   const who = uiText(host, 0, 0, residentName(q.resident), { w: tw, size: TYPE.caption, color: C.textDim, originX: 0, align: 'left', lines: 2 });
   const tagH = tag ? tag.height + 6 : 0;
   const colH = tagH + qt.height + 6 + who.height;

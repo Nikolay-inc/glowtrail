@@ -24,6 +24,9 @@ import { loadProducts, setMonetization } from '../monetization/index';
 import { noStore, testStore } from '../monetization/store';
 import { showBuyCoins, showStarterOffer } from '../ui/storeUi';
 import { localDay } from '../profile';
+import { mondayOf } from '../core/calendar';
+import { QUEST_KINDS, type Quest, type QuestKind } from '../core/questState';
+import { questText } from '../ui/questText';
 import { periodDays, periodStart } from '../core/trail';
 import { todayStr } from '../modes';
 import { showTrailPanel } from '../ui/trailPanel';
@@ -172,6 +175,18 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
       await sleep(500);
     },
     'village-quests': async () => {
+      const s = (await start('Village')) as unknown as Any;
+      s.showQuests();
+      await sleep(500);
+    },
+    // Задания с самыми длинными текстами на текущем языке (обычный экран зависит от того, что выпало сегодня).
+    'village-quests-long': async () => {
+      const mk = (kind: QuestKind, target: number, i: number, weekly = false): Quest => ({ id: `audit-${i}`, kind, target, progress: weekly ? 0 : i, reward: weekly ? { coins: 400 } : i === 2 ? { light: 4 } : { coins: 35 }, chest: weekly || undefined, resident: 'well', claimed: false });
+      const kinds = [...QUEST_KINDS].sort((a, b) => questText(mk(b, 3, 0)).length - questText(mk(a, 3, 0)).length);
+      const day = localDay(new Date());
+      SaveService.update((d) => {
+        d.economy.quests = { day, daily: kinds.slice(0, 3).map((k, i) => mk(k, 3, i)), rerolls: 0, week: mondayOf(day), weekly: mk(kinds[3], 35, 3, true) };
+      });
       const s = (await start('Village')) as unknown as Any;
       s.showQuests();
       await sleep(500);

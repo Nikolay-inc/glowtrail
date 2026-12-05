@@ -29,8 +29,9 @@ jobs:
       - run: npm run sim-economy
       # Переводы и вёрстка на псевдо-языке (Playwright, Chromium).
       - run: npx playwright install --with-deps chromium-headless-shell
+      # ~5 мин qps и деревня + ~6 мин пересечения на ru/en/uk при 360 pt (вся матрица — локально, --full).
       - run: npm run i18n-check
-        timeout-minutes: 10
+        timeout-minutes: 20
       - uses: actions/upload-artifact@v4
         if: always()
         with:
