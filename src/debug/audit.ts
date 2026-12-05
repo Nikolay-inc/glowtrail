@@ -74,19 +74,29 @@ async function settleMap(s: unknown) {
 /** Экраны и окна для проверки: имя → как открыть. */
 function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   const start = async (key: string, data?: object, wait = 900) => {
-    for (const s of game.scene.getScenes(true)) if (s.scene.key !== key) s.scene.stop();
-    game.scene.start(key, data);
-    // Сцены вроде Rules добавляются в игру только при первом запуске — берём сцену после start.
-    const scene = game.scene.getScene(key) as Phaser.Scene | null;
-    let created = Date.now();
-    const onCreate = () => (created = Date.now());
-    scene?.sys.events.on(Phaser.Scenes.Events.CREATE, onCreate);
-    await sleep(wait);
-    // Экран мог перестроиться (смена размера/отступов → stretchLayout делает restart): окно, нарисованное на
-    // выключающейся сцене, падает (displayList = null). Ждём, пока сцена активна и 400 мс не перезапускалась.
-    if (scene) {
-      for (let n = 0; n < 60 && (!scene.sys.isActive() || !scene.sys.displayList || Date.now() - created < 400); n++) await sleep(100);
+    // Сцену могла остановить другая (на медленной машине CI — запоздалый переход после загрузки): тогда за 6 с она
+    // не станет активной — запускаем заново (до 3 раз), а не рисуем окно на остановленной сцене (displayList = null).
+    for (let attempt = 0; attempt < 3; attempt++) {
+      for (const s of game.scene.getScenes(true)) if (s.scene.key !== key) s.scene.stop();
+      game.scene.start(key, data);
+      // Сцены вроде Rules добавляются в игру только при первом запуске — берём сцену после start.
+      const scene = game.scene.getScene(key) as Phaser.Scene | null;
+      if (!scene) return null as unknown as Phaser.Scene;
+      let created = Date.now();
+      const onCreate = () => (created = Date.now());
+      scene.sys.events.on(Phaser.Scenes.Events.CREATE, onCreate);
+      await sleep(wait);
+      // Экран мог перестроиться (смена размера/отступов → stretchLayout делает restart): окно, нарисованное на
+      // выключающейся сцене, падает. Ждём, пока сцена активна и 400 мс не перезапускалась.
+      const ready = () => scene.sys.isActive() && !!scene.sys.displayList && Date.now() - created >= 400;
+      for (let n = 0; n < 60 && !ready(); n++) await sleep(100);
       scene.sys.events.off(Phaser.Scenes.Events.CREATE, onCreate);
+      if (ready()) return scene;
+      // Сцена сама передала управление другой (уровень → карточки правил) — так задумано, окно рисуется там.
+      // Повторяем, только если не активно ничего или осталась сцена запуска (Boot, согласие, вступление).
+      const active = game.scene.getScenes(true).map((x) => x.scene.key);
+      console.warn(`[audit] ${key} not active (attempt ${attempt + 1}), active: ${active.join(", ") || "-"}`);
+      if (active.some((k) => !['Boot', 'Consent', 'Intro'].includes(k))) return scene;
     }
     return game.scene.getScene(key);
   };

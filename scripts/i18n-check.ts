@@ -211,7 +211,11 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
   const openPage = async () => {
     const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2 });
     const p = await ctx.newPage();
+    // I18N_CPU_THROTTLE=4 — замедлить процессор в вкладке (как на машине CI), чтобы воспроизвести гонки сцен.
+    const slow = Number(process.env.I18N_CPU_THROTTLE ?? 0);
+    if (slow > 1) await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slow });
     p.on('pageerror', (e) => errors.push(`ошибка на странице: ${e.message}`));
+    p.on('console', (m) => m.text().startsWith('[audit]') && process.stdout.write(`  ${m.text()}\n`));
     await p.addInitScript((s) => localStorage.setItem('glowtrail.save', s), JSON.stringify(save));
     await p.goto(`http://localhost:${port}/?audit=1&lang=${lang}`);
     await p.waitForFunction(() => !!(window as unknown as { __audit?: unknown }).__audit, null, { timeout: 30000 });
