@@ -241,10 +241,15 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     pages.map(async (pg) => {
       while (next < todo.length) {
         const name = todo[next++];
-        // Упал экран — пишем, какой именно (иначе в логе CI видно только «Cannot read properties of null»).
-        await check(pg, name).catch((e) => {
-          process.stdout.write(`  ${name}: ✗ ошибка — ${(e as Error).message.split('\n')[0]}\n`);
-          throw e;
+        // Упал экран — один повтор: на медленной машине CI сцена изредка перезапускается в момент открытия окна
+        // («Cannot read properties of null (reading 'add')»). Упал и повтор — пишем, какой экран, и падаем.
+        await check(pg, name).catch(async (e) => {
+          process.stdout.write(`  ${name}: ⟳ повтор — ${(e as Error).message.split('\n')[0]}\n`);
+          await pg.waitForTimeout(1000);
+          await check(pg, name).catch((e2) => {
+            process.stdout.write(`  ${name}: ✗ ошибка — ${(e2 as Error).message.split('\n')[0]}\n`);
+            throw e2;
+          });
         });
       }
     }),
