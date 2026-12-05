@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, DAILY_EPOCH, dailyIndex, dayOf, HIKE_EPOCH, hikeIndex, hikeWindow, nextMidnight, nextReminder, weekdayOf, zonedTime } from '../src/core/calendar';
-import { completeTrail, daysToCollect, defaultTrail, enterPeriod, freezeAvailable, litCount, mergeTrail, normalizeTrail, PERIOD_EPOCH, periodStart, streakOf, syncTrail, type TrailState } from '../src/core/trail';
+import { completeTrail, daysToCollect, defaultTrail, enterPeriod, freezeAvailable, litCount, mergeTrail, normalizeTrail, PERIOD_EPOCH, periodDays, periodStart, streakOf, syncTrail, type TrailState } from '../src/core/trail';
 import { canContinue, continueHike, defaultHike, hikeFor, hikeOver, loseLight, mergeHike, normalizeHike, startHike, winStage } from '../src/core/hike';
 import { defaultEconomy, mergeEconomy, normalizeEconomy } from '../src/core/economy';
 import { HIKE_ITEMS, TRAIL_ITEMS, itemById } from '../src/core/wardrobe';
@@ -116,7 +116,7 @@ describe('серия тропы, заморозка и сброс', () => {
     return r;
   };
 
-  it('дни подряд: серия растёт, каждые 3 дня — свет; фонари периода 3/7/14 — награды', () => {
+  it('дни подряд: серия растёт, каждые 3 дня — свет; фонари периода 3/6/14 — награды', () => {
     // D (07.12) — вторая неделя периода с 30.11: фонари считаются с начала периода.
     const P = PERIOD_EPOCH;
     let s = defaultTrail();
@@ -129,7 +129,7 @@ describe('серия тропы, заморозка и сброс', () => {
     }
     expect(got.filter((g) => g.light).length).toBe(4); // 3, 6, 9, 12
     expect(got.map((g) => g.lantern)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
-    expect(got.flatMap((g, i) => g.ms.map((m) => [i + 1, m]))).toEqual([[3, 3], [7, 7], [14, 14]]);
+    expect(got.flatMap((g, i) => g.ms.map((m) => [i + 1, m]))).toEqual([[3, 3], [6, 6], [14, 14]]);
     expect(s.best).toBe(14);
   });
 
@@ -350,7 +350,7 @@ describe('режимы поверх сохранения: награды не н
     expect(Modes.trailAvailable()).toBe(false);
   });
 
-  it('7 и 14 фонарей периода — вещи «Путника» по порядку, на 14-м — ещё и монеты сундука', () => {
+  it('6 и 14 фонарей периода — вещи «Путника» по порядку, на 14-м — ещё и монеты сундука', () => {
     const items: string[] = [];
     let coins14 = 0;
     // Период с 2026-12-14 (понедельник): все 14 дней.
@@ -364,7 +364,7 @@ describe('режимы поверх сохранения: награды не н
     expect(coins14).toBeGreaterThan(Modes.trailCoins());
     expect(SaveService.load().economy.wardrobe.owned).toEqual(expect.arrayContaining([TRAIL_ITEMS[0], TRAIL_ITEMS[1]]));
     const ev = SaveService.load().log.filter((e) => e.ev === 'daily_milestone').map((e) => e.amount);
-    expect(ev).toEqual([3, 7, 14]);
+    expect(ev).toEqual([3, 6, 14]);
     expect(SaveService.load().log.filter((e) => e.ev === 'daily_lantern').map((e) => e.amount)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
   });
 
@@ -440,10 +440,10 @@ describe('«Тропа из 14 фонарей»: период, пропуски,
     // Новый период — фонари гаснут, награды прошлого остаются в claims.
     const n = play(r.state, addDays(P, 14));
     expect(n.lantern).toBe(1);
-    expect(n.state.claims[P]).toEqual([3]);
+    expect(n.state.claims[P]).toEqual([3, 6]); // 6 фонарей прошлого периода — свет и вещь
   });
 
-  it('награды за 3/7/14 — один раз за период (повтор дня и слияние устройств не выдают снова)', () => {
+  it('награды за 3/6/14 — один раз за период (повтор дня и слияние устройств не выдают снова)', () => {
     let s = defaultTrail();
     const all: number[] = [];
     for (let k = 0; k < 14; k++) {
@@ -452,10 +452,10 @@ describe('«Тропа из 14 фонарей»: период, пропуски,
       s = r.state;
       expect(completeTrail(s, addDays(P, k))).toBeNull();
     }
-    expect(all).toEqual([3, 7, 14]);
+    expect(all).toEqual([3, 6, 14]);
     // Второе устройство прошло те же дни и тоже получило награды: после слияния — одна отметка на порог.
     const m = mergeTrail(s, s);
-    expect(m.claims[P]).toEqual([3, 7, 14]);
+    expect(m.claims[P]).toEqual([3, 6, 14]);
     // Слияние: «берём лучшее» — дни и полученные награды объединяются.
     const a = play(play(defaultTrail(), P).state, addDays(P, 1)).state;
     const b = play(defaultTrail(), addDays(P, 2)).state;
@@ -499,8 +499,19 @@ describe('«Тропа из 14 фонарей»: период, пропуски,
     expect(every!).toBeGreaterThanOrEqual(50);
     expect(every!).toBeLessThanOrEqual(65);
     const five = daysToCollect([true, true, true, true, true, false, false], TRAIL_ITEMS.length)!;
-    expect(five / 30).toBeGreaterThanOrEqual(3);
     expect(five / 30).toBeLessThanOrEqual(4);
+    // «3 дня из 7»: 6 фонарей за период — вещь за 6-й фонарь, коллекция за 3–4 месяца.
+    const three = daysToCollect([true, false, true, false, true, false, false], TRAIL_ITEMS.length)!;
+    expect(three / 30).toBeGreaterThanOrEqual(3);
+    expect(three / 30).toBeLessThanOrEqual(4);
+  });
+
+  it('старый порог вещи (7) засчитывается за новый (6): вещь второй раз не выдаётся', () => {
+    const old = normalizeTrail({ done: periodDays(P).slice(0, 7), frozen: [], best: 7, claims: { [P]: [3, 7] }, period: P });
+    expect(old.claims[P]).toEqual([3, 6]);
+    expect(completeTrail(old, addDays(P, 7))!.milestones).toEqual([]);
+    const merged = mergeTrail(defaultTrail(), { ...defaultTrail(), claims: { [P]: [7] } });
+    expect(merged.claims[P]).toEqual([6]);
   });
 });
 

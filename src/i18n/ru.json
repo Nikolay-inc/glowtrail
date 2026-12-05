@@ -823,7 +823,7 @@
   "trail_win_streak": "Серия: {n, plural, one {# день} few {# дня} many {# дней} other {# дня}} подряд",
   "trail_win_streak_frozen": "Серия: {n, plural, one {# день} few {# дня} many {# дней} other {# дня}} — пропуск закрыла заморозка ❄",
   "trail_item_title": "Вещь «Путника»!",
-  "trail_item_note": "7 фонарей тропы зажжено",
+  "trail_item_note": "6 фонарей тропы зажжено",
   "hike_ends_in": "Поход идёт! До конца: {time}",
   "hike_starts_in": "Начнётся в пятницу в 18:00 — через {time}",
   "hike_lights": "{n, plural, one {Остался # огонёк} few {Осталось # огонька} many {Осталось # огоньков} other {Осталось # огонька}}",

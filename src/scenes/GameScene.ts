@@ -84,6 +84,7 @@ import { irisIn } from '../ui/fx';
 import { EASE_TILES, STUCK } from '../stuck';
 import { stretchLayout } from '../ui/viewport';
 import { hikeLoseLight, hikeStageWin, hikeStatus, trailDouble, trailsDone, trailWin, type StageReward, type TrailReward } from '../modes';
+import { ITEM_AT } from '../core/trail';
 import type { Variant } from '../levels/packs';
 import { HIKE_LIGHTS, HIKE_STAGE_COUNT } from '../core/hike';
 import { drawFlame } from '../ui/modeCards';
@@ -2066,8 +2067,8 @@ export class GameScene extends Phaser.Scene {
       this.questsDone = [];
       this.time.delayedCall(1700, () => this.overlay === o && toast(this, t('quest_done_toast', { n }), top - 70));
     }
-    // Вещь коллекции: «Путник» за 7 и 14 фонарей тропы (14 — сундук), сундук «Ночного похода» за 5-й этап.
-    const trailBig = daily && !!tr?.milestones.some((m) => m >= 7);
+    // Вещь коллекции: «Путник» за 6 и 14 фонарей тропы (14 — сундук), сундук «Ночного похода» за 5-й этап.
+    const trailBig = daily && !!tr?.milestones.some((m) => m >= ITEM_AT);
     const trailChest = daily && !!tr?.milestones.includes(14);
     const item = daily ? tr?.items[tr.items.length - 1] ?? null : sr?.item ?? null;
     const chest = daily ? trailBig : !!sr?.chest;

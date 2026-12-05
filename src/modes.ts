@@ -96,7 +96,7 @@ export interface TrailStatus {
   days: { day: string; state: LanternState }[];
   lit: number;
   claimed: Milestone[];
-  /** Следующие две вещи «Путника» (для клеток 7 и 14; null — коллекция собрана). */
+  /** Следующие две вещи «Путника» (для клеток 6 и 14; null — коллекция собрана). */
   nextItem: string | null;
   secondItem: string | null;
   /** Заморозка этой недели ещё не использована (0 или 1). */
@@ -167,7 +167,7 @@ export interface TrailReward {
   light: number;
   /** Свет за серию (каждые 3 дня подряд) — уже в light. */
   streakLight: number;
-  /** Вещи «Путника» за 7 и 14 фонарей (свет вместо них, если коллекция собрана, — в light; монеты сундука — в coins). */
+  /** Вещи «Путника» за 6 и 14 фонарей (свет вместо них, если коллекция собрана, — в light; монеты сундука — в coins). */
   items: string[];
   /** Номер зажжённого фонаря в периоде и достигнутые пороги наград. */
   lantern: number;
@@ -188,7 +188,7 @@ export function trailWin(day: string, variant: Variant, stars: number): TrailRew
   for (const ms of res.milestones) {
     if (ms === 3) light += MILESTONE_LIGHT;
     else {
-      // 7 — вещь «Путника», 14 — сундук: вторая вещь и монеты. Коллекция собрана — свет вместо вещи.
+      // 6 — вещь «Путника», 14 — сундук: вторая вещь и монеты. Коллекция собрана — свет вместо вещи.
       const item = nextOf(TRAIL_ITEMS, owned);
       if (item) {
         items.push(item);

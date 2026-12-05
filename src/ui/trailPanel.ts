@@ -1,12 +1,12 @@
 // Окно «Ежедневной тропы» — «Тропа из 14 фонарей»: крупная строка «Зажжено 5 из 14» с полосой из 14 делений,
 // под ней — серия («Серия 3 дня» / «Начни серию сегодня») и снежинка заморозки с цифрой (пояснение — по тапу).
 // 14 клеток-фонарей в 2 ряда по 7 (Пн … Вс): зажжён, сегодня (золотая рамка, «Сегодня»), погас (пропуск —
-// без красного), со снежинкой (спасён заморозкой), будущие — тихие. На клетках 3, 7 и 14 заранее видны награды:
+// без красного), со снежинкой (спасён заморозкой), будущие — тихие. На клетках 3, 6 и 14 заранее видны награды:
 // свет, вещь «Путника», сундук. Кнопка — с наградой за сегодня («Идти · +38 монет +1 свет»); пройдено — «Пройдено ✓ ·
 // следующая тропа через 7:12:30». Всё — по общему стеку окна (Modal).
 
 import Phaser from 'phaser';
-import { MILESTONES } from '../core/trail';
+import { ITEM_AT, MILESTONES } from '../core/trail';
 import { getLocale, t } from '../i18n';
 import { trailCoins, trailStatus, type TrailStatus } from '../modes';
 import { Button, drawIcon } from './draw';
@@ -29,15 +29,15 @@ function weekdayNames(): string[] {
   });
 }
 
-/** Значок награды на клетке-пороге (3 — свет, 7 — вещь, 14 — сундук). */
+/** Значок награды на клетке-пороге (3 — свет, 6 — вещь, 14 — сундук). */
 function milestoneIcon(scene: Phaser.Scene, s: TrailStatus, m: number, size: number): Phaser.GameObjects.GameObject {
   if (m === 3) {
     const g = scene.add.graphics();
     drawLight(g, 0, 0, size * 0.36);
     return g;
   }
-  const item = m === 7 ? s.nextItem : s.secondItem;
-  if (m === 7 && item) return itemIcon(scene, item, size);
+  const item = m === ITEM_AT ? s.nextItem : s.secondItem;
+  if (m === ITEM_AT && item) return itemIcon(scene, item, size);
   const g = scene.add.graphics();
   if (m === 14) drawIcon(g, 'chest', size * 0.9, 0xffd36b);
   else drawLight(g, 0, 0, size * 0.36);
@@ -47,7 +47,7 @@ function milestoneIcon(scene: Phaser.Scene, s: TrailStatus, m: number, size: num
 /**
  * 14 клеток-фонарей: 2 ряда по 7; клетка не меньше 44×56 pt (на экране 390 pt). В клетке сверху вниз: день недели,
  * число, фонарь. Над сегодняшней клеткой — плашка «Сегодня» (место под неё — над каждым рядом), рамка пульсирует.
- * Пороги наград (3, 7, 14) — значок в правом нижнем углу клетки, фонарь тогда чуть левее.
+ * Пороги наград (3, 6, 14) — значок в правом нижнем углу клетки, фонарь тогда чуть левее.
  */
 function lanternGrid(scene: Phaser.Scene, s: TrailStatus, width: number): { c: Phaser.GameObjects.Container; h: number } {
   const c = scene.add.container(0, 0);

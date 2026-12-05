@@ -823,7 +823,7 @@
   "trail_win_streak": "Streak: {n, plural, one {# day} other {# days}} in a row",
   "trail_win_streak_frozen": "Streak: {n, plural, one {# day} other {# days}} — the freeze covered a missed day ❄",
   "trail_item_title": "Wanderer item!",
-  "trail_item_note": "7 trail lanterns lit",
+  "trail_item_note": "6 trail lanterns lit",
   "hike_ends_in": "The hike is on! Ends in {time}",
   "hike_starts_in": "Starts Friday at 6 PM — in {time}",
   "hike_lights": "{n, plural, one {# light left} other {# lights left}}",

@@ -1,7 +1,7 @@
 // «Ежедневная тропа» (Р3б): один уровень в день. «Тропа из 14 фонарей»: период — две недели с понедельника
 // по воскресенье следующей недели (по местному времени, одинаково для всех — от PERIOD_EPOCH); каждый пройденный
 // день периода зажигает фонарь. Награды — за число зажжённых фонарей в периоде (не обязательно подряд):
-// 3 — свет, 7 — вещь коллекции «Путник», 14 — сундук (вторая вещь «Путника» и монеты); каждая — один раз за период.
+// 3 — свет, 6 — вещь коллекции «Путник», 14 — сундук (вторая вещь «Путника» и монеты); каждая — один раз за период.
 // Новый период — прошлые фонари гаснут, награды остаются. Серия дней подряд — для напоминаний, бонуса «3 дня
 // подряд = +1 свет» и статистики; бесплатная «заморозка» раз в неделю спасает только серию (фонарь не зажигает).
 // Чистые функции без Phaser — покрыты тестами; запись в сохранение и лог — src/modes.ts (trail*),
@@ -20,7 +20,7 @@ export interface TrailState {
   frozen: string[];
   /** Лучшая серия. */
   best: number;
-  /** Полученные награды периодов: начало периода (понедельник) → пороги фонарей (3, 7, 14). */
+  /** Полученные награды периодов: начало периода (понедельник) → пороги фонарей (3, 6, 14). */
   claims: Record<string, number[]>;
   /** Начало последнего периода, который игрок видел (событие daily_period_start — один раз за период). */
   period: string;
@@ -32,7 +32,10 @@ export const defaultTrail = (): TrailState => ({ done: [], frozen: [], best: 0, 
 export const PERIOD_DAYS = 14;
 export const PERIOD_EPOCH = '2026-11-30';
 /** Пороги наград периода: столько фонарей зажжено (не обязательно подряд). */
-export const MILESTONES = [3, 7, 14] as const;
+export const MILESTONES = [3, 6, 14] as const;
+/** Порог вещи «Путника» (6 фонарей: игрок «3 дня из 7» успевает за период). До 05.12.2026 был 7 — старые отметки 7 считаются за 6. */
+export const ITEM_AT = 6;
+const OLD_ITEM_AT = 7;
 export type Milestone = (typeof MILESTONES)[number];
 /** Свет за 3 фонаря и монеты сундука за 14 (× глава — в src/modes.ts). */
 export const MILESTONE_LIGHT = 1;
@@ -85,7 +88,8 @@ export function normalizeTrail(raw: unknown): TrailState {
   t.best = typeof r.best === 'number' && Number.isFinite(r.best) && r.best > 0 ? Math.floor(r.best) : 0;
   if (typeof r.claims === 'object' && r.claims !== null && !Array.isArray(r.claims)) {
     const c: Record<string, number[]> = {};
-    for (const [k, v] of Object.entries(r.claims as Record<string, unknown>)) if (Array.isArray(v)) c[k] = v.filter((x): x is number => typeof x === 'number');
+    // Старый порог вещи (7) — уже полученная вещь за новый порог (6): второй раз не выдаётся.
+    for (const [k, v] of Object.entries(r.claims as Record<string, unknown>)) if (Array.isArray(v)) c[k] = v.filter((x): x is number => typeof x === 'number').map((x) => (x === OLD_ITEM_AT ? ITEM_AT : x));
     t.claims = sortClaims(c);
   }
   t.period = isValidDay(r.period) ? r.period : '';
@@ -97,7 +101,7 @@ export function mergeTrail(a: TrailState, b: TrailState): TrailState {
   const done = sortDays([...a.done, ...b.done]);
   const doneSet = new Set(done);
   const claims: Record<string, number[]> = { ...a.claims };
-  for (const [k, v] of Object.entries(b.claims)) claims[k] = [...(claims[k] ?? []), ...v];
+  for (const [k, v] of Object.entries(b.claims)) claims[k] = [...(claims[k] ?? []), ...v.map((x) => (x === OLD_ITEM_AT ? ITEM_AT : x))];
   return { done, frozen: sortDays([...a.frozen, ...b.frozen].filter((d) => !doneSet.has(d))), best: Math.max(a.best, b.best), claims: sortClaims(claims), period: a.period > b.period ? a.period : b.period };
 }
 
@@ -184,7 +188,7 @@ export function daysToCollect(week: readonly boolean[], n: number, limit = 730):
     const r = completeTrail(s, day);
     if (!r) continue;
     s = r.state;
-    for (const m of r.milestones) if (m === 7 || m === 14) got++;
+    for (const m of r.milestones) if (m === ITEM_AT || m === 14) got++;
     if (got >= n) return k + 1;
   }
   return null;

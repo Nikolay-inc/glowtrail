@@ -823,7 +823,7 @@
   "trail_win_streak": "Серія: {n, plural, one {# день} few {# дні} many {# днів} other {# дня}} поспіль",
   "trail_win_streak_frozen": "Серія: {n, plural, one {# день} few {# дні} many {# днів} other {# дня}} — пропуск закрила заморозка ❄",
   "trail_item_title": "Річ «Мандрівника»!",
-  "trail_item_note": "Запалено 7 ліхтарів стежки",
+  "trail_item_note": "Запалено 6 ліхтарів стежки",
   "hike_ends_in": "Похід триває! До кінця: {time}",
   "hike_starts_in": "Почнеться в п'ятницю о 18:00 — за {time}",
   "hike_lights": "{n, plural, one {Лишився # вогник} few {Лишилося # вогники} many {Лишилося # вогників} other {Лишилося # вогника}}",
