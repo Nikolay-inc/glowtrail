@@ -469,7 +469,13 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     });
     await start('Village', { district: 'forest' }, 1000);
   };
+  // Лес только что открыт: все постройки заброшены, ценник травницы (внизу карты) подсвечен как следующий.
+  // Состояние задаём сами — раньше экран зависел от того, какой экран открывался в этой вкладке перед ним.
   v['village-forest-edit'] = async () => {
+    SaveService.update((d) => {
+      d.progress.stars[LEVELS[29].id] = Math.max(1, d.progress.stars[LEVELS[29].id] ?? 0);
+      d.economy.buildings = Object.fromEntries(Object.entries(d.economy.buildings).filter(([id]) => BUILDINGS.find((b) => b.id === id)?.district !== 'forest'));
+    });
     const s = (await start('Village', { district: 'forest' }, 1000)) as unknown as Any;
     s.toggleEdit();
     await sleep(500);
