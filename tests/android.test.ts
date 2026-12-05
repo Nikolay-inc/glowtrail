@@ -139,17 +139,19 @@ describe('android:check', () => {
     expect(elfHasSymbols(new Uint8Array([1, 2, 3]))).toBeNull();
   });
 
-  it('AdMob: боевые ID и выключенный тестовый режим', () => {
-    expect(admobAndroidProblems({}).length).toBe(4);
-    expect(admobAndroidProblems({ ADMOB_ANDROID_APP_ID: 'ca-app-pub-3940256099942544~3347511713', VITE_ADMOB_TEST: '0' }).length).toBe(3);
-    expect(
-      admobAndroidProblems({
-        ADMOB_ANDROID_APP_ID: 'ca-app-pub-1234567890~123',
-        VITE_ADMOB_ANDROID_REWARDED: 'ca-app-pub-1234567890/1',
-        VITE_ADMOB_ANDROID_INTERSTITIAL: 'ca-app-pub-1234567890/2',
-        VITE_ADMOB_TEST: '0',
-      }),
-    ).toEqual([]);
+  it('AdMob: боевой ID приложения; боевые блоки обязательны при VITE_ADMOB_TEST=0', () => {
+    const real = {
+      ADMOB_ANDROID_APP_ID: 'ca-app-pub-1234567890~123',
+      VITE_ADMOB_ANDROID_REWARDED: 'ca-app-pub-1234567890/1',
+      VITE_ADMOB_ANDROID_INTERSTITIAL: 'ca-app-pub-1234567890/2',
+    };
+    expect(admobAndroidProblems({})).toHaveLength(1); // тестовый режим: только ID приложения
+    expect(admobAndroidProblems({ VITE_ADMOB_TEST: '0' })).toHaveLength(3);
+    expect(admobAndroidProblems({ ADMOB_ANDROID_APP_ID: 'ca-app-pub-3940256099942544~3347511713' })).toHaveLength(1);
+    expect(admobAndroidProblems(real)).toEqual([]);
+    expect(admobAndroidProblems({ ...real, VITE_ADMOB_TEST: '0' })).toEqual([]);
+    expect(admobAndroidProblems({ ...real, VITE_ADMOB_ANDROID_REWARDED: 'ca-app-pub-3940256099942544/5224354917' })).toHaveLength(1);
+    expect(admobAndroidProblems({ ADMOB_ANDROID_APP_ID: real.ADMOB_ANDROID_APP_ID, VITE_ADMOB_TEST: '0' })).toHaveLength(2);
   });
 
   it('RevenueCat: goog_… и без test_… в бандле', () => {

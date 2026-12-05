@@ -96,19 +96,21 @@ export function mergedManifestProblems(xml: string): string[] {
 }
 
 /**
- * AdMob Android перед выпуском в Play: тестовый режим выключен (VITE_ADMOB_TEST=0), боевые блоки
- * VITE_ADMOB_ANDROID_REWARDED / _INTERSTITIAL и ID приложения ADMOB_ANDROID_APP_ID (не тестовые Google).
+ * AdMob Android: ID приложения ADMOB_ANDROID_APP_ID (в манифест) — всегда боевой. Блоки VITE_ADMOB_ANDROID_REWARDED /
+ * _INTERSTITIAL — боевые (не тестовые Google); в сборке для продакшена (VITE_ADMOB_TEST=0) без них — ошибка.
+ * Тестовый режим (debug, закрытый тест) — не ошибка: в игре тогда тестовые блоки Google.
  */
 export function admobAndroidProblems(env: AppEnv): string[] {
   const v = (k: string) => (env[k] ?? '').trim();
   const out: string[] = [];
   const app = v('ADMOB_ANDROID_APP_ID');
   if (!/^ca-app-pub-\d+~\d+$/.test(app) || app.startsWith(GOOGLE_TEST_PUBLISHER)) out.push('ADMOB_ANDROID_APP_ID — боевой ID приложения AdMob (ca-app-pub-…~…; сейчас ' + (app ? 'тестовый Google' : 'пусто') + ')');
+  const prod = v('VITE_ADMOB_TEST') === '0';
   for (const k of ['VITE_ADMOB_ANDROID_REWARDED', 'VITE_ADMOB_ANDROID_INTERSTITIAL']) {
     const id = v(k);
-    if (!/^ca-app-pub-\d+\/\d+$/.test(id) || id.startsWith(GOOGLE_TEST_PUBLISHER)) out.push(`${k} — боевой блок (ca-app-pub-…/…; сейчас ${id ? 'тестовый Google' : 'пусто'})`);
+    const real = /^ca-app-pub-\d+\/\d+$/.test(id) && !id.startsWith(GOOGLE_TEST_PUBLISHER);
+    if (!real && (prod || id)) out.push(`${k} — боевой блок (ca-app-pub-…/…; сейчас ${id ? 'тестовый Google или не тот формат' : 'пусто'})${prod ? ' — обязателен при VITE_ADMOB_TEST=0' : ''}`);
   }
-  if (v('VITE_ADMOB_TEST') !== '0') out.push('VITE_ADMOB_TEST=0 — выключить тестовый режим для сборки в Play');
   return out;
 }
 

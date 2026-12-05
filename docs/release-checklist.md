@@ -59,8 +59,7 @@
 
 - `npm run android:bundle` → `artifacts/android/glowtrail-<версия>-<сборка>.aab`. `versionCode` — номер из
   `app-build.json` (общий с iOS, `android:bundle` его не поднимает), `versionName` — из `package.json`.
-- `npm run android:check` — всё зелёное. До ключей красные (так и задумано): `ADMOB_ANDROID_APP_ID`,
-  `VITE_ADMOB_ANDROID_*` и `VITE_ADMOB_TEST=0`, `VITE_REVENUECAT_ANDROID_KEY` (`goog_…`), `google-services.json`,
+- `npm run android:check` — всё зелёное. До ключей красные (так и задумано): `VITE_REVENUECAT_ANDROID_KEY` (`goog_…`),
   DSN Sentry.
 - minSdk 24 и выше (`android/variables.gradle`): с 23 Play отклоняет набор («для автоматической защиты в Google Play
   требуется SDK 24»). Отклонённая загрузка номер сборки не занимает.

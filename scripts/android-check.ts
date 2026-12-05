@@ -1,6 +1,6 @@
 // npm run android:check — проверка Android-проекта перед загрузкой в Google Play (как ios:check): targetSdk и
 // compileSdk 36, категория «игра», портрет, predictive back, разрешения (AD_ID, POST_NOTIFICATIONS, без точных
-// будильников), версия и номер сборки, подпись upload key (вне git), боевые ID AdMob при VITE_ADMOB_TEST=0,
+// будильников), версия и номер сборки, подпись upload key (вне git), ID приложения AdMob и боевые блоки (обязательны при VITE_ADMOB_TEST=0),
 // RevenueCat goog_… без ключа test_…, google-services.json (Firebase), DSN Sentry, монохромная иконка и значок
 // уведомления, выравнивание нативных библиотек под 16 КБ (в собранном AAB; в APK — ещё zipalign -c -P 16).
 
@@ -70,7 +70,8 @@ ok(ignored('android/keystore.properties') && (!storeFile || ignored(join('androi
 
 // Реклама, покупки, аналитика, ошибки.
 const env = { ...loadEnv('app', process.cwd(), ''), ...process.env } as Record<string, string | undefined>;
-list(admobAndroidProblems(env), 'боевые ID AdMob Android (VITE_ADMOB_TEST=0)');
+list(admobAndroidProblems(env), 'AdMob Android: APPLICATION_ID и боевые блоки');
+console.log((env.VITE_ADMOB_TEST ?? '').trim() === '0' ? '  реклама: боевые блоки (VITE_ADMOB_TEST=0, продакшен)' : '  реклама: тестовый режим (debug, закрытый тест; для продакшена — VITE_ADMOB_TEST=0)');
 const assets = 'android/app/src/main/assets/public/assets';
 const bundle = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => read(join(assets, f))).join('\n') : undefined;
 list(revenueCatAndroidProblems(env, bundle), 'ключ RevenueCat Android (goog_…, без test_…)');
