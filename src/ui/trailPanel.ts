@@ -3,12 +3,15 @@
 // 14 клеток-фонарей в 2 ряда по 7 (Пн … Вс): зажжён, сегодня (золотая рамка, «Сегодня»), погас (пропуск —
 // без красного), со снежинкой (спасён заморозкой), будущие — тихие. На клетках 3, 6 и 14 заранее видны награды:
 // свет, вещь «Путника», сундук. Кнопка — с наградой за сегодня («Идти · +38 монет +1 свет»); пройдено — «Пройдено ✓ ·
-// следующая тропа через 7:12:30». Всё — по общему стеку окна (Modal).
+// следующая тропа через 7:12:30». Пропуск, который рвёт серию, можно закрыть снежинкой за ролик (раз за период).
+// Всё — по общему стеку окна (Modal).
 
 import Phaser from 'phaser';
 import { ITEM_AT, MILESTONES } from '../core/trail';
 import { getLocale, t } from '../i18n';
-import { trailCoins, trailStatus, type TrailStatus } from '../modes';
+import { trailAdFreeze, trailCoins, trailStatus, type TrailStatus } from '../modes';
+import { rewardedButton } from './adButton';
+import { toast } from './meta';
 import { Button, drawIcon } from './draw';
 import { itemIcon } from './itemPreview';
 import { buttonRichLabel, drawLight } from './meta';
@@ -159,6 +162,31 @@ export function showTrailPanel(scene: Phaser.Scene, o: TrailPanelOpts): Modal {
   // Сетка шире полей окна (клетки ≥ 44 pt): по 14 pt от края окна.
   const grid = lanternGrid(scene, s, m.w - 2 * 14 * PT * (360 / 390));
   m.add(grid.c, grid.h);
+  // Пропуск, который рвёт серию, — снежинкой за ролик (раз за период; «Без рекламы+» — без ролика).
+  if (s.adFreezeDay) {
+    const label = t('trail_freeze_ad');
+    const day = s.adFreezeDay;
+    const btn = rewardedButton(scene, 0, 0, {
+      place: 'trail_freeze',
+      label,
+      freeLabel: label,
+      w: 560,
+      h: 110,
+      fontSize: TYPE.body,
+      keepAfterReward: true,
+      onReward: () => {
+        const n = trailAdFreeze(day);
+        m.close(true);
+        const again = showTrailPanel(scene, o);
+        toast(again.scene, t('trail_freeze_ad_done', { n }));
+      },
+    });
+    if (btn) {
+      const date = new Intl.DateTimeFormat(getLocale() === 'qps' ? 'en' : getLocale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+      m.text(t('trail_freeze_ad_hint', { day: date }), TYPE.caption, '#cfe6ff', 3);
+      m.buttons([btn]);
+    }
+  }
   if (!s.done) {
     const btn = buttonRichLabel(new Button(scene, 0, 0, { w: 560, h: 130, primary: true, onClick: () => (m.close(true), o.onGo()) }), t('trail_go_reward', { coins: trailCoins() }), TYPE.number);
     m.buttons([btn]);

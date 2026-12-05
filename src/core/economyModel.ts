@@ -31,6 +31,8 @@ import {
   type DistrictId,
 } from './villageData';
 import { CHEST_ITEMS, COZY_ITEMS, isLumoPart, itemBaseCost, QUEST_ITEMS, WARDROBE } from './wardrobe';
+import { REMOTE_DEFAULTS } from '../analytics/remoteConfig';
+import { chestAdReward } from '../monetization/rules';
 
 // Цены, бонусы, уют и задания — общие с игрой (src/core/villageData.ts).
 export {
@@ -282,6 +284,31 @@ const COZY_LIST = [...COZY_ITEMS];
 export const STARTER_COINS = 500;
 export const STARTER_ITEM_ID = 'trail-aurora';
 /** Тропа дня: с какого уровня, длина периода, множитель монет (remote daily_coin_mult) и монеты сундука периода. */
+/**
+ * Профиль «смотрит все ролики» (Р4, расширенные ролики): дневной лимит наград rewarded_daily_cap — 3 сундука,
+ * 1 «+1 свет» в деревне, удвоения монет (награда дня, уровни, тропа) — до rewarded_double_daily (3). «Почти!» +2 плитки, подсказки и
+ * заморозка тропы монет не дают. Цель — на 25–35 % быстрее бесплатного игрока без роликов, но не вдвое.
+ */
+export const ALL_ADS_CAP = REMOTE_DEFAULTS.rewarded_daily_cap;
+export const ALL_ADS_CHESTS = REMOTE_DEFAULTS.rewarded_chest_daily;
+export const ALL_ADS_VILLAGE_LIGHT = REMOTE_DEFAULTS.rewarded_light_daily;
+export const ALL_ADS_DOUBLES = Math.min(ALL_ADS_CAP - ALL_ADS_CHESTS - ALL_ADS_VILLAGE_LIGHT, REMOTE_DEFAULTS.rewarded_double_daily);
+
+/** Дни до «всё куплено»: главы (новые уровни) + «добирание» после главы 3; null — за предел не добрал. */
+export function progressDays(r: SimResult): number | null {
+  return r.tailDays === null ? null : r.chapters.reduce((s, c) => s + c.days, 0) + r.tailDays;
+}
+
+/** На сколько процентов «смотрит все ролики» быстрее бесплатного (дни бесплатного / дни с роликами − 1). */
+export function adSpeedup(free: SimResult, ads: SimResult): number | null {
+  const a = progressDays(free);
+  const b = progressDays(ads);
+  return a === null || b === null || b === 0 ? null : (a / b - 1) * 100;
+}
+
+/** Цель профиля «смотрит все ролики» (с 15 мин в день): быстрее бесплатного на 25–35 %, но не вдвое. */
+export const ALL_ADS_SPEEDUP = { min: 25, max: 35 } as const;
+
 export const TRAIL_FROM = 12;
 export const TRAIL_PERIOD = 14;
 export const TRAIL_COIN_MULT = 1.25;
@@ -304,8 +331,9 @@ export const TRAIL_PROFILES: readonly { id: string; week: readonly boolean[] }[]
  * с понедельника; с уровня TRAIL_AFTER): монеты среднего уровня × 1,5 (× глава; ролик удваивает), +1 свет,
  * +1 свет за 3 дня подряд, за 3 фонаря периода — свет, за 14 — монеты сундука (вещи «Путника» — не из магазина).
  */
-export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts: { tailMaxDays?: number; ads?: number; starterAt?: number; trail?: readonly boolean[] } = {}): SimResult {
-  const adsPerDay = opts.ads ?? 0;
+export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts: { tailMaxDays?: number; ads?: number; starterAt?: number; trail?: readonly boolean[]; allAds?: boolean } = {}): SimResult {
+  // «Смотрит все ролики»: сундуки и свет в деревне — свои места, остальной дневной лимит — на удвоения монет.
+  const adsPerDay = opts.allAds ? ALL_ADS_DOUBLES : (opts.ads ?? 0);
   let adsLeft = adsPerDay;
   let adCoins = 0;
   let starterCoins = 0;
@@ -445,6 +473,16 @@ export function simulate3(levels: ModelLevel[], p: Profile, extra: number, opts:
     const r = DAILY[calendar % 7];
     calendar++;
     adsLeft = adsPerDay;
+    if (opts.allAds) {
+      // Три «Сундука за ролик» (монеты × глава, третий — +1 свет) и «+1 свет за ролик» в деревне.
+      for (let i = 0; i < ALL_ADS_CHESTS; i++) {
+        const c = chestAdReward(i, CHAPTERS[chapterIdx].coinMult);
+        coins += c.coins;
+        light += c.light;
+        adCoins += c.coins;
+      }
+      light += ALL_ADS_VILLAGE_LIGHT;
+    }
     if ('coins' in r) coins += r.coins + adDouble(r.coins);
     else if ('item' in r && !reward(r.item)) coins += r.orCoins;
     if (bon().chestTier) openChest();

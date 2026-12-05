@@ -1,5 +1,5 @@
 // Remote Config: значения по умолчанию — здесь, в коде; при старте подгружаются из Firebase (таймаут 2 с).
-// Реклама (ads_*) уже работает (src/monetization/rules.ts); экономика и задания — пока заготовки.
+// Реклама (ads_*, interstitial_enabled, rewarded_*) уже работает (src/monetization/rules.ts); экономика и задания — пока заготовки.
 
 export const REMOTE_DEFAULTS = {
   /** Выключатель всей рекламы (ролики по желанию и межуровневая). */
@@ -17,8 +17,31 @@ export const REMOTE_DEFAULTS = {
   ads_interstitial_min_gap_sec: 180,
   /** Первые столько секунд сессии межуровневой рекламы нет. */
   ads_session_grace_sec: 180,
-  /** Сколько наград за ролики в день (на все места вместе). */
-  ads_rewarded_daily_cap: 5,
+  /** Сколько наград за ролики в день (на все места вместе; «Без рекламы+» — те же лимиты без просмотра). */
+  rewarded_daily_cap: 12,
+  /**
+   * Удвоения монет за ролик (×2 за уровень, награда дня, тропа) — вместе не больше стольких в день: остальной лимит —
+   * на сундуки и новые места (иначе «смотрит все ролики» обгонял бесплатного игрока на 60 %, цель — 25–35 %).
+   */
+  rewarded_double_daily: 3,
+  /** «Сундук за ролик» (карта и первая карточка витрины, общий лимит): включён, сундуков в день, пауза между ними (мин). */
+  rewarded_chest_enabled: true,
+  rewarded_chest_daily: 3,
+  rewarded_chest_gap_min: 30,
+  /** «Почти!»: +2 плитки и продолжить с того же места за ролик (раз за попытку), раз в день не больше. */
+  rewarded_almost_enabled: true,
+  rewarded_almost_daily: 5,
+  /** Деревня: «+1 свет за ролик», когда на улучшение не хватает ≤ 2 света; раз в день. */
+  rewarded_light_enabled: true,
+  rewarded_light_daily: 1,
+  /** Тропа: заморозить пропущенный день роликом; раз за двухнедельный период. */
+  rewarded_freeze_enabled: true,
+  rewarded_freeze_per_period: 1,
+  /**
+   * Доход от показа (paid event AdMob) → событие ad_impression в Firebase (value, currency). Выключить, если AdMob
+   * связан с Firebase и пишет ad_impression с доходом сам, — иначе доход посчитается дважды.
+   */
+  ad_impression_manual: true,
   /** Множитель монет за уровни. */
   economy_coin_multiplier: 1,
   /** Задания жителей включены. */

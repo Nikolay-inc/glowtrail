@@ -10,7 +10,7 @@ import { ALL_DECOR_TYPES, BUILDINGS, decorVariants, DISTRICTS } from '../core/vi
 import { LEVELS, worldById } from '../levels/index';
 import { applyAction, canPlace, lossReason, previewTile, signalsLit, type GameState } from '../core/game';
 import { solutionOf } from '../core/solver';
-import { getEconomy } from '../meta';
+import { getEconomy, wallet } from '../meta';
 import { SaveService } from '../save/SaveService';
 import { ALL_RULES } from '../tutorial';
 import { showCurrencyIntro, showDailyDialog } from '../ui/meta';
@@ -31,6 +31,7 @@ import { periodDays, periodStart } from '../core/trail';
 import { todayStr } from '../modes';
 import { showTrailPanel } from '../ui/trailPanel';
 import { showHikePanel } from '../ui/hikePanel';
+import { showChestAd } from '../ui/chestAd';
 import { overlap, type Box } from '../ui/gesture';
 import { ellipsisLog, type UIBox } from '../ui/UIText';
 import { graphicsBox } from '../ui/graphicsBox';
@@ -583,6 +584,87 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
       await sleep(500);
     };
   }
+  // Расширенные ролики: заморозка пропуска роликом (бесплатная заморозка недели потрачена, вчера — пропуск).
+  v['trail-panel-freeze'] = async () => {
+    const today = todayStr();
+    const days = periodDays(periodStart(today)).filter((d) => d < today);
+    SaveService.update((d) => {
+      // Пройдено всё до позавчера, позавчера — бесплатная заморозка недели, вчера — пропуск (серия рвётся).
+      const before = days.slice(0, -2);
+      d.economy = { ...d.economy, daily: { ...d.economy.daily, lastDay: localDay(new Date()) }, trail: { ...d.economy.trail, done: before, frozen: days.length >= 2 ? [days[days.length - 2]] : [], adFrozen: [], best: 5 } };
+    });
+    const s = await start('Menu');
+    showTrailPanel(s, { onGo: () => undefined });
+    await sleep(500);
+  };
+  // «Сундук за ролик»: можно открыть / пауза с таймером / «Без рекламы+» — «Забрать»; кнопка на карте с таймером.
+  const chestSetup = (opened: number, ago: number) =>
+    SaveService.update((d) => {
+      const now = Date.now();
+      d.economy.shop = { ...d.economy.shop, ads: { ...d.economy.shop.ads, day: localDay(new Date()), places: { ...(d.economy.shop.ads.day === localDay(new Date()) ? d.economy.shop.ads.places : {}), chest: opened }, chestAt: opened ? now - ago : 0 } };
+      d.economy.daily = { ...d.economy.daily, lastDay: localDay(new Date()) };
+    });
+  v['chest-ad'] = async () => {
+    chestSetup(0, 0);
+    const s = await start('Menu');
+    showChestAd(s);
+    await sleep(500);
+  };
+  v['chest-ad-wait'] = async () => {
+    chestSetup(1, 5 * 60_000);
+    const s = await start('Menu');
+    showChestAd(s);
+    await sleep(500);
+  };
+  v['chest-ad-free'] = async () => {
+    chestSetup(2, 40 * 60_000);
+    SaveService.update((d) => void (d.economy.shop.noAds = true));
+    const s = await start('Menu');
+    showChestAd(s);
+    await sleep(500);
+    SaveService.update((d) => void (d.economy.shop.noAds = false));
+  };
+  v['map-chest-wait'] = async () => {
+    chestSetup(1, 5 * 60_000);
+    await start('Menu');
+  };
+  // «Почти!» после «+3 плитки»: +2 плитки за ролик (главная кнопка) и с «Отменить ход» (отдельный ряд).
+  v['almost-ad-tiles'] = async () => {
+    await levelView(12);
+    const s = game.scene.getScene('Game') as unknown as Any & { extraUsed: boolean; chapelUsed: boolean };
+    s.closeOverlay?.();
+    s.extraUsed = true;
+    s.chapelUsed = true;
+    s.showLosePanel();
+    await sleep(700);
+  };
+  v['almost-ad-tiles-undo'] = async () => {
+    await levelView(12, (st) => {
+      // Один ход — чтобы на «Почти!» была «Отменить ход».
+      const slot = st.tray.findIndex((k) => canPlace(st, k));
+      return slot >= 0 ? applyAction(st, { type: 'place', slot }) : st;
+    });
+    const s = game.scene.getScene('Game') as unknown as Any & { extraUsed: boolean; chapelUsed: boolean };
+    s.closeOverlay?.();
+    s.extraUsed = true;
+    s.chapelUsed = true;
+    s.showLosePanel();
+    await sleep(700);
+  };
+  // Деревня: на восстановление не хватает 1 света — «+1 свет за ролик».
+  v['village-light-ad'] = async () => {
+    const next = nextVillageObject(getEconomy()) ?? VILLAGE[0];
+    SaveService.update((d) => {
+      d.economy.shop = { ...d.economy.shop, ads: { ...d.economy.shop.ads, places: { ...d.economy.shop.ads.places, village_light: 0 } } };
+    });
+    const have = wallet().light;
+    SaveService.update((d) => void (d.economy.lightShop += have - (next.cost - 1)));
+    const s = (await start('Village')) as unknown as Any;
+    s.showBuilding(next);
+    await sleep(500);
+    SaveService.update((d) => void (d.economy.lightShop -= have - (next.cost - 1)));
+  };
+
   v['hike-panel'] = async () => {
     const s = await start('Menu');
     showHikePanel(s, { onGo: () => undefined });

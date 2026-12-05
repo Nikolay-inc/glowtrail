@@ -10,7 +10,8 @@ import { cozyRewardAt, decorCost, decorOwned, decorPlaced, streetNextPrice, stre
 import { BONUS, BUILDINGS, buildingDef, COZY, decorType, decorVariants, DISTRICTS, type DistrictId } from '../core/villageData';
 import { haptics } from '../haptics';
 import { fmt, t, tk } from '../i18n';
-import { buyStreet, canAfford, claimChest, claimCozy, claimQuest, cozy, districtOpen, getEconomy, quests, rerollQuestMeta, rerollsLeft, restoreVillage, setDecor, upgradeVillage, wallet } from '../meta';
+import { buyStreet, canAfford, claimChest, claimCozy, claimQuest, cozy, districtOpen, getEconomy, grantVillageLight, quests, rerollQuestMeta, rerollsLeft, restoreVillage, setDecor, upgradeVillage, wallet } from '../meta';
+import { rewardedRichButton } from './adButton';
 import { Button, drawIcon } from './draw';
 import { bonusIcon, itemIcon, rewardCaption, rewardIcon } from './itemPreview';
 import { buttonRichLabel, drawCoin, drawLight, richText, smartText, toast } from './meta';
@@ -160,7 +161,10 @@ function plate(host: Phaser.Scene, m: Modal, str: string) {
 }
 
 /** Кнопка покупки с ценой внутри; не хватает — неактивна с «Не хватает N», под ней — «Где заработать». */
-export function priceButton(host: Phaser.Scene, m: Modal, o: { label: string; need: { coins?: number; light?: number }; onBuy: () => void }) {
+/** Не хватает столько света или меньше — в окне постройки «+1 свет за ролик» (раз в день, Remote Config). */
+export const LIGHT_AD_MAX_SHORT = 2;
+
+export function priceButton(host: Phaser.Scene, m: Modal, o: { label: string; need: { coins?: number; light?: number }; onBuy: () => void; refresh?: () => void }) {
   const have = { coins: coins(getEconomy()), light: wallet().light };
   const shortCoins = (o.need.coins ?? 0) - have.coins;
   const shortLight = (o.need.light ?? 0) - have.light;
@@ -171,6 +175,27 @@ export function priceButton(host: Phaser.Scene, m: Modal, o: { label: string; ne
   const kind = shortCoins > 0 ? 'coins' : 'light';
   const msg = kind === 'coins' ? t('not_enough_coins', { n: shortCoins }) : t('not_enough_light', { n: shortLight });
   m.buttons([buttonRichLabel(new Button(host, 0, 0, { w: 560, h: 130, primary: true, onClick: () => undefined }), msg, TYPE.number).setEnabled(false)]);
+  // Не хватает 1–2 света (монет хватает) — «+1 свет за ролик», раз в день; окно перерисуется с новым балансом.
+  if (kind === 'light' && shortLight <= LIGHT_AD_MAX_SHORT && o.refresh) {
+    const refresh = o.refresh;
+    const ad = rewardedRichButton(host, 0, 0, {
+      place: 'village_light',
+      rich: t('light_ad'),
+      freeRich: t('light_free'),
+      w: 480,
+      h: 110,
+      fontSize: TYPE.body,
+      keepAfterReward: true,
+      onReward: () => {
+        grantVillageLight();
+        sfx.win();
+        m.close(true);
+        refresh();
+        toast(host, t('light_ad_got'));
+      },
+    });
+    if (ad) m.buttons([ad]);
+  }
   addEarnHints(host, m, kind);
 }
 
@@ -206,7 +231,7 @@ export function showBuilding(host: VillageHost, v: VillageObject) {
     const rc = smartText(host, 0, 0, rewardCaption(def.reward), { w: m.inner - 100, size: TYPE.body, lines: 1 });
     m.row([{ obj: ri as Phaser.GameObjects.Container, w: 64 }, { obj: rc, w: (rc.width ?? 0) * rc.scaleX }], 70);
     if (next?.id !== v.id) m.text(t('restore_first', { name: next ? name(next.id) : '' }), TYPE.body, C.text, 2, true);
-    else priceButton(host, m, { label: t('restore_button_cost', { n: cost }), need: { light: cost }, onBuy: () => restore(host, v) });
+    else priceButton(host, m, { label: t('restore_button_cost', { n: cost }), need: { light: cost }, onBuy: () => restore(host, v), refresh: () => showBuilding(host, v) });
     m.open();
     return;
   }
@@ -220,7 +245,7 @@ export function showBuilding(host: VillageHost, v: VillageObject) {
   }
   bonusBlock(host, m, v.id, bonusValue(e, v.id), bonusValue(e, v.id, c.level), c.level);
   const label = c.level === 2 ? t('upgrade_button_cost', { n: c.coins }) : c.light ? t('bloom_button_cost', { n: c.coins, m: c.light }) : t('bloom_button_coins', { n: c.coins });
-  priceButton(host, m, { label, need: { coins: c.coins, light: c.light }, onBuy: () => upgrade(host, v.id) });
+  priceButton(host, m, { label, need: { coins: c.coins, light: c.light }, onBuy: () => upgrade(host, v.id), refresh: () => showBuilding(host, v) });
   m.open();
 }
 

@@ -204,8 +204,12 @@ npm run cap:android
   Новые события: `tutorial_complete`, `settings_change` (`item`: music/sounds/vibration/analytics, `value`), `skin_buy`
   (стили поля), `wardrobe_buy` (вещи Lumo).
 - **Свойства игрока:** `chapter`, `total_stars`, `cozy_level`, `game_language`, `game_version`.
-- **Remote Config** (заготовки, пока ни на что не влияют): `ads_interstitial_from_level` 15,
-  `ads_interstitial_every_n_levels` 3, `ads_rewarded_daily_cap` 5, `economy_coin_multiplier` 1, `quests_enabled` true.
+- **Remote Config** (значения по умолчанию — в `src/analytics/remoteConfig.ts`): реклама — `ads_enabled` true,
+  `interstitial_enabled` **false**, `ads_interstitial_*` (частота межуровневой, если включить), `rewarded_daily_cap` 12,
+  `rewarded_double_daily` 3, `rewarded_chest_enabled` true / `rewarded_chest_daily` 3 / `rewarded_chest_gap_min` 30,
+  `rewarded_almost_enabled` true / `rewarded_almost_daily` 5, `rewarded_light_enabled` true / `rewarded_light_daily` 1,
+  `rewarded_freeze_enabled` true / `rewarded_freeze_per_period` 1, `ad_impression_manual` true; остальное —
+  `economy_coin_multiplier` 1, `quests_enabled` true, `daily_*`, `hike_*`.
   Загружаются при старте параллельно со шрифтами, ждём не дольше 2 с. В коде — `remote('quests_enabled')`.
 - **Локальная статистика** («Статистика» → «Скопировать», «Отправить отзыв») осталась как была.
 
@@ -268,8 +272,15 @@ npm run cap:android
 
 - **Ролики** — только по кнопке с иконкой ролика: «Подсказка за ролик», «+3 плитки за ролик» (первые «+3 плитки» в день —
   бесплатно, потом часовня, потом ролик), «×2 монеты» в окне победы (только монеты за уровень), «Удвоить за ролик» в награде
-  дня. Лимит `ads_rewarded_daily_cap` (5) на все места; не загрузился — сообщение, награды нет, кнопки прячутся на 60 с.
-- **Межуровневая** — по «Дальше»/«На карту» в окне победы: с уровня `ads_interstitial_from_level` (15), раз в
+  дня, тропа и поход; новые — «Сундук за ролик» (карта и первая карточка витрины, до 3 в день, 8 / 12 / 18 монет × глава,
+  третий — ещё +1 свет, пауза 30 мин), «Почти!» +2 плитки и продолжить (раз за попытку), «+1 свет за ролик» в деревне
+  (не хватает ≤ 2, раз в день), заморозка пропуска тропы (раз за 2 недели). У каждого нового места — свой флаг и лимит,
+  удвоения монет — до `rewarded_double_daily` (3) в день, всего — `rewarded_daily_cap` (12). Ролик не загружен — кнопка
+  неактивна с подписью «Ролик загружается» и сама включается; не показался — сообщение, награда не теряется.
+  Аналитика: `ad_offer_show`, `ad_reward`, `ad_unavailable` (`place`), доход показа — `ad_impression` (`value`, `currency`;
+  paid event AdMob из патча плагина на iOS и Android; `ad_impression_manual` = false, если AdMob связан с Firebase и пишет
+  доход сам — иначе он посчитается дважды).
+- **Межуровневая** — **выключена** (`interstitial_enabled` = false; цель — удержание). Если включить — по «Дальше»/«На карту» в окне победы: с уровня `ads_interstitial_from_level` (15), раз в
   `ads_interstitial_every_n_levels` (3) побед, не чаще `ads_interstitial_min_gap_sec` (180), не в первые
   `ads_session_grace_sec` (180) сессии, не через 2 минуты после ролика, не в обучении и не на знакомствах с механикой,
   никогда у «Без рекламы». `ads_enabled` — выключатель всей рекламы. Всё — Remote Config.

@@ -107,9 +107,10 @@ export function crumbFromLog(e: LogEntry) {
     case 'abandon':
       sentryCrumb('level', e.ev, { level: lvl, stars: val(e.stars) });
       break;
-    case 'ad_offer':
+    case 'ad_offer_show':
     case 'ad_reward':
-    case 'ad_fail':
+    case 'reward_claim':
+    case 'ad_unavailable':
     case 'ad_interstitial':
       sentryCrumb('ad', e.ev, { place: val(e.place) });
       break;

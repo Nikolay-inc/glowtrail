@@ -13,6 +13,7 @@ import { Button, drawIcon, type IconName } from './draw';
 import { itemIcon } from './itemPreview';
 import { drawCoin, richText, toast } from './meta';
 import { Modal } from './Modal';
+import { drawChestCard } from './chestAd';
 import { C, W } from './theme';
 import { uiText } from './UIText';
 import { TYPE } from './typo';
@@ -195,7 +196,7 @@ function iconAt(scene: Phaser.Scene, key: ProductKey, x: number, y: number, size
   return g;
 }
 
-/** Витрина: стартовый набор (если доступен), «Без рекламы», подсказки и монеты, «Восстановить покупки». */
+/** Витрина: сундук за ролик, стартовый набор (если доступен), «Без рекламы+», подсказки и монеты, «Восстановить покупки». */
 export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: number }, refresh: () => void) {
   const L = 60;
   const R = W - 60;
@@ -203,9 +204,12 @@ export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: 
   let y = area.top + 10;
   const app = storeSupported();
   const status = storeStatus();
+  // Первая карточка — «Бесплатно · ролик»: сундук дня (тот же лимит, что на карте); есть и без товаров в сторе.
+  const chestH = drawChestCard(scene, L, R, y, (x, cy, w, h, accent) => card(scene, x, cy, w, h, accent), refresh);
+  if (chestH) y += chestH + 26;
   // Просмотр витрины — когда видно, что в ней (список товаров пришёл); «…» и перерисовка после загрузки — не считаем.
   if (status !== 'loading') logStoreView('shop');
-  if (status === 'loading' || status === 'empty') return drawStoreSoon(scene, area, status, refresh);
+  if (status === 'loading' || status === 'empty') return drawStoreSoon(scene, { top: y - 10, bottom: area.bottom }, status, refresh);
   // Есть ли товар: в приложении — только пришедшие из стора; в веб-версии витрина показывает все («в приложении»).
   const has = (key: ProductKey) => !app || productForSale(key);
   if (!app) {

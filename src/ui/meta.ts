@@ -384,6 +384,7 @@ export function showDailyDialog(scene: Phaser.Scene, onClose: () => void) {
     ? rewardedButton(scene, 0, 0, {
         place: 'daily_double',
         label: t('daily_double_ad'),
+        freeLabel: t('daily_double_free'),
         w: 520,
         h: 100,
         fontSize: TYPE.caption + 2,

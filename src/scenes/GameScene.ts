@@ -36,7 +36,7 @@ import { FIRE } from '../ui/peaks';
 import { drawRingBase, paletteOf } from '../ui/forest';
 import { abilities, buyHint, adDoubleCoins, adHint, chapelAvailable, challengeReward, freePlus3Available, getEconomy, hintsLeft, questEvent, recordWinRewards, spendChapel, spendFreePlus3, spendHint, type ChallengeReward } from '../meta';
 import { onLevelWin, rewardedReady, starterOfferAfterAlmost, starterOfferAfterWin } from '../monetization/index';
-import { plus3Offer, type Plus3Offer } from '../monetization/rules';
+import { ALMOST_AD_TILES, plus3Offer, type Plus3Offer } from '../monetization/rules';
 import { interstitialThen, rewardedButton, rewardedRichButton } from '../ui/adButton';
 import { showStarterOffer } from '../ui/storeUi';
 import { slotOf } from '../levels/curve';
@@ -204,6 +204,8 @@ export class GameScene extends Phaser.Scene {
   private activeHint: Action | null = null;
   private extraUsed = false;
   private chapelUsed = false;
+  /** «Почти!»: +2 плитки за ролик уже взяты в этой попытке. */
+  private adTilesUsed = false;
   private streak = 0;
   /** Ходов подряд без отмены (серия без ошибок). */
   private cleanRun = 0;
@@ -242,6 +244,7 @@ export class GameScene extends Phaser.Scene {
     this.activeHint = null;
     this.extraUsed = false;
     this.chapelUsed = false;
+    this.adTilesUsed = false;
     this.rotateMode = false;
     this.rotateBtn = undefined;
   }
@@ -1102,7 +1105,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Подсказки кончились: купить за монеты, «Подсказка за ролик» (если ролик доступен) или закрыть. */
   private showBuyHintPanel() {
-    const adOk = rewardedReady();
+    const adOk = rewardedReady('hint');
     const { o, top } = this.makeOverlay('rollback', adOk ? 640 : 530);
     o.add(text(this, W / 2, top + 100, t('hints_out'), 60, C.text, true, { w: 860 }));
     o.add(text(this, W / 2, top + 180, t('hints_out_sub', { n: freeHintsPerDay(getEconomy()) }), 40, C.textDim, false, { w: 860 }));
@@ -1133,6 +1136,7 @@ export class GameScene extends Phaser.Scene {
           place: 'hint',
           level: this.state.level.id,
           label: t('hint_for_ad'),
+          freeLabel: t('hint_free'),
           w: 600,
           h: 110,
           fontSize: 38,
@@ -1840,7 +1844,7 @@ export class GameScene extends Phaser.Scene {
     const ffTotal = this.state.level.fireflies.length;
     const rewardRow = this.reward.coins + this.reward.bonusCoins > 0 || this.reward.light + this.reward.bonusLight > 0 ? 90 : 0;
     // «×2 монеты за ролик»: только монеты за уровень (без бонусов деревни и без света), один раз за победу.
-    const doubleCoins = !this.custom && this.reward.coins > 0 && rewardedReady() ? this.reward.coins : 0;
+    const doubleCoins = !this.custom && this.reward.coins > 0 && rewardedReady('double_coins') ? this.reward.coins : 0;
     const adRow = doubleCoins ? 150 : 0;
     const ffRow = (ffTotal > 0 ? 90 : 0) + rewardRow + adRow;
     const { o, top: top0 } = this.makeOverlay('win', 910 + ffRow);
@@ -1986,7 +1990,7 @@ export class GameScene extends Phaser.Scene {
     const sr = this.stageReward;
     const coinsGot = daily ? (tr?.coins ?? 0) : (sr?.coins ?? 0);
     const lightGot = daily ? (tr?.light ?? 0) : (sr?.light ?? 0);
-    const doubleCoins = daily && coinsGot > 0 && rewardedReady() ? coinsGot : 0;
+    const doubleCoins = daily && coinsGot > 0 && rewardedReady('trail_double') ? coinsGot : 0;
     const extraRows = (coinsGot + lightGot > 0 ? 90 : 60) + (doubleCoins ? 150 : 0) + 80;
     const { o, top } = this.makeOverlay('win', 830 + extraRows);
     o.add(createAvatarBadge(this, W / 2, top, 86, currentLook(), { selected: true, animate: true }).setData('avatarBadge', true));
@@ -2124,9 +2128,11 @@ export class GameScene extends Phaser.Scene {
       ? this.extraUsed
         ? null
         : 'free'
-      : plus3Offer({ usedInAttempt: this.extraUsed ? (this.chapelUsed ? 2 : 1) : 0, chapelUsedInAttempt: this.chapelUsed, freeToday: freePlus3Available(), chapelLeft: chapelAvailable() ? 1 : 0, adReady: rewardedReady() });
+      : plus3Offer({ usedInAttempt: this.extraUsed ? (this.chapelUsed ? 2 : 1) : 0, chapelUsedInAttempt: this.chapelUsed, freeToday: freePlus3Available(), chapelLeft: chapelAvailable() ? 1 : 0, adReady: rewardedReady('plus3') });
     const chapelPlus = offer === 'chapel';
     const extra = offer ? findExtraTiles(s, 3) : null;
+    // «+3 плитки» уже взяты (или предложить нечего): ещё 2 плитки и продолжить с этого места — за ролик, раз за попытку.
+    const adExtra = !this.custom && !offer && !this.adTilesUsed && rewardedReady('almost_tiles') ? findExtraTiles(s, ALMOST_AD_TILES) : null;
     const showSkip = !this.mode && this.streak >= STUCK.skip;
     // «Сигнальные огни»: вместо фонарей (их на таких уровнях обычно нет) — костры «горит из всех».
     const fires = s.level.fires.length;
@@ -2139,8 +2145,10 @@ export class GameScene extends Phaser.Scene {
     const shadowLoss = lossReason(s) === 'shadow';
     const infoRel = (total > 0 ? 350 : 210) + (shadowLoss ? 90 : 0);
     const btnRel = infoRel + 150;
-    const twoBig = !!extra || canUndo(s);
-    const rowRel = btnRel + (twoBig ? 345 : 190);
+    const twoBig = !!extra || canUndo(s) || !!adExtra;
+    // Ролик «+2 плитки» рядом с «Отменить ход» — отдельным рядом под «Заново».
+    const adRow = !!adExtra && canUndo(s);
+    const rowRel = btnRel + (twoBig ? 345 : 190) + (adRow ? 160 : 0);
     const panelH = (showSkip ? rowRel + 140 : rowRel) + 110;
     const { o, top } = this.makeOverlay('lose', panelH);
     o.add(text(this, W / 2, top + 100, t('almost'), 84, C.text, true, { w: 860 }));
@@ -2172,17 +2180,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     const again = () => this.restart();
-    const plus3 = () => {
-      if (!extra) return;
-      if (chapelPlus) {
-        this.chapelUsed = true;
-        spendChapel();
-      } else if (offer === 'free' && !this.custom) spendFreePlus3();
-      this.extraUsed = true;
+    /** Добавленные плитки ложатся в лоток, игра продолжается с того же места (или с ближайшего решаемого). */
+    const deal = (ex: NonNullable<typeof extra>, source?: string) => {
       this.ended = false;
-      this.state = extra.state;
+      this.state = ex.state;
       this.activeHint = null;
-      this.log({ ev: 'extra_tiles', level: s.level.id, attempt: this.attempt, added: extra.kinds.length, rollback: extra.rollback || undefined });
+      this.log({ ev: 'extra_tiles', level: s.level.id, attempt: this.attempt, added: ex.kinds.length, rollback: ex.rollback || undefined, source });
       this.closeOverlay();
       sfx.stash();
       this.board.setRoad(this.state);
@@ -2200,26 +2203,62 @@ export class GameScene extends Phaser.Scene {
         ),
       );
     };
+    const plus3 = () => {
+      if (!extra) return;
+      if (chapelPlus) {
+        this.chapelUsed = true;
+        spendChapel();
+      } else if (offer === 'free' && !this.custom) spendFreePlus3();
+      this.extraUsed = true;
+      deal(extra);
+    };
+    const adTiles = () => {
+      if (!adExtra) return;
+      this.adTilesUsed = true;
+      deal(adExtra, 'ad');
+    };
+    const adTilesButton = (y: number, primary: boolean) =>
+      rewardedButton(this, W / 2, y, {
+        place: 'almost_tiles',
+        level: s.level.id,
+        label: t('almost_ad'),
+        freeLabel: t('almost_free'),
+        w: primary ? 560 : 520,
+        h: primary ? 140 : 110,
+        fontSize: primary ? undefined : 40,
+        primary,
+        maxW: 780,
+        toastY: top - 70,
+        onReward: adTiles,
+      });
 
     const btnY = top + btnRel;
     const undoable = canUndo(s);
-    this.loseRestartPos = { x: W / 2, y: undoable || extra ? btnY + 175 : btnY };
+    this.loseRestartPos = { x: W / 2, y: undoable || extra || adExtra ? btnY + 175 : btnY };
     const undoPrimary = !extra && undoable;
     if (undoPrimary) {
       // Отмена без ограничений — самый короткий путь назад, она и главная кнопка.
       const back = () => this.onUndo();
       o.add(new Button(this, W / 2, btnY, { w: 560, h: 140, icon: 'undo', label: t('undo_move'), primary: true, onClick: back }));
       o.add(new Button(this, W / 2, btnY + 175, { w: 420, h: 110, icon: 'restart', label: t('again'), fontSize: 42, onClick: again }));
+      const ad = adExtra ? adTilesButton(btnY + 335, false) : null;
+      if (ad) o.add(ad);
       o.on('primary', back);
     } else if (extra) {
       const big =
         offer === 'ad'
-          ? rewardedButton(this, W / 2, btnY, { place: 'plus3', level: s.level.id, label: t('plus3_ad'), w: 560, h: 140, primary: true, toastY: top - 70, onReward: plus3 })
+          ? rewardedButton(this, W / 2, btnY, { place: 'plus3', level: s.level.id, label: t('plus3_ad'), freeLabel: t('plus3_free'), w: 560, h: 140, primary: true, toastY: top - 70, onReward: plus3 })
           : new Button(this, W / 2, btnY, { w: 560, h: 140, icon: 'plus', label: chapelPlus ? t('plus3_chapel') : t('plus3'), primary: true, onClick: plus3 });
       if (big) o.add(big);
       o.add(new Button(this, W / 2, btnY + 175, { w: 420, h: 110, icon: 'restart', label: t('again'), fontSize: 42, onClick: again }));
       // Ролик — только по нажатию: Enter / пробел здесь — «Заново».
       o.on('primary', offer === 'ad' ? again : plus3);
+    } else if (adExtra) {
+      const ad = adTilesButton(btnY, true);
+      if (ad) o.add(ad);
+      o.add(new Button(this, W / 2, btnY + 175, { w: 420, h: 110, icon: 'restart', label: t('again'), fontSize: 42, onClick: again }));
+      // Ролик — только по нажатию: Enter / пробел — «Заново».
+      o.on('primary', again);
     } else {
       o.add(new Button(this, W / 2, btnY, { w: 560, h: 140, icon: 'restart', label: t('again'), primary: true, onClick: again }));
       o.on('primary', again);

@@ -34,6 +34,13 @@ export function firebaseEvent(e: LogEvent, levelNum?: (id: string) => number | u
     } else if (typeof v === 'boolean') params[k] = v ? 1 : 0;
     else params[k] = String(v).slice(0, MAX_PARAM_VALUE);
   }
+  // Доход показа: в Firebase — стандартные value и currency события ad_impression (отчёты «доход от рекламы»).
+  if (e.ev === 'ad_impression') {
+    if ('revenue' in params) params.value = params.revenue;
+    if ('revenue_currency' in params) params.currency = params.revenue_currency;
+    delete params.revenue;
+    delete params.revenue_currency;
+  }
   const num = e.level ? levelNum?.(e.level) : undefined;
   if (num !== undefined) params.level_num = num;
   const keys = Object.keys(params);

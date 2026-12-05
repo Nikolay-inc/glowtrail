@@ -1,6 +1,7 @@
 // Реклама за интерфейсом: в приложении — AdMob (@capacitor-community/admob: ролики с наградой, межуровневая,
 // форма согласия Google UMP, запрос ATT на iOS), в веб-версии — заглушка без рекламы (supported = false).
-// Для проверки в браузере и тестов: ?ads=fake — «тестовый ролик» поверх страницы (?ads=fail — не загружается).
+// Для проверки в браузере и тестов: ?ads=fake — «тестовый ролик» поверх страницы (?ads=fail — не загружается,
+// ?ads=loading — ролик «загружается» 6 с после запуска и после каждого показа).
 // Игра и тесты работают без нативной части: SDK подгружается лениво и только в приложении.
 
 import { isNative, platform } from '../platform';
@@ -17,6 +18,19 @@ export interface ConsentResult {
   analytics: 'yes' | 'no' | null;
   /** Рекламу можно запрашивать (согласие получено или не нужно). */
   canRequestAds: boolean;
+}
+
+/** Доход от одного показа (paid event AdMob, impression-level ad revenue). */
+export interface AdPaidEvent {
+  /** Доход в валюте currency (не в микро-единицах). */
+  value: number;
+  currency: string;
+  /** Точность: 0 — неизвестно, 1 — оценка, 2 — от издателя, 3 — точная. */
+  precision: number;
+  format: 'rewarded' | 'interstitial';
+  adUnitId: string;
+  /** Рекламная сеть, отдавшая показ (AdMob Network и др.). */
+  adSource: string;
 }
 
 export interface AdsProvider {
@@ -38,6 +52,12 @@ export interface AdsProvider {
   showRewarded(): Promise<RewardedResult>;
   /** Показать межуровневую рекламу, если загружена; false — не показали. */
   showInterstitial(): Promise<boolean>;
+  /** Ролик загружен и его можно показать сразу (иначе кнопка — «Ролик загружается»). */
+  rewardedLoaded(): boolean;
+  /** Начать загрузку ролика, если он ещё не грузится (кнопка ждёт ролик). */
+  warmRewarded(): void;
+  /** Подписка на доход от показов (paid event); одна подписка. */
+  onPaid(cb: (e: AdPaidEvent) => void): void;
 }
 
 const NO_CONSENT: ConsentResult = { formShown: false, analytics: null, canRequestAds: false };
@@ -54,11 +74,23 @@ export const noAds: AdsProvider = {
   start: async () => undefined,
   showRewarded: async () => 'failed',
   showInterstitial: async () => false,
+  rewardedLoaded: () => false,
+  warmRewarded: () => undefined,
+  onPaid: () => undefined,
 };
 
-/** Тестовая реклама для браузера и тестов: «ролик» — затемнение с надписью на ~1,2 с. */
-export function fakeAds(opts: { fail?: boolean; ms?: number } = {}): AdsProvider & { shown: { rewarded: number; interstitial: number } } {
+/**
+ * Тестовая реклама для браузера и тестов: «ролик» — затемнение с надписью на ~1,2 с.
+ * loadMs — ролик «загружается» столько после создания и после каждого показа (?ads=loading — 6 с).
+ * Каждый показ — тестовый доход (paid event) 0,01 USD.
+ */
+export function fakeAds(opts: { fail?: boolean; ms?: number; loadMs?: number; now?: () => number } = {}): AdsProvider & { shown: { rewarded: number; interstitial: number }; setLoaded(v: boolean): void } {
   const shown = { rewarded: 0, interstitial: 0 };
+  const now = opts.now ?? (() => Date.now());
+  let loadedAt = now() + (opts.loadMs ?? 0);
+  let forced: boolean | null = null;
+  let paid: ((e: AdPaidEvent) => void) | null = null;
+  const pay = (format: AdPaidEvent['format']) => paid?.({ value: 0.01, currency: 'USD', precision: 0, format, adUnitId: `fake-${format}`, adSource: 'fake' });
   const overlay = (label: string, ms: number) =>
     new Promise<void>((resolve) => {
       if (typeof document === 'undefined') return void setTimeout(resolve, 0);
@@ -82,15 +114,22 @@ export function fakeAds(opts: { fail?: boolean; ms?: number } = {}): AdsProvider
     showRewarded: async () => {
       if (opts.fail) return 'failed';
       shown.rewarded++;
+      pay('rewarded');
       await overlay('rewarded', opts.ms ?? 1200);
+      loadedAt = now() + (opts.loadMs ?? 0);
       return 'rewarded';
     },
     showInterstitial: async () => {
       if (opts.fail) return false;
       shown.interstitial++;
+      pay('interstitial');
       await overlay('interstitial', opts.ms ?? 1200);
       return true;
     },
+    rewardedLoaded: () => !opts.fail && (forced ?? now() >= loadedAt),
+    warmRewarded: () => undefined,
+    onPaid: (cb) => void (paid = cb),
+    setLoaded: (v) => void (forced = v),
   };
 }
 
@@ -113,7 +152,37 @@ function admobAds(os: AdPlatform): AdsProvider {
   let started = false;
   let privacyRequired = false;
   let rewardedReady: Promise<boolean> | null = null;
+  let rewardedIsLoaded = false;
   let interstitialReady: Promise<boolean> | null = null;
+  let paid: ((e: AdPaidEvent) => void) | null = null;
+  let paidListening = false;
+  /**
+   * Доход от показа: событие adPaid из патча плагина (patches/@capacitor-community+admob — setOnPaidEventListener на
+   * Android, paidEventHandler на iOS) для роликов и межуровневой. Подписываемся один раз, после initialize.
+   */
+  const listenPaid = async () => {
+    if (paidListening) return;
+    paidListening = true;
+    try {
+      const { a } = await api();
+      type Raw = { value?: number; currencyCode?: string; precision?: number; format?: string; adUnitId?: string; adSource?: string };
+      const add = a.addListener as unknown as (ev: string, cb: (r: Raw) => void) => Promise<unknown>;
+      await add('adPaid', (r) => {
+        const value = Number(r.value);
+        if (!Number.isFinite(value) || value < 0) return;
+        paid?.({
+          value,
+          currency: String(r.currencyCode || 'USD').slice(0, 3),
+          precision: Number(r.precision) || 0,
+          format: r.format === 'interstitial' ? 'interstitial' : 'rewarded',
+          adUnitId: String(r.adUnitId ?? ''),
+          adSource: String(r.adSource ?? ''),
+        });
+      });
+    } catch {
+      paidListening = false;
+    }
+  };
 
   const tcf = async (): Promise<'yes' | 'no' | null> => {
     try {
@@ -139,9 +208,11 @@ function admobAds(os: AdPlatform): AdsProvider {
     (rewardedReady ??= (async () => {
       const { a } = await api();
       await a.prepareRewardVideoAd({ adId: units.rewarded });
+      rewardedIsLoaded = true;
       return true;
     })().catch(() => {
       rewardedReady = null;
+      rewardedIsLoaded = false;
       return false;
     }));
   const prepareInterstitial = () =>
@@ -223,6 +294,7 @@ function admobAds(os: AdPlatform): AdsProvider {
           tagForUnderAgeOfConsent: AD_REQUEST.tagForUnderAgeOfConsent,
           initializeForTesting: TEST_MODE,
         });
+        void listenPaid();
         void prepareRewarded();
         void prepareInterstitial();
       } catch {
@@ -236,6 +308,7 @@ function admobAds(os: AdPlatform): AdsProvider {
       const { a } = await api();
       const m = await load();
       rewardedReady = null;
+      rewardedIsLoaded = false;
       // showRewardVideoAd выполняется только при награде; закрыл раньше — приходит лишь Dismissed.
       let rewarded = false;
       const result = await new Promise<RewardedResult>((resolve) => {
@@ -274,6 +347,11 @@ function admobAds(os: AdPlatform): AdsProvider {
       void prepareInterstitial();
       return shown;
     },
+    rewardedLoaded: () => started && rewardedIsLoaded,
+    warmRewarded: () => {
+      if (started) void prepareRewarded();
+    },
+    onPaid: (cb) => void (paid = cb),
   };
 }
 
@@ -285,6 +363,6 @@ export function createAds(): AdsProvider {
   }
   // Тестовая реклама — только при разработке (npm run dev, проверка вёрстки), в собранный сайт не попадает.
   const q = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('ads') : null;
-  if (q === 'fake' || q === 'fail') return fakeAds({ fail: q === 'fail' });
+  if (q === 'fake' || q === 'fail' || q === 'loading') return fakeAds({ fail: q === 'fail', loadMs: q === 'loading' ? 6000 : 0 });
   return noAds;
 }

@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, DAILY_EPOCH, dailyIndex, dayOf, HIKE_EPOCH, hikeIndex, hikeWindow, nextMidnight, nextReminder, weekdayOf, zonedTime } from '../src/core/calendar';
-import { completeTrail, daysToCollect, defaultTrail, enterPeriod, freezeAvailable, litCount, mergeTrail, normalizeTrail, PERIOD_EPOCH, periodDays, periodStart, streakOf, syncTrail, type TrailState } from '../src/core/trail';
+import { adFreeze, adFreezeCandidate, completeTrail, daysToCollect, defaultTrail, enterPeriod, freezeAvailable, litCount, mergeTrail, normalizeTrail, PERIOD_EPOCH, periodDays, periodStart, streakOf, syncTrail, type TrailState } from '../src/core/trail';
 import { canContinue, continueHike, defaultHike, hikeFor, hikeOver, loseLight, mergeHike, normalizeHike, startHike, winStage } from '../src/core/hike';
 import { defaultEconomy, mergeEconomy, normalizeEconomy } from '../src/core/economy';
 import { HIKE_ITEMS, TRAIL_ITEMS, itemById } from '../src/core/wardrobe';
@@ -108,6 +108,42 @@ describe('окно «Ночного похода»: пятница 18:00 — в�
   });
 });
 
+describe('заморозка тропы за ролик (раз за период)', () => {
+  const P = PERIOD_EPOCH; // понедельник
+  const st = (done: string[], frozen: string[] = [], adFrozen: string[] = []): TrailState => ({ ...defaultTrail(), done, frozen, adFrozen });
+
+  it('предлагается только для пропуска, который рвёт серию; заморозка недели не тратится', () => {
+    // Пн–Ср и Пт пройдены, Чт закрыт бесплатной заморозкой недели, Сб пропущен — серия порвалась.
+    const s0 = st([P, addDays(P, 1), addDays(P, 2), addDays(P, 4)], [addDays(P, 3)]);
+    const today = addDays(P, 6); // Вс; Сб пропущен, серия разорвана
+    expect(streakOf(s0, today)).toBe(0);
+    expect(freezeAvailable(s0, addDays(P, 5))).toBe(false);
+    expect(adFreezeCandidate(s0, today)).toBe(addDays(P, 5));
+    const s1 = adFreeze(s0, addDays(P, 5));
+    expect(streakOf(s1, today)).toBe(4);
+    expect(s1.adFrozen).toEqual([addDays(P, 5)]);
+    // Заморозка за ролик не считается бесплатной заморозкой недели.
+    expect(freezeAvailable(st([], [addDays(P, 5)], [addDays(P, 5)]), addDays(P, 6))).toBe(true);
+    // Второй раз за период — нет.
+    expect(adFreezeCandidate(s1, addDays(P, 8))).toBeNull();
+  });
+
+  it('не предлагается: серия цела, пропусков два подряд, пропуск в прошлом периоде, лимит 0', () => {
+    expect(adFreezeCandidate(st([P, addDays(P, 1)]), addDays(P, 2))).toBeNull();
+    expect(adFreezeCandidate(st([P]), addDays(P, 3))).toBeNull();
+    // Новый период начался сегодня — пропуски прошлого периода не трогаем.
+    expect(adFreezeCandidate(st([addDays(P, 12)]), addDays(P, 14))).toBeNull();
+    expect(adFreezeCandidate(st([P, addDays(P, 1)], [], []), addDays(P, 3), 0)).toBeNull();
+  });
+
+  it('сохранение: adFrozen — подмножество frozen, слияние — объединение', () => {
+    const a = st([P], [addDays(P, 1)], [addDays(P, 1)]);
+    const b = st([addDays(P, 2)], [addDays(P, 3)], [addDays(P, 3)]);
+    expect(mergeTrail(a, b).adFrozen).toEqual([addDays(P, 1), addDays(P, 3)]);
+    expect(normalizeTrail({ done: [P], frozen: [addDays(P, 1)], adFrozen: [addDays(P, 1), addDays(P, 5), 'x'] }).adFrozen).toEqual([addDays(P, 1)]);
+  });
+});
+
 describe('серия тропы, заморозка и сброс', () => {
   const D = '2026-12-07'; // понедельник
   const play = (s: TrailState, day: string) => {
@@ -196,7 +232,7 @@ describe('серия тропы, заморозка и сброс', () => {
     expect(m.done).toEqual([D, addDays(D, 1), addDays(D, 2)]);
     expect(streakOf(m, addDays(D, 2))).toBe(3);
     expect(normalizeTrail(JSON.parse(JSON.stringify(m)))).toEqual(m);
-    expect(normalizeTrail({ done: ['bad', '2026-13-01', D], frozen: [D], best: -3 })).toEqual({ done: [D], frozen: [], best: 0, claims: {}, period: '' });
+    expect(normalizeTrail({ done: ['bad', '2026-13-01', D], frozen: [D], best: -3 })).toEqual({ done: [D], frozen: [], best: 0, claims: {}, period: '', adFrozen: [] });
   });
 });
 
@@ -487,7 +523,7 @@ describe('«Тропа из 14 фонарей»: период, пропуски,
     const old = { version: 14, economy: { trail: { done: [P, addDays(P, 1)], frozen: [], best: 9 }, wardrobe: { owned: [TRAIL_ITEMS[0]] } } };
     const d = migrate(old);
     expect(d.version).toBe(15);
-    expect(d.economy.trail).toEqual({ done: [P, addDays(P, 1)], frozen: [], best: 9, claims: {}, period: '' });
+    expect(d.economy.trail).toEqual({ done: [P, addDays(P, 1)], frozen: [], best: 9, claims: {}, period: '', adFrozen: [] });
     expect(d.economy.wardrobe.owned).toContain(TRAIL_ITEMS[0]);
     // Следующее прохождение выдаёт порог 3 (три фонаря), уже полученную вещь второй раз не даёт.
     expect(completeTrail(d.economy.trail, addDays(P, 2))!.milestones).toEqual([3]);

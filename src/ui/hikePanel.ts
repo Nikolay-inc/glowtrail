@@ -116,10 +116,10 @@ export function showHikePanel(scene: Phaser.Scene, o: HikePanelOpts): Modal {
         m.close(true);
         o.reopen?.();
       };
-      const byAd = remote('hike_continue_by_ad') && rewardedReady();
+      const byAd = remote('hike_continue_by_ad') && rewardedReady('hike_continue');
       const btns: Button[] = [];
       if (byAd) {
-        const ad = rewardedButton(scene, 0, 0, { place: 'hike_continue', label: t('hike_continue_ad'), w: 520, h: 120, primary: true, onReward: () => hikeContinue('ad') && resume() });
+        const ad = rewardedButton(scene, 0, 0, { place: 'hike_continue', label: t('hike_continue_ad'), freeLabel: t('hike_continue_free'), w: 520, h: 120, primary: true, onReward: () => hikeContinue('ad') && resume() });
         if (ad) btns.push(ad);
       } else {
         const b = new Button(scene, 0, 0, {

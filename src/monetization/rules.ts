@@ -6,8 +6,32 @@ import type { RemoteValues } from '../analytics/remoteConfig';
 import type { ShopState } from '../core/shop';
 
 /** Места роликов по выбору игрока. */
-export type RewardedPlace = 'hint' | 'plus3' | 'double_coins' | 'daily_double' | 'trail_double' | 'hike_continue';
-export const REWARDED_PLACES: readonly RewardedPlace[] = ['hint', 'plus3', 'double_coins', 'daily_double', 'trail_double', 'hike_continue'];
+export type RewardedPlace =
+  | 'hint'
+  | 'plus3'
+  | 'double_coins'
+  | 'daily_double'
+  | 'trail_double'
+  | 'hike_continue'
+  /** «Сундук за ролик»: карта и первая карточка витрины (общий лимит). */
+  | 'chest'
+  /** «Почти!»: +2 плитки и продолжить с того же места. */
+  | 'almost_tiles'
+  /** Деревня: +1 свет, когда на улучшение не хватает ≤ 2. */
+  | 'village_light'
+  /** Тропа: заморозить пропущенный день. */
+  | 'trail_freeze';
+export const REWARDED_PLACES: readonly RewardedPlace[] = ['hint', 'plus3', 'double_coins', 'daily_double', 'trail_double', 'hike_continue', 'chest', 'almost_tiles', 'village_light', 'trail_freeze'];
+
+/** Своё правило места: выключатель и лимит в день (Infinity — только общий лимит); group — общий лимит нескольких мест. */
+export interface PlaceRule {
+  enabled: boolean;
+  daily: number;
+  group?: 'double';
+}
+
+/** Удвоения монет — одна группа с общим лимитом rewarded_double_daily. */
+export const DOUBLE_PLACES: readonly RewardedPlace[] = ['double_coins', 'daily_double', 'trail_double'];
 
 export interface AdSettings {
   enabled: boolean;
@@ -18,17 +42,62 @@ export interface AdSettings {
   everyN: number;
   minGapMs: number;
   graceMs: number;
+  /** Правила мест (новые места — свой флаг и лимит в Remote Config). */
+  places: Record<RewardedPlace, PlaceRule>;
+  /** Пауза между «Сундуками за ролик». */
+  chestGapMs: number;
+  /** Заморозок тропы за ролик в двухнедельный период. */
+  freezePerPeriod: number;
 }
 
-export function adSettings(r: Pick<RemoteValues, 'ads_enabled' | 'interstitial_enabled' | 'ads_rewarded_daily_cap' | 'ads_interstitial_from_level' | 'ads_interstitial_every_n_levels' | 'ads_interstitial_min_gap_sec' | 'ads_session_grace_sec'>): AdSettings {
+type AdRemote = Pick<
+  RemoteValues,
+  | 'ads_enabled'
+  | 'interstitial_enabled'
+  | 'rewarded_daily_cap'
+  | 'rewarded_double_daily'
+  | 'ads_interstitial_from_level'
+  | 'ads_interstitial_every_n_levels'
+  | 'ads_interstitial_min_gap_sec'
+  | 'ads_session_grace_sec'
+  | 'rewarded_chest_enabled'
+  | 'rewarded_chest_daily'
+  | 'rewarded_chest_gap_min'
+  | 'rewarded_almost_enabled'
+  | 'rewarded_almost_daily'
+  | 'rewarded_light_enabled'
+  | 'rewarded_light_daily'
+  | 'rewarded_freeze_enabled'
+  | 'rewarded_freeze_per_period'
+>;
+
+export function adSettings(r: AdRemote): AdSettings {
+  const any: PlaceRule = { enabled: true, daily: Infinity };
+  const rule = (enabled: boolean, daily: number): PlaceRule => ({ enabled, daily: Math.max(0, Math.floor(daily)) });
+  const double: PlaceRule = { ...rule(true, r.rewarded_double_daily), group: 'double' };
   return {
     enabled: r.ads_enabled,
     interstitial: r.interstitial_enabled,
-    rewardedCap: Math.floor(r.ads_rewarded_daily_cap),
+    rewardedCap: Math.floor(r.rewarded_daily_cap),
     fromLevel: Math.max(1, Math.floor(r.ads_interstitial_from_level)),
     everyN: Math.max(1, Math.floor(r.ads_interstitial_every_n_levels)),
     minGapMs: r.ads_interstitial_min_gap_sec * 1000,
     graceMs: r.ads_session_grace_sec * 1000,
+    places: {
+      hint: any,
+      plus3: any,
+      double_coins: double,
+      daily_double: double,
+      trail_double: double,
+      hike_continue: any,
+      chest: rule(r.rewarded_chest_enabled, r.rewarded_chest_daily),
+      almost_tiles: rule(r.rewarded_almost_enabled, r.rewarded_almost_daily),
+      village_light: rule(r.rewarded_light_enabled, r.rewarded_light_daily),
+      // Заморозка — раз за период (лимит периода проверяет тропа); в день — не больше одной.
+      trail_freeze: rule(r.rewarded_freeze_enabled && r.rewarded_freeze_per_period > 0, 1),
+    },
+    chestGapMs: r.rewarded_chest_gap_min * 60_000,
+    freezePerPeriod: Math.floor(r.rewarded_freeze_per_period),
   };
 }
 
@@ -36,12 +105,26 @@ export function adSettings(r: Pick<RemoteValues, 'ads_enabled' | 'interstitial_e
 export const AFTER_REWARDED_MS = 120_000;
 
 // ---------------------------------------------------------------------------
-// Ролики по выбору игрока: общий дневной лимит
+// Ролики по выбору игрока: общий дневной лимит и лимиты мест
 
 /** Сколько роликов с наградой ещё можно сегодня (на все места вместе). */
 export function rewardedLeft(shop: ShopState, today: string, cap: number): number {
   const used = shop.ads.day === today ? shop.ads.rewarded : 0;
   return Math.max(0, cap - used);
+}
+
+/** Сколько наград места получено сегодня. */
+export const placeUsed = (shop: ShopState, place: RewardedPlace, today: string) => (shop.ads.day === today ? (shop.ads.places[place] ?? 0) : 0);
+
+/** Сколько наград места (или всей его группы — удвоения монет) получено сегодня. */
+const ruleUsed = (shop: ShopState, place: RewardedPlace, rule: PlaceRule, today: string) =>
+  rule.group === 'double' ? DOUBLE_PLACES.reduce((n, p) => n + placeUsed(shop, p, today), 0) : placeUsed(shop, place, today);
+
+/** Сколько ещё можно сегодня в этом месте (с учётом общего лимита). */
+export function placeLeft(shop: ShopState, place: RewardedPlace, today: string, s: AdSettings): number {
+  const rule = s.places[place];
+  if (!rule.enabled) return 0;
+  return Math.min(rewardedLeft(shop, today, s.rewardedCap), rule.daily - ruleUsed(shop, place, rule, today));
 }
 
 export interface RewardedCtx {
@@ -51,19 +134,76 @@ export interface RewardedCtx {
   settings: AdSettings;
   /** Реклама вообще есть на этой платформе (в веб-версии — нет). */
   supported: boolean;
-  /** До какого времени кнопки спрятаны после неудачной загрузки. */
+  /** До какого времени ролик считается «загружается» после неудачной загрузки или показа. */
   retryAt: number;
+  /** Ролик загружен SDK и готов к показу (по умолчанию — да). */
+  loaded?: boolean;
+  /** Место (своё правило и лимит); без места — только общий лимит. */
+  place?: RewardedPlace;
 }
 
-/** Показывать ли кнопку «… за ролик»: реклама включена и есть на платформе, лимит не исчерпан, не ждём после ошибки. */
+/**
+ * Что показать на месте ролика:
+ * hidden — ничего (место выключено, лимит дня, реклама выключена или её нет на платформе);
+ * loading — неактивная кнопка «Ролик загружается» (ролик не загружен или ждём после ошибки) — награда не теряется;
+ * ready — кнопка «Смотреть»; free — кнопка «Забрать» без ролика (зарезервировано).
+ */
+export type RewardedState = 'hidden' | 'loading' | 'ready' | 'free';
+
+export function rewardedState(c: RewardedCtx): RewardedState {
+  const left = c.place ? placeLeft(c.shop, c.place, c.today, c.settings) : rewardedLeft(c.shop, c.today, c.settings.rewardedCap);
+  if (left <= 0) return 'hidden';
+  if (!c.supported || !c.settings.enabled) return 'hidden';
+  if (c.now < c.retryAt || c.loaded === false) return 'loading';
+  return 'ready';
+}
+
+/** Предложить ли «… за ролик» (кнопка видна: готова, загружается или «Забрать»). */
 export function rewardedAvailable(c: RewardedCtx): boolean {
-  return c.supported && c.settings.enabled && c.now >= c.retryAt && rewardedLeft(c.shop, c.today, c.settings.rewardedCap) > 0;
+  return rewardedState(c) !== 'hidden';
 }
 
-/** Ролик досмотрен — награда выдана: +1 к дневному счётчику, время (пауза перед межуровневой рекламой). */
-export function recordRewarded(shop: ShopState, today: string, now: number): ShopState {
-  const rewarded = (shop.ads.day === today ? shop.ads.rewarded : 0) + 1;
-  return { ...shop, ads: { ...shop.ads, day: today, rewarded, lastRewardedAt: now } };
+/** Награда за ролик выдана: +1 к дневному счётчику и счётчику места, время (пауза перед межуровневой, сундук). */
+export function recordRewarded(shop: ShopState, today: string, now: number, place?: RewardedPlace): ShopState {
+  const same = shop.ads.day === today;
+  const rewarded = (same ? shop.ads.rewarded : 0) + 1;
+  const places = { ...(same ? shop.ads.places : {}) };
+  if (place) places[place] = (places[place] ?? 0) + 1;
+  return { ...shop, ads: { ...shop.ads, day: today, rewarded, places, lastRewardedAt: now, chestAt: place === 'chest' ? now : shop.ads.chestAt } };
+}
+
+// ---------------------------------------------------------------------------
+// «Сундук за ролик»: до 3 в день, награда растёт, между сундуками — пауза
+
+/**
+ * Монеты 1-го, 2-го и 3-го сундука дня (× множитель главы); третий — ещё +1 свет. Подобрано по модели экономики:
+ * «смотрит все ролики» продвигается на 25–35 % быстрее бесплатного игрока без роликов (npm run sim-economy).
+ */
+export const CHEST_AD_COINS = [8, 12, 18] as const;
+export const CHEST_AD_LIGHT = 1;
+
+/** Награда n-го (с нуля) сундука дня: монеты × глава; последний из трёх — с одним светом. */
+export function chestAdReward(n: number, mult: number): { coins: number; light: number } {
+  const i = Math.min(n, CHEST_AD_COINS.length - 1);
+  return { coins: Math.round(CHEST_AD_COINS[i] * mult), light: i === CHEST_AD_COINS.length - 1 ? CHEST_AD_LIGHT : 0 };
+}
+
+export interface ChestAdStatus {
+  /** Открыто сегодня и сколько можно в день. */
+  opened: number;
+  max: number;
+  /** Сколько ждать до следующего (0 — можно сейчас). */
+  waitMs: number;
+  /** Награда следующего сундука (null — на сегодня всё). */
+  next: { coins: number; light: number } | null;
+}
+
+export function chestAdStatus(shop: ShopState, today: string, now: number, s: AdSettings, mult: number): ChestAdStatus {
+  const opened = placeUsed(shop, 'chest', today);
+  const max = s.places.chest.enabled ? s.places.chest.daily : 0;
+  const left = placeLeft(shop, 'chest', today, s);
+  const waitMs = shop.ads.chestAt > 0 ? Math.max(0, shop.ads.chestAt + s.chestGapMs - now) : 0;
+  return { opened, max, waitMs: left > 0 ? waitMs : 0, next: left > 0 ? chestAdReward(opened, mult) : null };
 }
 
 // ---------------------------------------------------------------------------
@@ -135,6 +275,9 @@ export function plus3Offer(c: { usedInAttempt: number; chapelUsedInAttempt: bool
   if (c.usedInAttempt === 1 && !c.chapelUsedInAttempt && c.chapelLeft > 0) return 'chapel';
   return null;
 }
+
+/** «Почти!»: столько плиток даёт ролик (после «+3 плитки», раз за попытку) — игра продолжается с того же места. */
+export const ALMOST_AD_TILES = 2;
 
 export const freePlus3Today = (shop: ShopState, today: string) => shop.plus3Day !== today;
 export const useFreePlus3 = (shop: ShopState, today: string): ShopState => ({ ...shop, plus3Day: today });

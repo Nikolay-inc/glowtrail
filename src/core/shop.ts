@@ -14,6 +14,10 @@ export interface AdCounters {
   lastInterstitialAt: number;
   /** Сколько уровней пройдено после последней межуровневой рекламы. */
   winsSince: number;
+  /** Награды за ролики по местам за день `day` (сундук, «Почти!», свет в деревне…): лимит места из Remote Config. */
+  places: Record<string, number>;
+  /** Когда открыт последний «Сундук за ролик» (пауза между сундуками). */
+  chestAt: number;
 }
 
 export interface ShopState {
@@ -39,7 +43,7 @@ export const defaultShop = (): ShopState => ({
   starterOffer: { shown: 0, lastDay: '' },
   almost: { day: '', count: 0 },
   plus3Day: '',
-  ads: { day: '', rewarded: 0, lastRewardedAt: 0, lastInterstitialAt: 0, winsSince: 0 },
+  ads: { day: '', rewarded: 0, lastRewardedAt: 0, lastInterstitialAt: 0, winsSince: 0, places: {}, chestAt: 0 },
 });
 
 /** Сколько транзакций помним (на всякий случай — сохранение не должно расти без конца). */
@@ -48,6 +52,13 @@ export const MAX_TX = 500;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+/** Счётчики мест: ключ — короткое имя места, значение — неотрицательное целое. */
+function places(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!isObj(v)) return out;
+  for (const [k, n] of Object.entries(v)) if (k.length <= 32 && num(n) > 0) out[k] = num(n);
+  return out;
+}
 
 export function normalizeShop(raw: unknown): ShopState {
   const s = defaultShop();
@@ -66,6 +77,8 @@ export function normalizeShop(raw: unknown): ShopState {
       lastRewardedAt: num(raw.ads.lastRewardedAt),
       lastInterstitialAt: num(raw.ads.lastInterstitialAt),
       winsSince: num(raw.ads.winsSince),
+      places: places(raw.ads.places),
+      chestAt: num(raw.ads.chestAt),
     };
   }
   return s;
@@ -78,6 +91,9 @@ export function normalizeShop(raw: unknown): ShopState {
 export function mergeShop(a: ShopState, b: ShopState): ShopState {
   const day = a.ads.day === b.ads.day ? a.ads.day : a.ads.day > b.ads.day ? a.ads.day : b.ads.day;
   const rewardedOf = (x: ShopState) => (x.ads.day === day ? x.ads.rewarded : 0);
+  const placesOf = (x: ShopState) => (x.ads.day === day ? x.ads.places : {});
+  const mergedPlaces: Record<string, number> = { ...placesOf(a) };
+  for (const [k, n] of Object.entries(placesOf(b))) mergedPlaces[k] = Math.max(mergedPlaces[k] ?? 0, n);
   const later = <T extends { day: string; count: number }>(x: T, y: T) => (x.day === y.day ? { ...x, count: Math.max(x.count, y.count) } : x.day > y.day ? x : y);
   return {
     noAds: a.noAds || b.noAds || a.starter || b.starter,
@@ -92,6 +108,8 @@ export function mergeShop(a: ShopState, b: ShopState): ShopState {
       lastRewardedAt: Math.max(a.ads.lastRewardedAt, b.ads.lastRewardedAt),
       lastInterstitialAt: Math.max(a.ads.lastInterstitialAt, b.ads.lastInterstitialAt),
       winsSince: Math.max(a.ads.winsSince, b.ads.winsSince),
+      places: mergedPlaces,
+      chestAt: Math.max(a.ads.chestAt, b.ads.chestAt),
     },
   };
 }

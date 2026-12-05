@@ -91,7 +91,7 @@ export interface Profile {
   bestDayStreak: number;
 }
 
-export type EventType = 'session' | 'start' | 'win' | 'lose' | 'abandon' | 'hint_used' | 'extra_tiles' | 'auto_ease' | 'level_skipped' | 'signup' | 'login' | 'logout' | 'auth_prompt' | 'tutorial_step' | 'tip_shown' | 'drag_place' | 'tap_place' | 'door_locked_attempt' | 'fireflies_collected' | 'tile_jump_used' | 'bridge_rotated_blocked' | 'lantern_expired' | 'currency_earn' | 'currency_spend' | 'village_restore' | 'upgrade_buy' | 'skin_buy' | 'daily_reward' | 'wardrobe_buy' | 'outfit_save' | 'building_upgrade' | 'decor_place' | 'street_upgrade' | 'quest_done' | 'cozy_level' | 'not_enough_hint_click' | 'language_change' | 'chest_open' | 'challenge_reward' | 'tutorial_complete' | 'settings_change' | 'teleport_used' | 'fog_revealed' | 'shadow_caught' | 'shadow_delayed' | 'world_enter' | 'ad_offer' | 'ad_reward' | 'ad_fail' | 'ad_interstitial' | 'store_view' | 'purchase_start' | 'purchase_done' | 'purchase_fail' | 'restore' | 'store_unavailable' | 'starter_offer' | 'privacy_options' | 'ice_slide' | 'wind_push' | 'drift_melted' | 'signal_lit' | 'fire_order_blocked' | 'daily_start' | 'daily_win' | 'daily_streak' | 'daily_freeze_used' | 'hike_start' | 'hike_stage' | 'hike_end' | 'hike_continue_ad' | 'notif_permission' | 'app_exit' | 'stash_put' | 'stash_swap' | 'stash_play' | 'daily_period_start' | 'daily_lantern' | 'daily_milestone';
+export type EventType = 'session' | 'start' | 'win' | 'lose' | 'abandon' | 'hint_used' | 'extra_tiles' | 'auto_ease' | 'level_skipped' | 'signup' | 'login' | 'logout' | 'auth_prompt' | 'tutorial_step' | 'tip_shown' | 'drag_place' | 'tap_place' | 'door_locked_attempt' | 'fireflies_collected' | 'tile_jump_used' | 'bridge_rotated_blocked' | 'lantern_expired' | 'currency_earn' | 'currency_spend' | 'village_restore' | 'upgrade_buy' | 'skin_buy' | 'daily_reward' | 'wardrobe_buy' | 'outfit_save' | 'building_upgrade' | 'decor_place' | 'street_upgrade' | 'quest_done' | 'cozy_level' | 'not_enough_hint_click' | 'language_change' | 'chest_open' | 'challenge_reward' | 'tutorial_complete' | 'settings_change' | 'teleport_used' | 'fog_revealed' | 'shadow_caught' | 'shadow_delayed' | 'world_enter' | 'ad_offer' | 'ad_offer_show' | 'ad_reward' | 'reward_claim' | 'ad_fail' | 'ad_unavailable' | 'ad_impression' | 'ad_interstitial' | 'store_view' | 'purchase_start' | 'purchase_done' | 'purchase_fail' | 'restore' | 'store_unavailable' | 'starter_offer' | 'privacy_options' | 'ice_slide' | 'wind_push' | 'drift_melted' | 'signal_lit' | 'fire_order_blocked' | 'daily_start' | 'daily_win' | 'daily_streak' | 'daily_freeze_used' | 'hike_start' | 'hike_stage' | 'hike_end' | 'hike_continue_ad' | 'notif_permission' | 'app_exit' | 'stash_put' | 'stash_swap' | 'stash_play' | 'daily_period_start' | 'daily_lantern' | 'daily_milestone';
 
 export interface LogEvent {
   /** Время события, ISO. */
@@ -144,8 +144,19 @@ export interface LogEvent {
   value?: string;
   /** Мир (world_enter: valley / forest / peaks). */
   world?: string;
-  /** Реклама: место ролика (ad_offer, ad_reward, ad_fail: hint / plus3 / double_coins / daily_double). */
+  /**
+   * Реклама: место ролика (ad_offer_show, ad_reward, ad_unavailable, reward_claim: hint / plus3 / double_coins / daily_double /
+   * trail_double / hike_continue / chest / almost_tiles / village_light / trail_freeze; ad_offer, ad_fail — старые записи).
+   */
   place?: string;
+  /** Доход показа (ad_impression → в Firebase value + currency): сумма, валюта ISO, точность, формат, блок, сеть. */
+  revenue?: number;
+  revenue_currency?: string;
+  precision?: number;
+  ad_platform?: string;
+  ad_format?: string;
+  ad_unit_name?: string;
+  ad_source?: string;
   /** Покупки: товар (purchase_*: noads, starter, hints_10…), откуда открыли магазин (store_view), ошибка. */
   product?: string;
   error?: string;

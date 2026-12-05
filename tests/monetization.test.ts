@@ -7,6 +7,7 @@ import { applyRemote, REMOTE_DEFAULTS } from '../src/analytics/remoteConfig';
 import { coins, defaultEconomy, mergeEconomy, normalizeEconomy } from '../src/core/economy';
 import { applyTransaction, defaultShop, mergeShop, normalizeShop, PRODUCT_KEYS, STARTER_ITEM, type ShopState } from '../src/core/shop';
 import { itemById } from '../src/core/wardrobe';
+import { firebaseEvent } from '../src/analytics/events';
 import { createAds, fakeAds, noAds } from '../src/monetization/ads';
 import { adUnits, ENTITLEMENT_NO_ADS, GOOGLE_TEST_IDS, productId, revenueCatKey } from '../src/monetization/config';
 import { infoPlistStrings, IOS_LANGS } from '../src/monetization/iosStrings';
@@ -23,11 +24,17 @@ import {
   recordRewarded,
   recordStarterOffer,
   recordWinForAds,
+  CHEST_AD_COINS,
+  chestAdReward,
+  chestAdStatus,
+  placeLeft,
   rewardedAvailable,
   rewardedLeft,
+  rewardedState,
   starterOfferDue,
   starterVisible,
   type InterstitialCtx,
+  type RewardedPlace,
 } from '../src/monetization/rules';
 import { createStore, noStore, ownedFromCustomerInfo, testStore } from '../src/monetization/store';
 import { memoryBackend, migrate, SAVE_VERSION, SaveService } from '../src/save/SaveService';
@@ -94,25 +101,89 @@ describe('межуровневая реклама: когда показыват
   });
 });
 
-describe('ролики по выбору игрока: общий дневной лимит', () => {
-  it('лимит 5 в день на все места вместе, на следующий день — снова', () => {
+describe('ролики по выбору игрока: общий дневной лимит и места', () => {
+  const D = '2026-11-27';
+  const c = (o: Partial<Parameters<typeof rewardedState>[0]> = {}) => ({ shop: defaultShop(), today: D, now: 0, settings: S, supported: true, retryAt: 0, loaded: true, ...o });
+
+  it('общий лимит rewarded_daily_cap (12) на все места вместе, на следующий день — снова', () => {
+    expect(S.rewardedCap).toBe(12);
     let s = defaultShop();
-    for (let i = 0; i < 5; i++) {
-      expect(rewardedAvailable({ shop: s, today: '2026-11-27', now: 0, settings: S, supported: true, retryAt: 0 })).toBe(true);
-      s = recordRewarded(s, '2026-11-27', 1000 * i);
+    for (let i = 0; i < 12; i++) {
+      expect(rewardedAvailable(c({ shop: s }))).toBe(true);
+      s = recordRewarded(s, D, 1000 * i, 'hint');
     }
-    expect(rewardedLeft(s, '2026-11-27', 5)).toBe(0);
-    expect(rewardedAvailable({ shop: s, today: '2026-11-27', now: 0, settings: S, supported: true, retryAt: 0 })).toBe(false);
-    expect(rewardedLeft(s, '2026-11-28', 5)).toBe(5);
-    expect(rewardedLeft(s, '2026-11-27', adSettings({ ...REMOTE_DEFAULTS, ads_rewarded_daily_cap: 8 }).rewardedCap)).toBe(3);
+    expect(rewardedLeft(s, D, 12)).toBe(0);
+    expect(rewardedAvailable(c({ shop: s }))).toBe(false);
+    expect(rewardedState(c({ shop: s, place: 'chest' }))).toBe('hidden');
+    expect(rewardedLeft(s, '2026-11-28', 12)).toBe(12);
+    expect(rewardedLeft(s, D, adSettings({ ...REMOTE_DEFAULTS, rewarded_daily_cap: 15 }).rewardedCap)).toBe(3);
   });
 
-  it('после ошибки загрузки кнопки прячутся на 60 с; в вебе и при выключенной рекламе — нет кнопок', () => {
-    const base = { shop: defaultShop(), today: '2026-11-27', settings: S, supported: true };
-    expect(rewardedAvailable({ ...base, now: 1000, retryAt: 61_000 })).toBe(false);
-    expect(rewardedAvailable({ ...base, now: 61_000, retryAt: 61_000 })).toBe(true);
-    expect(rewardedAvailable({ ...base, now: 0, retryAt: 0, supported: false })).toBe(false);
-    expect(rewardedAvailable({ ...base, now: 0, retryAt: 0, settings: { ...S, enabled: false } })).toBe(false);
+  it('не загружен или ждём после ошибки — «Ролик загружается» (кнопка видна, неактивна); в вебе и при выключенной рекламе — нет', () => {
+    expect(rewardedState(c())).toBe('ready');
+    expect(rewardedState(c({ loaded: false }))).toBe('loading');
+    expect(rewardedState(c({ now: 1000, retryAt: 61_000 }))).toBe('loading');
+    expect(rewardedState(c({ now: 61_000, retryAt: 61_000 }))).toBe('ready');
+    expect(rewardedAvailable(c({ loaded: false }))).toBe(true);
+    expect(rewardedState(c({ supported: false }))).toBe('hidden');
+    expect(rewardedState(c({ settings: { ...S, enabled: false } }))).toBe('hidden');
+  });
+
+  it('у мест свой флаг и лимит: сундук 3, «Почти!» 5, свет 1, удвоения 3 в день, заморозка — флаг', () => {
+    const lim = (place: RewardedPlace) => {
+      let s = defaultShop();
+      let n = 0;
+      while (rewardedState(c({ shop: s, place })) !== 'hidden' && n < 20) {
+        s = recordRewarded(s, D, n, place);
+        n++;
+      }
+      return n;
+    };
+    expect(lim('chest')).toBe(3);
+    expect(lim('almost_tiles')).toBe(5);
+    expect(lim('village_light')).toBe(1);
+    expect(lim('hint')).toBe(12);
+    // Удвоения монет — общая группа (rewarded_double_daily = 3): ×2 за уровень, награда дня и тропа вместе.
+    expect(lim('double_coins')).toBe(3);
+    let d = recordRewarded(recordRewarded(defaultShop(), D, 1, 'daily_double'), D, 2, 'double_coins');
+    expect(placeLeft(d, 'trail_double', D, S)).toBe(1);
+    d = recordRewarded(d, D, 3, 'trail_double');
+    expect(rewardedState(c({ shop: d, place: 'double_coins' }))).toBe('hidden');
+    expect(rewardedState(c({ shop: d, place: 'chest' }))).toBe('ready');
+    const off = adSettings({ ...REMOTE_DEFAULTS, rewarded_chest_enabled: false, rewarded_light_enabled: false, rewarded_almost_enabled: false, rewarded_freeze_enabled: false });
+    for (const place of ['chest', 'village_light', 'almost_tiles', 'trail_freeze'] as const) expect(rewardedState(c({ settings: off, place }))).toBe('hidden');
+    expect(rewardedState(c({ settings: off, place: 'hint' }))).toBe('ready');
+    expect(placeLeft(defaultShop(), 'chest', D, adSettings({ ...REMOTE_DEFAULTS, rewarded_chest_daily: 5 }))).toBe(5);
+  });
+
+  it('«Сундук за ролик»: монеты растут, третий — +1 свет, × глава; пауза 30 мин; 3 в день', () => {
+    expect(chestAdReward(0, 1)).toEqual({ coins: CHEST_AD_COINS[0], light: 0 });
+    expect(chestAdReward(1, 1).coins).toBeGreaterThan(chestAdReward(0, 1).coins);
+    expect(chestAdReward(2, 1)).toEqual({ coins: CHEST_AD_COINS[2], light: 1 });
+    expect(chestAdReward(2, 2).coins).toBe(CHEST_AD_COINS[2] * 2);
+    const T = 1_800_000_000_000;
+    let s = defaultShop();
+    expect(chestAdStatus(s, D, T, S, 1)).toMatchObject({ opened: 0, max: 3, waitMs: 0, next: { coins: CHEST_AD_COINS[0], light: 0 } });
+    s = recordRewarded(s, D, T, 'chest');
+    expect(s.ads.chestAt).toBe(T);
+    expect(chestAdStatus(s, D, T + 10 * MIN, S, 1)).toMatchObject({ opened: 1, waitMs: 20 * MIN, next: { coins: CHEST_AD_COINS[1] } });
+    expect(chestAdStatus(s, D, T + 30 * MIN, S, 1).waitMs).toBe(0);
+    s = recordRewarded(recordRewarded(s, D, T + 30 * MIN, 'chest'), D, T + 60 * MIN, 'chest');
+    expect(chestAdStatus(s, D, T + 60 * MIN, S, 1)).toMatchObject({ opened: 3, waitMs: 0, next: null });
+    // Другой ролик паузу сундука не трогает.
+    expect(recordRewarded(defaultShop(), D, T, 'hint').ads.chestAt).toBe(0);
+    // Новый день — снова с первого.
+    expect(chestAdStatus(s, '2026-11-28', T + 24 * 60 * MIN, S, 1)).toMatchObject({ opened: 0, next: { coins: CHEST_AD_COINS[0] } });
+  });
+
+  it('счётчики мест — в сохранении: мусор отбрасывается, слияние — максимум за один день', () => {
+    const a = recordRewarded(defaultShop(), D, 5, 'chest');
+    const b = recordRewarded(recordRewarded(recordRewarded(defaultShop(), D, 8, 'chest'), D, 9, 'chest'), D, 10, 'village_light');
+    const m = mergeShop(a, b);
+    expect(m.ads.places).toEqual({ chest: 2, village_light: 1 });
+    expect(m.ads.chestAt).toBe(9);
+    expect(normalizeShop({ ads: { day: D, places: { chest: 2, bad: -1, x: 'y' }, chestAt: 'z' } }).ads).toMatchObject({ places: { chest: 2 }, chestAt: 0 });
+    expect(normalizeShop(JSON.parse(JSON.stringify(m)))).toEqual(m);
   });
 
   it('«+3 плитки»: бесплатно раз в день → часовня → ролик; второй раз за попытку — только часовня', () => {
@@ -233,23 +304,52 @@ describe('веб-заглушки и связка с сохранением', ()
     expect(await M.maybeInterstitial({ levelNum: 40, tutorial: false, intro: false })).toBe(false);
   });
 
-  it('ролики: награда только за досмотренный, лимит 5 в день, ошибка — пауза 60 с', async () => {
+  it('ролики: награда только за досмотренный, общий лимит 12, ошибка — «загружается» 60 с, события воронки', async () => {
     const ads = fakeAds({ ms: 0 });
     M.setMonetization({ ads, store: noStore, now: () => now });
-    for (let i = 0; i < 5; i++) expect(await M.playRewarded('hint')).toBe('rewarded');
+    expect(M.rewardedStateOf('hint')).toBe('ready');
+    M.logAdOffer('hint', 'ready');
+    for (let i = 0; i < 12; i++) expect(await M.playRewarded('hint')).toBe('rewarded');
     expect(M.rewardedReady()).toBe(false);
     expect(await M.playRewarded('plus3')).toBe('failed');
-    expect(ads.shown.rewarded).toBe(5);
-    const log = SaveService.load().log.filter((e) => e.ev === 'ad_reward');
-    expect(log).toHaveLength(5);
-    // Ошибка загрузки: кнопки прячутся на 60 с.
+    expect(ads.shown.rewarded).toBe(12);
+    const log = SaveService.load().log;
+    expect(log.filter((e) => e.ev === 'ad_reward' && e.place === 'hint')).toHaveLength(12);
+    expect(log.some((e) => e.ev === 'ad_offer_show' && e.place === 'hint')).toBe(true);
+    // Ошибка показа: награды нет, 60 с — «Ролик загружается», ad_unavailable.
     SaveService.setBackend(memoryBackend());
     M.setMonetization({ ads: fakeAds({ fail: true }), now: () => now });
+    expect(M.rewardedStateOf('daily_double')).toBe('loading');
     expect(await M.playRewarded('daily_double')).toBe('failed');
-    expect(M.rewardedReady()).toBe(false);
-    now += 60_000;
-    expect(M.rewardedReady()).toBe(true);
-    expect(SaveService.load().log.some((e) => e.ev === 'ad_fail' && e.place === 'daily_double')).toBe(true);
+    expect(SaveService.load().log.some((e) => e.ev === 'ad_unavailable' && e.place === 'daily_double')).toBe(true);
+    // Не загружен — кнопка неактивна, награда не теряется: счётчики не тронуты.
+    const slow = fakeAds({ ms: 0 });
+    slow.setLoaded(false);
+    M.setMonetization({ ads: slow, now: () => now });
+    expect(M.rewardedStateOf('chest')).toBe('loading');
+    expect(await M.playRewarded('chest')).toBe('failed');
+    expect(SaveService.load().economy.shop.ads.places.chest ?? 0).toBe(0);
+    slow.setLoaded(true);
+    expect(M.rewardedStateOf('chest')).toBe('ready');
+    expect(await M.playRewarded('chest')).toBe('rewarded');
+    expect(SaveService.load().economy.shop.ads.places.chest).toBe(1);
+  });
+
+  it('доход показа (paid event) → ad_impression с value и currency; флаг ad_impression_manual выключает', async () => {
+    const ads = fakeAds({ ms: 0 });
+    M.setMonetization({ ads, store: noStore, now: () => now });
+    await M.playRewarded('hint');
+    const imp = SaveService.load().log.find((e) => e.ev === 'ad_impression')!;
+    expect(imp).toMatchObject({ ad_platform: 'AdMob', ad_format: 'rewarded', revenue: 0.01, revenue_currency: 'USD' });
+    const fb = firebaseEvent(imp);
+    expect(fb.name).toBe('ad_impression');
+    expect(fb.params).toMatchObject({ value: 0.01, currency: 'USD', ad_platform: 'AdMob', ad_format: 'rewarded' });
+    expect(fb.params).not.toHaveProperty('revenue');
+    applyRemote({ ad_impression_manual: false });
+    onTestFinished(() => applyRemote({}));
+    SaveService.setBackend(memoryBackend());
+    await M.playRewarded('hint');
+    expect(SaveService.load().log.some((e) => e.ev === 'ad_impression')).toBe(false);
   });
 
   it('межуровневая через связку: по умолчанию выключена флагом', async () => {

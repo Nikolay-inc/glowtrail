@@ -44,7 +44,8 @@ import { BUILDINGS, type DistrictId } from './core/villageData';
 import { avatarIndex, FIELD_SLOTS, itemById, loadLook, saveLook, wearSet, type WardrobeState } from './core/wardrobe';
 import { isChallenge, LEVELS } from './levels/index';
 import { localDay } from './profile';
-import { freePlus3Today, useFreePlus3 } from './monetization/rules';
+import { monetizationToday } from './monetization/index';
+import { chestAdReward, freePlus3Today, placeUsed, useFreePlus3 } from './monetization/rules';
 import { SaveService, type LogEvent, type SaveData } from './save/SaveService';
 
 const now = () => new Date().toISOString();
@@ -370,6 +371,31 @@ export function districtOpen(d: DistrictId): boolean {
 export const openDistricts = (): DistrictId[] => (['valley', 'forest', 'mountain'] as const).filter(districtOpen);
 /** Множитель монет наград (уют, задания) — по дальнему открытому району. */
 export const rewardMult = () => chapterMult(openDistricts());
+
+// ---------------------------------------------------------------------------
+// Награды за ролики (сундук, свет в деревне): счётчик места уже засчитан playRewarded — здесь только выдача
+
+/** «Сундук за ролик» открыт: монеты (× глава) по номеру сундука дня, третий — ещё +1 свет. */
+export function grantChestAd(where: 'map' | 'shop' = 'map'): { coins: number; light: number } {
+  const d0 = SaveService.load();
+  const n = Math.max(0, placeUsed(d0.economy.shop, 'chest', monetizationToday()) - 1);
+  const r = chestAdReward(n, rewardMult());
+  SaveService.update((d) => {
+    d.economy = grant(d.economy, { coins: r.coins });
+    if (r.light) d.economy = grant(d.economy, { light: r.light });
+    push(d, { ev: 'currency_earn', currency: 'coins', amount: r.coins, source: `chest_ad_${where}`, item: String(n + 1) });
+    if (r.light) push(d, { ev: 'currency_earn', currency: 'light', amount: r.light, source: `chest_ad_${where}`, item: String(n + 1) });
+  });
+  return r;
+}
+
+/** Деревня: +1 свет за ролик (не хватало ≤ 2 на улучшение). */
+export function grantVillageLight() {
+  SaveService.update((d) => {
+    d.economy = grant(d.economy, { light: 1 });
+    push(d, { ev: 'currency_earn', currency: 'light', amount: 1, source: 'village_light_ad' });
+  });
+}
 
 /** Улучшить постройку (ур. 2) или довести до расцвета (ур. 3). */
 export function upgradeVillage(id: string): MetaResult<number> {

@@ -25,6 +25,7 @@ import { showNameDialog } from '../ui/NameDialog';
 import { canShowModal, currencyIntroDue, DAILY_GAP_MS, dailyPrompt, hasSeenTip, isTutorialDone, markCurrencyIntroSeen, modalClosed, modalOpened, TIP_TEXT } from '../tutorial';
 import { hikeBegin, hikeLevels, hikeUnlocked, trailLevel, trailSync, trailUnlocked } from '../modes';
 import { addModeCards } from '../ui/modeCards';
+import { addChestMapButton, showChestAd } from '../ui/chestAd';
 import { showTrailPanel } from '../ui/trailPanel';
 import { showHikePanel } from '../ui/hikePanel';
 import { TipManager } from '../ui/LumoTip';
@@ -281,6 +282,19 @@ export class MenuScene extends Phaser.Scene {
       };
       let retry = this.time.delayedCall(800, tryShow);
       this.events.once('shutdown', () => retry.remove());
+    }
+
+    // «Сундук за ролик» — справа под шапкой, напротив подарка награды дня (после обучения).
+    if (isTutorialDone()) {
+      const openChest = () => {
+        if (!this.scene.isActive() || !canShowModal()) return;
+        modalOpened();
+        showChestAd(this, () => {
+          modalClosed();
+          if (this.scene.isActive()) this.scene.restart();
+        });
+      };
+      addChestMapButton(this, W - 40, topY + 175, 22, openChest);
     }
 
     // Обучение пройдено — сначала знакомство с валютами (монеты и свет, дальше — только значками),

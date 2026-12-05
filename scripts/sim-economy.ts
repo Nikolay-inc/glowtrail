@@ -12,7 +12,8 @@
 //  - в первый час каждой главы новая цель не реже чем раз в 5 минут — у слабого и среднего;
 //  - уровни экономика не блокирует (в модели уровень проходится всегда — проверяем, что все 90 пройдены);
 //  - ролики (Р4, 0 / 2 / 5 в день) и стартовый набор ускоряют, но не ломают: цели выше считаются без роликов и покупок,
-//    а «хвост» у среднего с 15 мин и 5 роликами в день — не меньше 14 дней.
+//    а «хвост» у среднего с 15 мин и 5 роликами в день — не меньше 14 дней;
+//  - «смотрит все ролики» (сундуки, +1 свет, удвоения до лимита) — средний с 15 мин быстрее бесплатного на 25–35 %, никто не вдвое.
 // Модель — src/core/economyModel.ts, цены — src/core/villageData.ts и wardrobe.ts (общие с игрой).
 
 import ru from '../src/i18n/ru.json';
@@ -32,6 +33,12 @@ import {
   DECOR_SLOTS,
   DISTRICT_BUILDINGS,
   PROFILES,
+  progressDays,
+  adSpeedup,
+  ALL_ADS_CAP,
+  ALL_ADS_CHESTS,
+  ALL_ADS_DOUBLES,
+  ALL_ADS_SPEEDUP,
   priceTotals,
   REPLAY_COINS,
   SHOP_ITEMS,
@@ -46,6 +53,7 @@ import {
 } from '../src/core/economyModel';
 import { CHEST_COINS, daysToCollect, ITEM_AT, MILESTONE_LIGHT } from '../src/core/trail';
 import { TRAIL_ITEMS } from '../src/core/wardrobe';
+import { CHEST_AD_COINS, CHEST_AD_LIGHT } from '../src/monetization/rules';
 
 // Настоящие уровни: глава 1 — «Долина» (1–30), глава 2 — «Туманный лес» (31–60); глава 3 — по плану модели.
 const ch1: ModelLevel[] = LEVELS.slice(0, 90).map((l) => ({ num: l.num, chapter: l.num <= 30 ? 1 : l.num <= 60 ? 2 : 3, rating: l.metrics?.rating ?? 3, fireflies: l.fireflies.length, infinite: l.tileSet !== null }));
@@ -182,6 +190,38 @@ for (const r of adRuns) {
 p();
 
 // ---------------------------------------------------------------------------
+// «Смотрит все ролики» (расширенные ролики): тот же игрок с роликами и без — до / после
+
+const allAdsRuns = PROFILES.flatMap((prof) =>
+  [0, 15].map((extra) => ({ prof, extra, free: runs.find((r) => r.profile === prof.id && r.extra === extra)!, ads: simulate3(ch1, prof, extra, { allAds: true }) })),
+);
+p('## Смотрит все ролики');
+p();
+p(
+  `Дневной лимит наград за ролики — ${ALL_ADS_CAP}: ${ALL_ADS_CHESTS} «Сундука за ролик» (${CHEST_AD_COINS.join(' / ')} мон. × глава, третий — ещё +${CHEST_AD_LIGHT} свет), «+1 свет» в деревне, удвоения монет — до ${ALL_ADS_DOUBLES} в день (награда дня, уровни, тропа); «Почти!» +2 плитки, подсказки и заморозка тропы монет не дают. «До» — тот же игрок без роликов (кривые бесплатного не меняются). Скорость — дни до «всё куплено» (главы + добирание): дни без роликов / дни с роликами − 1; цель с 15 мин — ${ALL_ADS_SPEEDUP.min}–${ALL_ADS_SPEEDUP.max} %.`,
+);
+p();
+p(head(['Профиль', '+мин/день', 'Доля 1+2 (гл. 1 / 2 / 3): до → после', 'Гардероб Lumo к гл. 3: до → после', 'Монет за ролики', 'Хвост: до → после', 'Всё вместе: до → после', 'Дней до «всё куплено»: до → после', 'Быстрее']));
+for (const x of allAdsRuns) {
+  const sh = (r: SimResult) => r.chapters.map((c) => `${Math.round(c.share * 100)}%`).join(' / ');
+  const sp = adSpeedup(x.free, x.ads);
+  p(
+    row([
+      NAMES[x.prof.id],
+      x.extra,
+      `${sh(x.free)} → ${sh(x.ads)}`,
+      `${wardrobeOf(x.free.chapters[2])} → ${wardrobeOf(x.ads.chapters[2])}`,
+      x.ads.adCoins,
+      x.extra > 0 ? `${dd(tailOf(x.free))} → ${dd(tailOf(x.ads))}` : '—',
+      x.extra > 0 ? `${dd(x.free.tailDays)} → ${dd(x.ads.tailDays)}` : '—',
+      x.extra > 0 ? `${progressDays(x.free) ?? '—'} → ${progressDays(x.ads) ?? '—'}` : '—',
+      x.extra > 0 && sp !== null ? `+${Math.round(sp)} %` : '—',
+    ]),
+  );
+}
+p();
+
+// ---------------------------------------------------------------------------
 // «Тропа из 14 фонарей»: коллекция «Путник» и хвост с тропой
 
 const TRAIL_NAMES: Record<string, string> = { every: 'каждый день', '5of7': '5 дней из 7', '3of7': '3 дня из 7' };
@@ -241,6 +281,15 @@ const avgAds5 = adRuns.find((r) => r.profile === 'average' && r.extra === 15 && 
 const tail5 = tailOf(avgAds5);
 if (tail5 === null || tail5 < 14) problems.push(`средний с 15 мин и 5 роликами: хвост ${dd(tail5)} (нужно не меньше 14 дней)`);
 
+// «Смотрит все ролики»: средний с 15 мин — на 25–35 % быстрее бесплатного; никто — не вдвое.
+const allAvg = allAdsRuns.find((x) => x.prof.id === 'average' && x.extra === 15)!;
+const speedAvg = adSpeedup(allAvg.free, allAvg.ads);
+if (speedAvg === null || speedAvg < ALL_ADS_SPEEDUP.min || speedAvg > ALL_ADS_SPEEDUP.max) problems.push(`«смотрит все ролики» (средний, 15 мин): быстрее на ${speedAvg === null ? '—' : Math.round(speedAvg)} % (нужно ${ALL_ADS_SPEEDUP.min}–${ALL_ADS_SPEEDUP.max} %)`);
+for (const x of allAdsRuns.filter((y) => y.extra === 15)) {
+  const sp = adSpeedup(x.free, x.ads);
+  if (sp === null || sp >= 100) problems.push(`«смотрит все ролики» (${NAMES[x.prof.id]}, 15 мин): быстрее на ${sp === null ? '—' : Math.round(sp)} % — не должно быть вдвое`);
+}
+
 // Тропа: коллекция «Путник» — ~2 месяца у «каждый день», 3–4 месяца у «3 дня из 7» (и не дольше у «5 из 7»); хвост с тропой и 2 роликами ≥ 14 дней.
 const ce = collect.every;
 if (ce === null || ce < 50 || ce > 65) problems.push(`тропа «каждый день»: коллекция «Путник» за ${ce === null ? 'никогда' : `${ce} дн.`} (нужно ~2 месяца: 50–65 дней)`);
@@ -259,5 +308,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `\n✓ Цели экономики выполнены: средний ${avg0.chapters.map((c) => pct(c.share)).join('/')} и слабый ${weak0.chapters.map((c) => pct(c.share)).join('/')} построек без перепрохождений; гардероб ${w1} → ${w3} (с 15 мин ${w3x}), стили поля ${f1} → ${f3}, первая вещь на ${Math.round(avg0.firstItemAt!)} мин; свет в конце глав ≤ ${Math.max(...avg0.chapters.map((c) => c.lightLeft))} (с 15 мин ≤ ${Math.max(...avg15.chapters.map((c) => c.lightLeft))}); хвост ${Math.max(m.buildings!, m.streets!, m.decorOne!)} дн. (с 5 роликами в день — ${tail5} дн., с тропой и 2 роликами — от ${Math.min(...trailRuns.map((x) => tailOf(x.r) ?? 0))} дн.); «Путник» — ${ce} дн. каждый день, ${c5} дн. 5 из 7, ${c3} дн. 3 из 7; паузы ≤ 5 мин; уровни не блокируются.`,
+  `\n✓ Цели экономики выполнены: средний ${avg0.chapters.map((c) => pct(c.share)).join('/')} и слабый ${weak0.chapters.map((c) => pct(c.share)).join('/')} построек без перепрохождений; гардероб ${w1} → ${w3} (с 15 мин ${w3x}), стили поля ${f1} → ${f3}, первая вещь на ${Math.round(avg0.firstItemAt!)} мин; свет в конце глав ≤ ${Math.max(...avg0.chapters.map((c) => c.lightLeft))} (с 15 мин ≤ ${Math.max(...avg15.chapters.map((c) => c.lightLeft))}); хвост ${Math.max(m.buildings!, m.streets!, m.decorOne!)} дн. (с 5 роликами в день — ${tail5} дн., «смотрит все ролики» быстрее на ${Math.round(speedAvg!)} %, с тропой и 2 роликами — от ${Math.min(...trailRuns.map((x) => tailOf(x.r) ?? 0))} дн.); «Путник» — ${ce} дн. каждый день, ${c5} дн. 5 из 7, ${c3} дн. 3 из 7; паузы ≤ 5 мин; уровни не блокируются.`,
 );

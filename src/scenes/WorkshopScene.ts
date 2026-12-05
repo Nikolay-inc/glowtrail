@@ -110,6 +110,7 @@ export class WorkshopScene extends Phaser.Scene {
     const adBtn = rewardedButton(this, 770, hy + 85, {
       place: 'hint',
       label: t('hint_for_ad'),
+      freeLabel: t('hint_free'),
       w: 400,
       h: 96,
       fontSize: 34,

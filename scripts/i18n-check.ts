@@ -149,7 +149,8 @@ const VILLAGE_VIEWS = ['village', 'village-edit', 'village-all', 'village-all-ed
  * типами целей, карточки правил.
  */
 const CLASH_VIEWS = [
-  'map', 'map-modes', 'daily', 'trail-panel', 'trail-panel-done', 'hike-panel', 'currency', 'bloom-gift', 'win-challenge', 'starter', 'buy-coins',
+  'map', 'map-modes', 'map-chest-wait', 'daily', 'trail-panel', 'trail-panel-done', 'trail-panel-freeze', 'hike-panel', 'chest-ad', 'chest-ad-wait', 'chest-ad-free',
+  'almost-ad-tiles', 'almost-ad-tiles-undo', 'village-light-ad', 'shop-purchases', 'currency', 'bloom-gift', 'win-challenge', 'starter', 'buy-coins',
   'village', 'village-forest', 'village-mountain-open', 'village-restore', 'village-upgrade', 'village-building-lit', 'village-restored', 'village-upgraded',
   'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-quests-long', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
   'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',

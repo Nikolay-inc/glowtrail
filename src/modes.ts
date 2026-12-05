@@ -5,7 +5,7 @@
 import { countdown, dailyIndex, dailyNumber, dayOf, hikeIndex, hikeWindow, nextMidnight, type HikeWindow } from './core/calendar';
 import { grant, lightBalance } from './core/economy';
 import { canContinue, continueHike, hikeComplete, hikeFor, hikeOver, HIKE_CONTINUE_LIGHT, HIKE_REWARDS, loseLight, startHike, winStage, type HikeState, type HikeVariant } from './core/hike';
-import { CHEST_COINS, COLLECTION_DONE_LIGHT, completeTrail, doneOn, enterPeriod, freezeAvailable, litCount, MILESTONE_LIGHT, PERIOD_DAYS, periodDays, periodStart, streakOf, syncTrail, type Milestone, type TrailState } from './core/trail';
+import { adFreeze, adFreezeCandidate, CHEST_COINS, COLLECTION_DONE_LIGHT, completeTrail, doneOn, enterPeriod, freezeAvailable, litCount, MILESTONE_LIGHT, PERIOD_DAYS, periodDays, periodStart, streakOf, syncTrail, type Milestone, type TrailState } from './core/trail';
 import { grantItem, HIKE_ITEMS, nextOf, TRAIL_ITEMS } from './core/wardrobe';
 import type { Level } from './core/types';
 import { remote } from './analytics/remoteConfig';
@@ -101,6 +101,8 @@ export interface TrailStatus {
   secondItem: string | null;
   /** Заморозка этой недели ещё не использована (0 или 1). */
   freezeReady: boolean;
+  /** Пропущенный день, который можно закрыть снежинкой за ролик (раз за период; null — нечего или уже). */
+  adFreezeDay: string | null;
   /** До новой тропы (полночь), мс. */
   msToNext: number;
 }
@@ -131,8 +133,19 @@ export function trailStatus(): TrailStatus {
     nextItem,
     secondItem: nextItem ? nextOf(TRAIL_ITEMS, [...owned, nextItem]) : null,
     freezeReady: freezeAvailable(s, day),
+    adFreezeDay: remote('rewarded_freeze_enabled') ? adFreezeCandidate(s, day, remote('rewarded_freeze_per_period')) : null,
     msToNext: nextMidnight(clock()) - clock(),
   };
+}
+
+/** Заморозка за ролик досмотрена: день закрыт снежинкой, серия продолжается. Возвращает серию после. */
+export function trailAdFreeze(day: string): number {
+  const today = todayStr();
+  SaveService.update((d) => {
+    d.economy = { ...d.economy, trail: adFreeze(d.economy.trail, day) };
+    push(d, { ev: 'daily_freeze_used', item: day, length: streakOf(d.economy.trail, today), source: 'ad' });
+  });
+  return streakOf(SaveService.load().economy.trail, today);
 }
 
 /** Монеты тропы за сегодня и монеты сундука периода (× глава). */

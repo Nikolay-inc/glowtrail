@@ -35,7 +35,7 @@ import {
   type Economy,
 } from '../src/core/economy';
 import { WARDROBE } from '../src/core/wardrobe';
-import { buildingCost, L1_LIGHT, priceTotals, PROFILES, simulate3, type ModelLevel } from '../src/core/economyModel';
+import { adSpeedup, ALL_ADS_DOUBLES, ALL_ADS_SPEEDUP, buildingCost, L1_LIGHT, priceTotals, PROFILES, simulate3, type ModelLevel } from '../src/core/economyModel';
 import { LEVELS } from '../src/levels/index';
 import { memoryBackend, migrate, SaveService, SAVE_VERSION } from '../src/save/SaveService';
 import { mergeSaves, toCloudPayload } from '../src/cloud/merge';
@@ -307,6 +307,17 @@ const ch1: ModelLevel[] = LEVELS.slice(0, 90).map((l) => ({ num: l.num, chapter:
     const st = simulate3(ch1, avg, 0, { starterAt: 20 });
     expect(st.starterCoins).toBe(500);
     expect(st.chapters[2].wardrobeRewards).toBe(base.chapters[2].wardrobeRewards + 1);
+  });
+
+  it('«смотрит все ролики»: средний с 15 мин быстрее бесплатного на 25–35 %, никто — не вдвое; бесплатный не меняется', () => {
+    expect(ALL_ADS_DOUBLES).toBe(3);
+    const all = simulate3(ch1, avg, 15, { allAds: true });
+    const sp = adSpeedup(extra, all)!;
+    expect(sp).toBeGreaterThanOrEqual(ALL_ADS_SPEEDUP.min);
+    expect(sp).toBeLessThanOrEqual(ALL_ADS_SPEEDUP.max);
+    for (const p of PROFILES) expect(adSpeedup(simulate3(ch1, p, 15), simulate3(ch1, p, 15, { allAds: true }))!).toBeLessThan(100);
+    // Профиль с роликами — отдельный прогон: бесплатный (тот же вызов без allAds) не тронут.
+    expect(simulate3(ch1, avg, 15)).toEqual(extra);
   });
 
   it('цены: постройки по 3 уровня, украшения в слотах 3–5 вариантов, улицы в 3 шага', () => {

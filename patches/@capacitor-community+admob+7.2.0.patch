@@ -27,6 +27,52 @@ index b8b36c7..4a87364 100644
      @PluginMethod
      public void requestTrackingAuthorization(final PluginCall call) {
          call.resolve();
+diff --git a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/interstitial/InterstitialAdCallbackAndListeners.kt b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/interstitial/InterstitialAdCallbackAndListeners.kt
+index 1aaf6f7..0f64145 100644
+--- a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/interstitial/InterstitialAdCallbackAndListeners.kt
++++ b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/interstitial/InterstitialAdCallbackAndListeners.kt
+@@ -22,6 +22,18 @@ object InterstitialAdCallbackAndListeners {
+ 
+                 AdInterstitialExecutor.interstitialAd = ad
+ 
++                // Glowtrail (patch-package): доход от показа (impression-level ad revenue) → событие adPaid для Firebase.
++                ad.setOnPaidEventListener { v ->
++                    val paid = JSObject()
++                    paid.put("value", v.valueMicros / 1_000_000.0)
++                    paid.put("currencyCode", v.currencyCode)
++                    paid.put("precision", v.precisionType)
++                    paid.put("format", "interstitial")
++                    paid.put("adUnitId", ad.adUnitId)
++                    paid.put("adSource", ad.responseInfo.loadedAdapterResponseInfo?.adSourceName ?: "")
++                    notifyListenersFunction.accept("adPaid", paid)
++                }
++
+                 val adInfo = JSObject()
+                 adInfo.put("adUnitId", ad.adUnitId)
+                 call.resolve(adInfo)
+diff --git a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/rewarded/RewardedAdCallbackAndListeners.kt b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/rewarded/RewardedAdCallbackAndListeners.kt
+index c465077..a9a434e 100644
+--- a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/rewarded/RewardedAdCallbackAndListeners.kt
++++ b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/rewarded/RewardedAdCallbackAndListeners.kt
+@@ -32,6 +32,18 @@ object RewardedAdCallbackAndListeners {
+                 ad.setImmersiveMode(immersiveMode ?: false)
+ 
+                 AdRewardExecutor.mRewardedAd = ad
++
++                // Glowtrail (patch-package): доход от показа (impression-level ad revenue) → событие adPaid для Firebase.
++                ad.setOnPaidEventListener { v ->
++                    val paid = JSObject()
++                    paid.put("value", v.valueMicros / 1_000_000.0)
++                    paid.put("currencyCode", v.currencyCode)
++                    paid.put("precision", v.precisionType)
++                    paid.put("format", "rewarded")
++                    paid.put("adUnitId", ad.adUnitId)
++                    paid.put("adSource", ad.responseInfo.loadedAdapterResponseInfo?.adSourceName ?: "")
++                    notifyListenersFunction.accept("adPaid", paid)
++                }
+                 AdRewardExecutor.mRewardedAd.fullScreenContentCallback = FullscreenPluginCallback(
+                         RewardAdPluginEvents, notifyListenersFunction)
+ 
 diff --git a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
 index 529fbaa..ba978ac 100644
 --- a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/AdMobPlugin.swift
@@ -77,3 +123,49 @@ index 529fbaa..ba978ac 100644
      /**
       * DEPRECATED: It's now ship with Admob UMP Consent
       */
+diff --git a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Interstitial/AdInterstitialExecutor.swift b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Interstitial/AdInterstitialExecutor.swift
+index ce31b15..eb16dd2 100644
+--- a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Interstitial/AdInterstitialExecutor.swift
++++ b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Interstitial/AdInterstitialExecutor.swift
+@@ -23,6 +23,18 @@ class AdInterstitialExecutor: NSObject, FullScreenContentDelegate {
+ 
+                 self.interstitial = ad
+                 self.interstitial.fullScreenContentDelegate = self
++
++                // Glowtrail (patch-package): доход от показа (impression-level ad revenue) → событие adPaid для Firebase.
++                self.interstitial?.paidEventHandler = { [weak plugin = self.plugin, weak loaded = ad] value in
++                    plugin?.notifyListeners("adPaid", data: [
++                        "value": value.value.doubleValue,
++                        "currencyCode": value.currencyCode,
++                        "precision": value.precision.rawValue,
++                        "format": "interstitial",
++                        "adUnitId": adUnitID,
++                        "adSource": loaded?.responseInfo.loadedAdNetworkResponseInfo?.adSourceName ?? ""
++                    ])
++                }
+                 self.plugin?.notifyListeners(InterstitialAdPluginEvents.Loaded.rawValue, data: [
+                     "adUnitId": adUnitID
+                 ])
+diff --git a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift
+index 8e4d434..04044b5 100644
+--- a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift
++++ b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Rewarded/AdRewardExecutor.swift
+@@ -40,6 +40,18 @@ class AdRewardExecutor: NSObject, FullScreenContentDelegate {
+                 }
+ 
+                 self.rewardedAd?.fullScreenContentDelegate = self
++
++                // Glowtrail (patch-package): доход от показа (impression-level ad revenue) → событие adPaid для Firebase.
++                self.rewardedAd?.paidEventHandler = { [weak plugin = self.plugin, weak loaded = ad] value in
++                    plugin?.notifyListeners("adPaid", data: [
++                        "value": value.value.doubleValue,
++                        "currencyCode": value.currencyCode,
++                        "precision": value.precision.rawValue,
++                        "format": "rewarded",
++                        "adUnitId": adUnitID,
++                        "adSource": loaded?.responseInfo.loadedAdNetworkResponseInfo?.adSourceName ?? ""
++                    ])
++                }
+                 self.plugin?.notifyListeners(RewardAdPluginEvents.Loaded.rawValue, data: [
+                     "adUnitId": adUnitID
+                 ])

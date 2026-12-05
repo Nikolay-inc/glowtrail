@@ -3,7 +3,8 @@
 // день периода зажигает фонарь. Награды — за число зажжённых фонарей в периоде (не обязательно подряд):
 // 3 — свет, 6 — вещь коллекции «Путник», 14 — сундук (вторая вещь «Путника» и монеты); каждая — один раз за период.
 // Новый период — прошлые фонари гаснут, награды остаются. Серия дней подряд — для напоминаний, бонуса «3 дня
-// подряд = +1 свет» и статистики; бесплатная «заморозка» раз в неделю спасает только серию (фонарь не зажигает).
+// подряд = +1 свет» и статистики; бесплатная «заморозка» раз в неделю спасает только серию (фонарь не зажигает);
+// ещё одну — раз за период — можно получить за ролик (adFreezeCandidate, adFreeze).
 // Чистые функции без Phaser — покрыты тестами; запись в сохранение и лог — src/modes.ts (trail*),
 // окно — src/ui/trailPanel.ts.
 //
@@ -24,9 +25,11 @@ export interface TrailState {
   claims: Record<string, number[]>;
   /** Начало последнего периода, который игрок видел (событие daily_period_start — один раз за период). */
   period: string;
+  /** Дни, замороженные за ролик (они же в frozen): раз за период, бесплатную заморозку недели не тратят. */
+  adFrozen: string[];
 }
 
-export const defaultTrail = (): TrailState => ({ done: [], frozen: [], best: 0, claims: {}, period: '' });
+export const defaultTrail = (): TrailState => ({ done: [], frozen: [], best: 0, claims: {}, period: '', adFrozen: [] });
 
 /** Длина периода тропы (дней) и его начало для всех: понедельник 2026-11-30, дальше каждые 14 дней. */
 export const PERIOD_DAYS = 14;
@@ -93,6 +96,7 @@ export function normalizeTrail(raw: unknown): TrailState {
     t.claims = sortClaims(c);
   }
   t.period = isValidDay(r.period) ? r.period : '';
+  if (Array.isArray(r.adFrozen)) t.adFrozen = sortDays((r.adFrozen as string[]).filter((d) => t.frozen.includes(d)));
   return t;
 }
 
@@ -102,7 +106,9 @@ export function mergeTrail(a: TrailState, b: TrailState): TrailState {
   const doneSet = new Set(done);
   const claims: Record<string, number[]> = { ...a.claims };
   for (const [k, v] of Object.entries(b.claims)) claims[k] = [...(claims[k] ?? []), ...v.map((x) => (x === OLD_ITEM_AT ? ITEM_AT : x))];
-  return { done, frozen: sortDays([...a.frozen, ...b.frozen].filter((d) => !doneSet.has(d))), best: Math.max(a.best, b.best), claims: sortClaims(claims), period: a.period > b.period ? a.period : b.period };
+  const frozen = sortDays([...a.frozen, ...b.frozen].filter((d) => !doneSet.has(d)));
+  const adFrozen = sortDays([...a.adFrozen, ...b.adFrozen].filter((d) => frozen.includes(d)));
+  return { done, frozen, best: Math.max(a.best, b.best), claims: sortClaims(claims), period: a.period > b.period ? a.period : b.period, adFrozen };
 }
 
 export const doneOn = (s: TrailState, day: string) => s.done.includes(day);
@@ -124,10 +130,33 @@ export function streakOf(s: TrailState, today: string): number {
   return n;
 }
 
-/** «Заморозка» доступна для пропущенного дня day: на этой неделе (пн–вс) её ещё не было. */
+/** «Заморозка» доступна для пропущенного дня day: на этой неделе (пн–вс) её ещё не было (заморозка за ролик не в счёт). */
 export function freezeAvailable(s: TrailState, day: string): boolean {
   const week = mondayOf(day);
-  return !s.frozen.some((f) => mondayOf(f) === week);
+  return !s.frozen.some((f) => mondayOf(f) === week && !s.adFrozen.includes(f));
+}
+
+/**
+ * Заморозка за ролик: какой пропущенный день периода закрыть снежинкой. Последний пропуск до сегодня, если его
+ * заморозка продлевает серию (иначе снежинка ничего не даёт — не предлагаем); не больше perPeriod за период.
+ */
+export function adFreezeCandidate(s: TrailState, today: string, perPeriod = 1): string | null {
+  const start = periodStart(today);
+  if (perPeriod <= 0 || s.adFrozen.filter((d) => periodStart(d) === start).length >= perPeriod) return null;
+  const done = new Set(s.done);
+  const frozen = new Set(s.frozen);
+  for (let d = addDays(today, -1); d >= start; d = addDays(d, -1)) {
+    if (done.has(d) || frozen.has(d)) continue;
+    const after = adFreeze(s, d);
+    return streakOf(after, today) > streakOf(s, today) ? d : null;
+  }
+  return null;
+}
+
+/** Закрыть пропущенный день снежинкой за ролик. */
+export function adFreeze(s: TrailState, day: string): TrailState {
+  if (s.done.includes(day) || s.frozen.includes(day)) return s;
+  return { ...s, frozen: sortDays([...s.frozen, day]), adFrozen: sortDays([...s.adFrozen, day]) };
 }
 
 /**
