@@ -242,7 +242,6 @@
   "set_have": "Você tem {n} de {total}",
   "set_wear": "Vestir conjunto",
   "set_worn": "Vestido!",
-  "set_worn_partial": "Vestido, faltam itens: {n}",
   "rarity_common": "Comum",
   "rarity_rare": "Raro",
   "rarity_epic": "Épico",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} de 14 lampiões · bora!",
   "trail_chest_title": "Baú da trilha!",
   "trail_chest_note": "Todos os 14 lampiões da trilha acesos",
-  "tip_ring": "Pise num anel para aparecer no par dele"
+  "tip_ring": "Pise num anel para aparecer no par dele",
+  "buy_for_light": "Comprar por {n} {light}",
+  "confirm_dont_ask": "Não perguntar mais em compras abaixo de {n} {cur}",
+  "set_confirm_buys_all": "Confirmar compras: sempre",
+  "set_confirm_buys_expensive": "Confirmar compras: só as caras",
+  "set_count": "{n} de {total}",
+  "set_wear_owned": "Vestir o que tenho ({n}/{total})",
+  "set_worn_n": "Vestindo {n} de {total}"
 }

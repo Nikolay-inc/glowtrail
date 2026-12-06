@@ -242,7 +242,6 @@
   "set_have": "Tienes {n} de {total}",
   "set_wear": "Ponerse conjunto",
   "set_worn": "¡Puesto!",
-  "set_worn_partial": "Puesto, faltan objetos: {n}",
   "rarity_common": "Común",
   "rarity_rare": "Raro",
   "rarity_epic": "Épico",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} de 14 faroles · ¡vamos!",
   "trail_chest_title": "¡Cofre de la senda!",
   "trail_chest_note": "Los 14 faroles de la senda encendidos",
-  "tip_ring": "Pisa un anillo para aparecer en su pareja"
+  "tip_ring": "Pisa un anillo para aparecer en su pareja",
+  "buy_for_light": "Comprar por {n} {light}",
+  "confirm_dont_ask": "No volver a preguntar en compras de menos de {n} {cur}",
+  "set_confirm_buys_all": "Confirmar compras: siempre",
+  "set_confirm_buys_expensive": "Confirmar compras: solo caras",
+  "set_count": "{n} de {total}",
+  "set_wear_owned": "Ponerse lo que tengo ({n}/{total})",
+  "set_worn_n": "Llevas {n} de {total}"
 }

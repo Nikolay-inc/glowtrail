@@ -242,7 +242,6 @@
   "set_have": "Ёсць {n} з {total}",
   "set_wear": "Надзець набор",
   "set_worn": "Набор надзеты!",
-  "set_worn_partial": "Надзета, не хапае рэчаў: {n}",
   "rarity_common": "Звычайны",
   "rarity_rare": "Рэдкі",
   "rarity_epic": "Эпічны",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Ліхтароў {n} з 14 · пайшлі!",
   "trail_chest_title": "Куфар сцежкі!",
   "trail_chest_note": "Усе 14 ліхтароў сцежкі запалены",
-  "tip_ring": "Наступіш на кольца — апынешся каля парнага"
+  "tip_ring": "Наступіш на кольца — апынешся каля парнага",
+  "buy_for_light": "Купіць за {n} {light}",
+  "confirm_dont_ask": "Больш не пытаць пра пакупкі танней за {n} {cur}",
+  "set_confirm_buys_all": "Пацвярджаць пакупкі: заўсёды",
+  "set_confirm_buys_expensive": "Пацвярджаць пакупкі: толькі дарагія",
+  "set_count": "{n} з {total}",
+  "set_wear_owned": "Надзець наяўныя ({n}/{total})",
+  "set_worn_n": "Надзета {n} з {total}"
 }

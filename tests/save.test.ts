@@ -51,6 +51,7 @@ describe('SaveService', () => {
       worlds: ['valley'],
       privacyAsked: false,
       reminder: '',
+      confirmBuys: '',
     });
     expect('hints' in d.progress).toBe(false); // подсказки теперь бесплатные
     expect(d.log).toHaveLength(1);

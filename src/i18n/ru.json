@@ -242,7 +242,6 @@
   "set_have": "Есть {n} из {total}",
   "set_wear": "Надеть набор",
   "set_worn": "Набор надет!",
-  "set_worn_partial": "Надето, не хватает вещей: {n}",
   "rarity_common": "Обычный",
   "rarity_rare": "Редкий",
   "rarity_epic": "Эпический",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Фонарей {n} из 14 · идём!",
   "trail_chest_title": "Сундук тропы!",
   "trail_chest_note": "Все 14 фонарей тропы зажжены",
-  "tip_ring": "Наступишь на кольцо — окажешься у парного"
+  "tip_ring": "Наступишь на кольцо — окажешься у парного",
+  "buy_for_light": "Купить за {n} {light}",
+  "confirm_dont_ask": "Больше не спрашивать о покупках дешевле {n} {cur}",
+  "set_confirm_buys_all": "Подтверждать покупки: всегда",
+  "set_confirm_buys_expensive": "Подтверждать покупки: только дорогие",
+  "set_count": "{n} из {total}",
+  "set_wear_owned": "Надеть имеющиеся ({n}/{total})",
+  "set_worn_n": "Надето {n} из {total}"
 }

@@ -242,7 +242,6 @@
   "set_have": "Hai {n} su {total}",
   "set_wear": "Indossa completo",
   "set_worn": "Completo messo!",
-  "set_worn_partial": "Indossato, capi mancanti: {n}",
   "rarity_common": "Comune",
   "rarity_rare": "Raro",
   "rarity_epic": "Epico",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} lanterne su 14 · andiamo!",
   "trail_chest_title": "Forziere del sentiero!",
   "trail_chest_note": "Tutte le 14 lanterne del sentiero accese",
-  "tip_ring": "Entra in un anello per comparire nel suo gemello"
+  "tip_ring": "Entra in un anello per comparire nel suo gemello",
+  "buy_for_light": "Compra per {n} {light}",
+  "confirm_dont_ask": "Non chiedere più per acquisti sotto {n} {cur}",
+  "set_confirm_buys_all": "Conferma acquisti: sempre",
+  "set_confirm_buys_expensive": "Conferma acquisti: solo i cari",
+  "set_count": "{n} su {total}",
+  "set_wear_owned": "Indossa i capi che hai ({n}/{total})",
+  "set_worn_n": "Indossati {n} su {total}"
 }

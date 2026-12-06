@@ -5,6 +5,7 @@
 import { avatarIndex } from '../core/wardrobe';
 import { isLang } from '../i18n';
 import { defaultEconomy, economyFromProgress, normalizeEconomy, type Economy } from '../core/economy';
+import type { ConfirmMode } from '../core/purchaseConfirm';
 
 export const SAVE_VERSION = 15;
 export const SAVE_KEY = 'glowtrail.save';
@@ -58,6 +59,11 @@ export interface Progress {
    * пройденной тропы), 'on' — включено, 'off' — отказался или выключил в профиле. Настройка устройства.
    */
   reminder: ReminderChoice;
+  /**
+   * Подтверждение покупок за монеты и свет: '' — спрашивать всегда, 'expensive' — только дорогие (галочка
+   * «Больше не спрашивать» в окне покупки; вернуть — «Подтверждать покупки» в профиле). Настройка устройства.
+   */
+  confirmBuys: ConfirmMode;
 }
 
 export type ReminderChoice = '' | 'on' | 'off';
@@ -92,7 +98,7 @@ export interface Profile {
   bestDayStreak: number;
 }
 
-export type EventType = 'session' | 'start' | 'win' | 'lose' | 'abandon' | 'hint_used' | 'extra_tiles' | 'auto_ease' | 'level_skipped' | 'signup' | 'login' | 'logout' | 'auth_prompt' | 'tutorial_step' | 'tip_shown' | 'drag_place' | 'tap_place' | 'door_locked_attempt' | 'fireflies_collected' | 'tile_jump_used' | 'bridge_rotated_blocked' | 'lantern_expired' | 'currency_earn' | 'currency_spend' | 'village_restore' | 'upgrade_buy' | 'skin_buy' | 'daily_reward' | 'wardrobe_buy' | 'outfit_save' | 'building_upgrade' | 'decor_place' | 'street_upgrade' | 'quest_done' | 'cozy_level' | 'not_enough_hint_click' | 'language_change' | 'chest_open' | 'challenge_reward' | 'tutorial_complete' | 'settings_change' | 'teleport_used' | 'fog_revealed' | 'shadow_caught' | 'shadow_delayed' | 'world_enter' | 'ad_offer' | 'ad_offer_show' | 'ad_reward' | 'reward_claim' | 'ad_fail' | 'ad_unavailable' | 'ad_impression' | 'ad_interstitial' | 'store_view' | 'purchase_start' | 'purchase_done' | 'purchase_fail' | 'restore' | 'store_unavailable' | 'starter_offer' | 'privacy_options' | 'ice_slide' | 'wind_push' | 'drift_melted' | 'signal_lit' | 'fire_order_blocked' | 'daily_start' | 'daily_win' | 'daily_streak' | 'daily_freeze_used' | 'hike_start' | 'hike_stage' | 'hike_end' | 'hike_continue_ad' | 'notif_permission' | 'app_exit' | 'stash_put' | 'stash_swap' | 'stash_play' | 'daily_period_start' | 'daily_lantern' | 'daily_milestone';
+export type EventType = 'session' | 'start' | 'win' | 'lose' | 'abandon' | 'hint_used' | 'extra_tiles' | 'auto_ease' | 'level_skipped' | 'signup' | 'login' | 'logout' | 'auth_prompt' | 'tutorial_step' | 'tip_shown' | 'drag_place' | 'tap_place' | 'door_locked_attempt' | 'fireflies_collected' | 'tile_jump_used' | 'bridge_rotated_blocked' | 'lantern_expired' | 'currency_earn' | 'currency_spend' | 'village_restore' | 'upgrade_buy' | 'skin_buy' | 'daily_reward' | 'wardrobe_buy' | 'outfit_save' | 'building_upgrade' | 'decor_place' | 'street_upgrade' | 'quest_done' | 'cozy_level' | 'not_enough_hint_click' | 'language_change' | 'chest_open' | 'challenge_reward' | 'tutorial_complete' | 'settings_change' | 'teleport_used' | 'fog_revealed' | 'shadow_caught' | 'shadow_delayed' | 'world_enter' | 'ad_offer' | 'ad_offer_show' | 'ad_reward' | 'reward_claim' | 'ad_fail' | 'ad_unavailable' | 'ad_impression' | 'ad_interstitial' | 'store_view' | 'purchase_start' | 'purchase_done' | 'purchase_fail' | 'restore' | 'store_unavailable' | 'starter_offer' | 'privacy_options' | 'ice_slide' | 'wind_push' | 'drift_melted' | 'signal_lit' | 'fire_order_blocked' | 'daily_start' | 'daily_win' | 'daily_streak' | 'daily_freeze_used' | 'hike_start' | 'hike_stage' | 'hike_end' | 'hike_continue_ad' | 'notif_permission' | 'app_exit' | 'stash_put' | 'stash_swap' | 'stash_play' | 'daily_period_start' | 'daily_lantern' | 'daily_milestone' | 'purchase_confirm_shown' | 'purchase_confirm_skip_on' | 'set_wear';
 
 export interface LogEvent {
   /** Время события, ISO. */
@@ -230,7 +236,7 @@ export function memoryBackend(initial: Record<string, string> = {}): SaveBackend
 /** Первый уровень игры — открыт всегда. */
 export const FIRST_LEVEL_ID = 'valley-01';
 
-export const defaultProgress = (): Progress => ({ unlocked: [FIRST_LEVEL_ID], stars: {}, attempts: {}, lossStreak: {}, skipped: {}, fireflies: {}, muted: false, music: true, vibration: true, sfxVolume: 1, musicVolume: 1, language: '', analytics: '', worlds: ['valley'], privacyAsked: false, reminder: '' });
+export const defaultProgress = (): Progress => ({ unlocked: [FIRST_LEVEL_ID], stars: {}, attempts: {}, lossStreak: {}, skipped: {}, fireflies: {}, muted: false, music: true, vibration: true, sfxVolume: 1, musicVolume: 1, language: '', analytics: '', worlds: ['valley'], privacyAsked: false, reminder: '', confirmBuys: '' });
 
 /**
  * До версии 4 уровни хранились по номеру 1, 2, 3… Это уровни первого мира «Долина» — они остались на своих местах,
@@ -331,6 +337,7 @@ export function normalizeProgress(raw: unknown): Progress {
   if (raw.analytics === 'yes' || raw.analytics === 'no') p.analytics = raw.analytics;
   if (raw.privacyAsked === true) p.privacyAsked = true;
   if (raw.reminder === 'on' || raw.reminder === 'off') p.reminder = raw.reminder;
+  if (raw.confirmBuys === 'expensive') p.confirmBuys = 'expensive';
   if (Array.isArray(raw.worlds)) p.worlds = [...new Set(['valley', ...raw.worlds.filter((x): x is string => typeof x === 'string' && /^[a-z]+$/.test(x))])];
   return p;
 }

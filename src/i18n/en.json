@@ -242,7 +242,6 @@
   "set_have": "Have {n} of {total}",
   "set_wear": "Wear set",
   "set_worn": "Set on!",
-  "set_worn_partial": "On, missing items: {n}",
   "rarity_common": "Common",
   "rarity_rare": "Rare",
   "rarity_epic": "Epic",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} of 14 lanterns · let's go!",
   "trail_chest_title": "Trail chest!",
   "trail_chest_note": "All 14 trail lanterns lit",
-  "tip_ring": "Step on a ring to appear at its pair"
+  "tip_ring": "Step on a ring to appear at its pair",
+  "buy_for_light": "Buy for {n} {light}",
+  "confirm_dont_ask": "Don’t ask again for purchases under {n} {cur}",
+  "set_confirm_buys_all": "Confirm purchases: always",
+  "set_confirm_buys_expensive": "Confirm purchases: pricey only",
+  "set_count": "{n} of {total}",
+  "set_wear_owned": "Wear owned ({n}/{total})",
+  "set_worn_n": "Wearing {n} of {total}"
 }

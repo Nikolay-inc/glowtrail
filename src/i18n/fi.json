@@ -242,7 +242,6 @@
   "set_have": "Sinulla {n}/{total}",
   "set_wear": "Pue setti",
   "set_worn": "Setti päällä!",
-  "set_worn_partial": "Päällä, puuttuu: {n}",
   "rarity_common": "Tavallinen",
   "rarity_rare": "Harvinainen",
   "rarity_epic": "Eeppinen",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Lyhtyjä {n}/14 · mennään!",
   "trail_chest_title": "Polun arkku!",
   "trail_chest_note": "Kaikki 14 polun lyhtyä sytytetty",
-  "tip_ring": "Astu renkaaseen, niin ilmestyt sen parille"
+  "tip_ring": "Astu renkaaseen, niin ilmestyt sen parille",
+  "buy_for_light": "Osta · {n} {light}",
+  "confirm_dont_ask": "Älä kysy enää alle {n} {cur} ostoista",
+  "set_confirm_buys_all": "Vahvista ostot: aina",
+  "set_confirm_buys_expensive": "Vahvista ostot: vain kalliit",
+  "set_count": "{n}/{total}",
+  "set_wear_owned": "Pue omat ({n}/{total})",
+  "set_worn_n": "Päällä {n}/{total}"
 }

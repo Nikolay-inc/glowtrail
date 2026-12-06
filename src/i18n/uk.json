@@ -242,7 +242,6 @@
   "set_have": "Є {n} з {total}",
   "set_wear": "Вдягнути набір",
   "set_worn": "Набір вдягнуто!",
-  "set_worn_partial": "Вдягнуто, бракує речей: {n}",
   "rarity_common": "Звичайний",
   "rarity_rare": "Рідкісний",
   "rarity_epic": "Епічний",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Ліхтарів {n} з 14 · ходімо!",
   "trail_chest_title": "Скриня стежки!",
   "trail_chest_note": "Усі 14 ліхтарів стежки запалено",
-  "tip_ring": "Ступиш на кільце — опинишся біля парного"
+  "tip_ring": "Ступиш на кільце — опинишся біля парного",
+  "buy_for_light": "Купити за {n} {light}",
+  "confirm_dont_ask": "Більше не питати про покупки, дешевші за {n} {cur}",
+  "set_confirm_buys_all": "Підтверджувати покупки: завжди",
+  "set_confirm_buys_expensive": "Підтверджувати покупки: лише дорогі",
+  "set_count": "{n} з {total}",
+  "set_wear_owned": "Вдягнути наявні ({n}/{total})",
+  "set_worn_n": "Вдягнуто {n} з {total}"
 }

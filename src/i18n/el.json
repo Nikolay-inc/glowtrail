@@ -242,7 +242,6 @@
   "set_have": "Έχεις {n} από {total}",
   "set_wear": "Φόρεσε το σετ",
   "set_worn": "Φοράς το σετ!",
-  "set_worn_partial": "Το φοράς, λείπουν: {n}",
   "rarity_common": "Κοινό",
   "rarity_rare": "Σπάνιο",
   "rarity_epic": "Επικό",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} από 14 φανάρια · πάμε!",
   "trail_chest_title": "Σεντούκι μονοπατιού!",
   "trail_chest_note": "Και τα 14 φανάρια άναψαν",
-  "tip_ring": "Πάτα σε έναν κύκλο για να βγεις στον δίδυμό του"
+  "tip_ring": "Πάτα σε έναν κύκλο για να βγεις στον δίδυμό του",
+  "buy_for_light": "Αγορά με {n} {light}",
+  "confirm_dont_ask": "Να μη ρωτάει ξανά για αγορές κάτω από {n} {cur}",
+  "set_confirm_buys_all": "Επιβεβαίωση αγορών: πάντα",
+  "set_confirm_buys_expensive": "Επιβεβαίωση αγορών: μόνο ακριβές",
+  "set_count": "{n} από {total}",
+  "set_wear_owned": "Φόρεσε όσα έχεις ({n}/{total})",
+  "set_worn_n": "Φοράς {n} από {total}"
 }

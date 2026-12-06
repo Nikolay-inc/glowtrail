@@ -242,7 +242,6 @@
   "set_have": "Ir {n} no {total}",
   "set_wear": "Uzvilkt visu",
   "set_worn": "Viss uzvilkts!",
-  "set_worn_partial": "Uzvilkts, trūkst lietu: {n}",
   "rarity_common": "Parasts",
   "rarity_rare": "Rets",
   "rarity_epic": "Episks",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} no 14 laternām · ejam!",
   "trail_chest_title": "Takas lāde!",
   "trail_chest_note": "Iedegtas visas 14 takas laternas",
-  "tip_ring": "Uzkāp uz apļa — nonāksi pie pāra apļa"
+  "tip_ring": "Uzkāp uz apļa — nonāksi pie pāra apļa",
+  "buy_for_light": "Pirkt par {n} {light}",
+  "confirm_dont_ask": "Vairs nejautāt par pirkumiem lētākiem par {n} {cur}",
+  "set_confirm_buys_all": "Apstiprināt pirkumus: vienmēr",
+  "set_confirm_buys_expensive": "Apstiprināt pirkumus: tikai dārgos",
+  "set_count": "{n} no {total}",
+  "set_wear_owned": "Uzvilkt esošās ({n}/{total})",
+  "set_worn_n": "Uzvilkts {n} no {total}"
 }

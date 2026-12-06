@@ -242,7 +242,6 @@
   "set_have": "Tens {n} de {total}",
   "set_wear": "Vestir conjunto",
   "set_worn": "Vestido!",
-  "set_worn_partial": "Vestido, faltam artigos: {n}",
   "rarity_common": "Comum",
   "rarity_rare": "Raro",
   "rarity_epic": "Épico",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} de 14 candeeiros · vamos!",
   "trail_chest_title": "Arca do trilho!",
   "trail_chest_note": "Os 14 candeeiros do trilho acesos",
-  "tip_ring": "Pisa um anel para apareceres no seu par"
+  "tip_ring": "Pisa um anel para apareceres no seu par",
+  "buy_for_light": "Comprar por {n} {light}",
+  "confirm_dont_ask": "Não perguntar mais em compras abaixo de {n} {cur}",
+  "set_confirm_buys_all": "Confirmar compras: sempre",
+  "set_confirm_buys_expensive": "Confirmar compras: só as caras",
+  "set_count": "{n} de {total}",
+  "set_wear_owned": "Vestir o que tenho ({n}/{total})",
+  "set_worn_n": "A usar {n} de {total}"
 }

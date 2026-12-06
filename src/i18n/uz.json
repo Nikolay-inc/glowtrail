@@ -242,7 +242,6 @@
   "set_have": "Bor: {n} / {total}",
   "set_wear": "Toʻplamni kiyish",
   "set_worn": "Kiyildi!",
-  "set_worn_partial": "Kiyildi, yetishmaydi: {n}",
   "rarity_common": "Oddiy",
   "rarity_rare": "Noyob",
   "rarity_epic": "Afsonaviy",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Fonarlar: {n} / 14 · ketdik!",
   "trail_chest_title": "Soʻqmoq sandigʻi!",
   "trail_chest_note": "Soʻqmoqning barcha 14 fonari yondi",
-  "tip_ring": "Halqaga qadam qoʻysang — juftining yonida paydo boʻlasan"
+  "tip_ring": "Halqaga qadam qoʻysang — juftining yonida paydo boʻlasan",
+  "buy_for_light": "Sotib olish · {n} {light}",
+  "confirm_dont_ask": "{n} {cur} dan arzon xaridlarda boshqa soʻrama",
+  "set_confirm_buys_all": "Xaridni tasdiqlash: doim",
+  "set_confirm_buys_expensive": "Xaridni tasdiqlash: faqat qimmatlar",
+  "set_count": "{n} / {total}",
+  "set_wear_owned": "Borlarini kiyish ({n}/{total})",
+  "set_worn_n": "Kiyildi: {n} / {total}"
 }

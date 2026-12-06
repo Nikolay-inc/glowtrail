@@ -242,7 +242,6 @@
   "set_have": "Har {n} av {total}",
   "set_wear": "Ta på sett",
   "set_worn": "Settet er på!",
-  "set_worn_partial": "På, mangler ting: {n}",
   "rarity_common": "Vanlig",
   "rarity_rare": "Sjelden",
   "rarity_epic": "Episk",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} av 14 lykter · kom igjen!",
   "trail_chest_title": "Stikiste!",
   "trail_chest_note": "Alle 14 stilykter tent",
-  "tip_ring": "Gå på en ring for å dukke opp ved paret"
+  "tip_ring": "Gå på en ring for å dukke opp ved paret",
+  "buy_for_light": "Kjøp for {n} {light}",
+  "confirm_dont_ask": "Ikke spør igjen ved kjøp under {n} {cur}",
+  "set_confirm_buys_all": "Bekreft kjøp: alltid",
+  "set_confirm_buys_expensive": "Bekreft kjøp: bare dyre",
+  "set_count": "{n} av {total}",
+  "set_wear_owned": "Ta på det du har ({n}/{total})",
+  "set_worn_n": "{n} av {total} på"
 }

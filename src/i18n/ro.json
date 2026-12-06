@@ -242,7 +242,6 @@
   "set_have": "Ai {n} din {total}",
   "set_wear": "Poartă setul",
   "set_worn": "Set îmbrăcat!",
-  "set_worn_partial": "Îmbrăcat, lipsesc: {n}",
   "rarity_common": "Obișnuit",
   "rarity_rare": "Rar",
   "rarity_epic": "Epic",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} din 14 felinare · hai!",
   "trail_chest_title": "Cufărul cărării!",
   "trail_chest_note": "Toate cele 14 felinare aprinse",
-  "tip_ring": "Calci pe un inel și apari la perechea lui"
+  "tip_ring": "Calci pe un inel și apari la perechea lui",
+  "buy_for_light": "Cumpără cu {n} {light}",
+  "confirm_dont_ask": "Nu mai întreba la cumpărături sub {n} {cur}",
+  "set_confirm_buys_all": "Confirmă cumpărăturile: mereu",
+  "set_confirm_buys_expensive": "Confirmă cumpărăturile: doar scumpe",
+  "set_count": "{n} din {total}",
+  "set_wear_owned": "Poartă ce ai ({n}/{total})",
+  "set_worn_n": "Porți {n} din {total}"
 }

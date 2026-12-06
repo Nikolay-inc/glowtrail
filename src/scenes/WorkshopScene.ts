@@ -2,6 +2,7 @@
 // «Отложить» 1 → 2 слота, «Поворот плитки» (открывается в деревне) 1 → 2 → 3 заряда, «Фонарик» 2 → 3 → 4 → 5 плиток.
 // Подсказки: 3 бесплатные в день, покупка за монеты и «Подсказка за ролик» (если ролик доступен).
 
+import { confirmBuy } from '../ui/confirmBuy';
 import Phaser from 'phaser';
 import { setMusicMood, sfx } from '../audio';
 import { coins, freeHintsLeft, freeHintsPerDay, HINT_PRICE, upgradePrice, UPGRADES, type UpgradeId } from '../core/economy';
@@ -97,14 +98,15 @@ export class WorkshopScene extends Phaser.Scene {
     const buyBtn = new Button(this, 360, hy + 85, {
       w: 380,
       h: 96,
-      onClick: () => {
-        const r = buyHint();
-        if (r.ok) {
-          sfx.star(1);
-          toast(this, t('hint_bought'));
-          this.scene.restart();
-        } else showNotEnough(this, 'coins', HINT_PRICE - coins(getEconomy()));
-      },
+      onClick: () =>
+        confirmBuy(this, { id: 'hint', name: t('hint'), cost: { currency: 'coins', amount: HINT_PRICE }, art: (s) => ({ obj: iconArt(s, 'bulb'), h: 160 }) }, () => {
+          const r = buyHint();
+          if (r.ok) {
+            sfx.star(1);
+            toast(this, t('hint_bought'));
+            this.scene.restart();
+          } else showNotEnough(this, 'coins', HINT_PRICE - coins(getEconomy()));
+        }),
     });
     buttonRichLabel(buyBtn, t('buy_for', { n: HINT_PRICE }), 34, false);
     const adBtn = rewardedButton(this, 770, hy + 85, {
@@ -126,7 +128,13 @@ export class WorkshopScene extends Phaser.Scene {
     addTabBar(this, 'Village', rowY + 40, (k) => this.go(k));
   }
 
+  /** Улучшение — с окном подтверждения (src/ui/confirmBuy.ts). */
   private buy(id: UpgradeId) {
+    const price = upgradePrice(getEconomy(), id) ?? 0;
+    confirmBuy(this, { id: `upgrade:${id}`, name: tk(`upgrade.${id}.name`), cost: { currency: 'coins', amount: price }, art: (s) => ({ obj: iconArt(s, ICON[id]), h: 160 }) }, () => this.doBuy(id));
+  }
+
+  private doBuy(id: UpgradeId) {
     const r = buyUpgrade(id);
     if (!r.ok) {
       if (r.error === 'notEnoughCoins') showNotEnough(this, 'coins', (upgradePrice(getEconomy(), id) ?? 0) - coins(getEconomy()));
@@ -146,4 +154,11 @@ export class WorkshopScene extends Phaser.Scene {
     this.cameras.main.fadeOut(180, 11, 15, 39);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene));
   }
+}
+
+/** Значок для окна подтверждения покупки. */
+function iconArt(scene: Phaser.Scene, name: IconName) {
+  const g = scene.add.graphics();
+  drawIcon(g, name, 150, C.icon);
+  return g;
 }

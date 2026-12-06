@@ -242,7 +242,6 @@
   "set_have": "Turi {n} iš {total}",
   "set_wear": "Apsirengti",
   "set_worn": "Apsirengta!",
-  "set_worn_partial": "Apsirengta, trūksta daiktų: {n}",
   "rarity_common": "Paprastas",
   "rarity_rare": "Retas",
   "rarity_epic": "Epinis",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Žibintų {n} iš 14 · einam!",
   "trail_chest_title": "Tako skrynia!",
   "trail_chest_note": "Uždegti visi 14 tako žibintų",
-  "tip_ring": "Užlipsi ant žiedo — atsidursi prie jo poros"
+  "tip_ring": "Užlipsi ant žiedo — atsidursi prie jo poros",
+  "buy_for_light": "Pirkti už {n} {light}",
+  "confirm_dont_ask": "Nebeklausti apie pirkinius pigesnius nei {n} {cur}",
+  "set_confirm_buys_all": "Patvirtinti pirkinius: visada",
+  "set_confirm_buys_expensive": "Patvirtinti pirkinius: tik brangius",
+  "set_count": "{n} iš {total}",
+  "set_wear_owned": "Apsirengti turimais ({n}/{total})",
+  "set_worn_n": "Apsirengta {n} iš {total}"
 }

@@ -242,7 +242,6 @@
   "set_have": "Бар: {n} / {total}",
   "set_wear": "Жиынтықты кию",
   "set_worn": "Жиынтық киілді!",
-  "set_worn_partial": "Киілді, жетпейтін заттар: {n}",
   "rarity_common": "Қарапайым",
   "rarity_rare": "Сирек",
   "rarity_epic": "Эпикалық",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Шамдар: {n} / 14 · кеттік!",
   "trail_chest_title": "Соқпақ сандығы!",
   "trail_chest_note": "Соқпақтың барлық 14 шамы жанды",
-  "tip_ring": "Шеңберге бассаң — жұбынан шығасың"
+  "tip_ring": "Шеңберге бассаң — жұбынан шығасың",
+  "buy_for_light": "Сатып алу: {n} {light}",
+  "confirm_dont_ask": "{n} {cur} арзан сатып алуларда енді сұрамау",
+  "set_confirm_buys_all": "Сатып алуды растау: әрдайым",
+  "set_confirm_buys_expensive": "Сатып алуды растау: тек қымбаттарын",
+  "set_count": "{n} / {total}",
+  "set_wear_owned": "Барларын кию ({n}/{total})",
+  "set_worn_n": "Киілді: {n} / {total}"
 }

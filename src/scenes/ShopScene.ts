@@ -8,7 +8,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio';
 import { coins, itemCost } from '../core/economy';
-import { fullSet, itemById, itemsOf, MAX_SAVED_LOOKS, PART_SLOTS, setById, setItems, SETS, type Look, type PartSlot, type Rarity, type Slot, type WardrobeItem } from '../core/wardrobe';
+import { fullSet, itemById, itemsOf, MAX_SAVED_LOOKS, PART_SLOTS, setById, SETS, setStatus, type Look, type PartSlot, type Rarity, type Slot, type WardrobeItem } from '../core/wardrobe';
 import { fmt, t, tk } from '../i18n';
 import { buyItem, canAfford, equipItem, equipSet, getEconomy, loadOutfit, saveOutfit, wallet } from '../meta';
 import { addBackground, Button, drawIcon, text, type IconName } from '../ui/draw';
@@ -20,6 +20,10 @@ import { showNotEnough } from '../ui/notEnough';
 import { drawPurchases } from '../ui/storeUi';
 import { currentLook } from '../ui/skins';
 import { uiText } from '../ui/UIText';
+import { logEvent } from '../storage';
+import { tapTarget } from '../ui/tap';
+import { scrollList, type ScrollList } from '../ui/scrollList';
+import { confirmBuy } from '../ui/confirmBuy';
 import { edgeRows, stretchLayout } from '../ui/viewport';
 import { C, W } from '../ui/theme';
 import { SPACE, TYPE } from '../ui/typo';
@@ -37,6 +41,10 @@ const TABS: { tab: ShopTab; key: 'wardrobe' | 'shop_lamps' | 'shop_roads' | 'sho
 
 const PART_TABS: PartTab[] = [...PART_SLOTS, 'sets'];
 
+/** Слои: список под шапкой (вкладки, Lumo, образы — выше и по рисунку, и по касаниям). */
+const LIST_DEPTH = 1;
+const HEAD_DEPTH = 5;
+
 /** Вещи, которые «надевают» (остальные — «выбирают»). */
 const WEAR_SLOTS: Slot[] = ['hat', 'face', 'outfit', 'accessory'];
 
@@ -52,6 +60,8 @@ export class ShopScene extends Phaser.Scene {
   /** Вкладки частей образа: на время примерки их закрывает плашка — прячем, чтобы не выглядывали. */
   private partChips: Phaser.GameObjects.Container[] = [];
   private quiet = false;
+  /** Прокручиваемый список (для проверок — scrollTo). */
+  private list?: ScrollList;
 
   constructor() {
     super('Shop');
@@ -64,6 +74,7 @@ export class ShopScene extends Phaser.Scene {
     this.tryLook = null;
     this.tryBar = undefined;
     this.partChips = [];
+    this.list = undefined;
   }
 
   create() {
@@ -76,7 +87,7 @@ export class ShopScene extends Phaser.Scene {
 
     // Вкладки магазина
     const tw = (W - 80) / TABS.length;
-    TABS.forEach((k, i) => this.chip(40 + tw * (i + 0.5), topY + 200, tw - 12, 84, t(k.key), k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, 28));
+    TABS.forEach((k, i) => this.chip(40 + tw * (i + 0.5), topY + 200, tw - 12, 84, t(k.key), k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, 28, `tab:${k.tab}`));
 
     let gridTop = topY + 290;
     if (this.tab === 'purchases') drawPurchases(this, { top: gridTop, bottom: rowY - 70 }, () => this.go({}));
@@ -96,8 +107,8 @@ export class ShopScene extends Phaser.Scene {
   }
 
   /** Вкладка-«таблетка» с подписью под любой язык. */
-  private chip(x: number, y: number, w: number, h: number, label: string, on: boolean, onTap: () => void, icon?: IconName, size = 32) {
-    const c = this.add.container(x, y);
+  private chip(x: number, y: number, w: number, h: number, label: string, on: boolean, onTap: () => void, icon?: IconName, size = 32, name = '') {
+    const c = this.add.container(x, y).setName(name);
     const g = this.add.graphics();
     g.fillStyle(on ? C.primary : C.button, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, h * 0.32);
@@ -111,8 +122,9 @@ export class ShopScene extends Phaser.Scene {
       drawIcon(ig, icon, h * 0.42, on ? 0x2a1a05 : C.icon);
       c.add([ig, uiText(this, 0, h * 0.27, label, { w: w - 10, size: 28, color: on ? '#2a1a05' : C.text })]);
     } else c.add(uiText(this, 0, 0, label, { w: w - 12, lines: 2, h: h - 8, size, color: on ? '#2a1a05' : C.text }));
-    c.setSize(w, h).setInteractive({ useHandCursor: true });
-    c.on('pointerup', () => {
+    // Шапка над списком: и рисуется, и ловит касания поверх него (HEAD_DEPTH).
+    c.setSize(w, h).setDepth(HEAD_DEPTH);
+    tapTarget(c, () => {
       if (on) return;
       sfx.tap();
       onTap();
@@ -140,7 +152,7 @@ export class ShopScene extends Phaser.Scene {
     pod.fillEllipse(fx, fy + 150, 380, 70);
     const fig = createLumoFigure(this, 300, look, { animate: true, withPet: true }).setPosition(fx, fy);
     this.figure = fig;
-    const zone = this.add.zone(fx, fy, 420, 460).setInteractive({ useHandCursor: true, draggable: true });
+    const zone = this.add.zone(fx, fy, 420, 460).setDepth(HEAD_DEPTH).setInteractive({ useHandCursor: true, draggable: true });
     let dragX = 0;
     zone.on('dragstart', (p: Phaser.Input.Pointer) => (dragX = p.x));
     zone.on('drag', (p: Phaser.Input.Pointer) => {
@@ -149,11 +161,9 @@ export class ShopScene extends Phaser.Scene {
         dragX = p.x;
       }
     });
-    zone.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (p.getDistance() < 12) {
-        fig.wave();
-        sfx.tap();
-      }
+    tapTarget(zone, () => {
+      fig.wave();
+      sfx.tap();
     });
     // Время от времени Lumo прохаживается и машет.
     this.time.addEvent({ delay: 4200, loop: true, callback: () => (Math.random() < 0.5 ? fig.wave() : fig.hop()) });
@@ -178,14 +188,13 @@ export class ShopScene extends Phaser.Scene {
       g.strokeRoundedRect(sx - 130, sy - 60, 260, 120, 30);
       if (saved) createLumoFigure(this, 110, saved, { animate: false }).setPosition(sx - 70, sy + 6);
       uiText(this, saved ? sx + 40 : sx, sy, saved ? t('look_n', { n: i + 1 }) : t('look_empty'), { w: saved ? 150 : 230, lines: 2, size: 26, color: saved ? C.text : C.textDim });
-      const z = this.add.zone(sx, sy, 260, 120).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => this.lookSlot(i));
+      tapTarget(this.add.zone(sx, sy, 260, 120).setDepth(HEAD_DEPTH), () => this.lookSlot(i));
     }
 
     // Вкладки частей образа (иконки и подписи)
     const py = y0 + 540;
     const pw = (W - 60) / PART_TABS.length;
-    this.partChips = PART_TABS.map((p, i) => this.chip(30 + pw * (i + 0.5), py, pw - 8, 100, t(`part_${p}` as 'part_hat'), p === this.part, () => this.go({ part: p }), undefined, 34));
+    this.partChips = PART_TABS.map((p, i) => this.chip(30 + pw * (i + 0.5), py, pw - 8, 100, t(`part_${p}` as 'part_hat'), p === this.part, () => this.go({ part: p }), undefined, 34, `part:${p}`));
     return py + 80;
   }
 
@@ -203,8 +212,7 @@ export class ShopScene extends Phaser.Scene {
       g.fillCircle(x0 + i * step + 10, y + 10, 8);
       g.lineStyle(i === look.color ? 6 : 3, i === look.color ? C.primary : 0xffffff, i === look.color ? 1 : 0.4);
       g.strokeCircle(x0 + i * step, y, 27);
-      const z = this.add.zone(x0 + i * step, y, step, step).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => {
+      tapTarget(this.add.zone(x0 + i * step, y, step, step).setDepth(HEAD_DEPTH), () => {
         sfx.tap();
         if (this.tryLook) {
           this.tryLook = { ...this.tryLook, color: i };
@@ -247,28 +255,19 @@ export class ShopScene extends Phaser.Scene {
   // -------------------------------------------------------------------------
   // Сетка вещей (с прокруткой, если не влезает)
 
+  /**
+   * Список под шапкой (src/ui/scrollList.ts). Нажатия на карточки — только настоящий тап и только в видимой части
+   * списка: спрятанные маской карточки не ловят касания над вкладками. Шапка — выше по слою (HEAD_DEPTH).
+   */
   private scrollArea(area: { top: number; bottom: number }, contentH: number): Phaser.GameObjects.Container {
-    const c = this.add.container(0, area.top).setData('scroll', true);
-    const h = area.bottom - area.top;
-    if (contentH <= h) return c;
-    const maskG = this.make.graphics({}, false);
-    maskG.fillRect(0, area.top, W, h);
-    c.setMask(maskG.createGeometryMask());
-    const min = area.top - (contentH - h);
-    let startY = 0;
-    let startC = 0;
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.worldY < area.top || p.worldY > area.bottom) return;
-      startY = p.worldY;
-      startC = c.y;
-    });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.isDown || startY === 0) return;
-      c.y = Phaser.Math.Clamp(startC + p.worldY - startY, min, area.top);
-    });
-    this.input.on('pointerup', () => (startY = 0));
-    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => (c.y = Phaser.Math.Clamp(c.y - dy, min, area.top)));
-    return c;
+    const l = scrollList(this, area, contentH, LIST_DEPTH);
+    this.list = l;
+    return l.c;
+  }
+
+  /** Для проверок: прокрутить список магазина (0 — верх, 1 — низ). */
+  scrollTo(k: number) {
+    this.list?.scrollTo(k);
   }
 
   private drawGrid(items: readonly WardrobeItem[], area: { top: number; bottom: number }, cols: number) {
@@ -315,12 +314,11 @@ export class ShopScene extends Phaser.Scene {
       const cost = itemCost(e, it.id);
       const ok = canAfford(cost);
       const b = buttonRichLabel(new Button(this, 0, by, { w: w - 30, h: 66, primary: ok, maxW: w - 16, onClick: () => this.buy(it) }), `${fmt(cost.amount)} ${cost.currency === 'light' ? '{light}' : '{coin}'}`, 28, ok);
+      b.setName(`buy:${it.id}`);
       c.add(b);
     } else c.add(uiText(this, 0, by, t(`source_${it.source}` as 'source_village'), { w: w - 20, lines: 2, h: 60, size: 22, color: it.source === 'special' ? '#c9a8ff' : C.textDim, bold: false }));
     // Тап по карточке: своя — надеть/выбрать, чужая — примерить.
-    const z = this.add.zone(0, -h * 0.12, w, h * 0.72).setInteractive({ useHandCursor: true });
-    z.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (p.getDistance() > 14) return;
+    const z = tapTarget(this.add.zone(0, -h * 0.12, w, h * 0.72), () => {
       if (owned && !worn) this.equip(it);
       else if (!owned) this.tryOn(it);
     });
@@ -334,7 +332,25 @@ export class ShopScene extends Phaser.Scene {
     this.go({});
   }
 
+  /** Покупка с окном подтверждения (src/ui/confirmBuy.ts): Lumo в окне уже примеряет вещь. */
   private buy(it: WardrobeItem) {
+    const lumoPart = (PART_SLOTS as readonly string[]).includes(it.slot);
+    confirmBuy(
+      this,
+      {
+        id: it.id,
+        name: tk(`item.${it.id}`),
+        cost: itemCost(getEconomy(), it.id),
+        art: (s) =>
+          lumoPart
+            ? { obj: createLumoFigure(s, 200, { ...(this.tryLook ?? currentLook()), [it.slot]: it.id, ...(it.slot === 'outfit' ? { color: 0 } : {}) } as Look, { animate: true, withPet: true }), h: 250 }
+            : { obj: itemIcon(s, it.id, 190), h: 200 },
+      },
+      () => this.doBuy(it),
+    );
+  }
+
+  private doBuy(it: WardrobeItem) {
     const r = buyItem(it.id);
     if (!r.ok) {
       const cost = itemCost(getEconomy(), it.id);
@@ -416,41 +432,130 @@ export class ShopScene extends Phaser.Scene {
   }
 
   // -------------------------------------------------------------------------
-  // Наборы: надеть одним тапом (вещи, которые есть), примерить целиком
+  // Наборы: карточка — Lumo в наборе, крупно «2 из 7», ряд значков вещей (есть — ярко, нет — тускло с замком),
+  // кнопка по состоянию (setStatus): «Примерить» / «Надеть имеющиеся (2/7)» / «Надеть набор» / «Надето 2 из 7».
+  // Тап по карточке — окно набора: все вещи, откуда взять недостающие, «Купить» там, где можно.
 
   private drawSets(area: { top: number; bottom: number }) {
     const cols = 2;
     const gap = 18;
     const cw = (W - 60 - gap) / cols;
-    const ch = 250;
+    const ch = 430;
     const e = getEconomy();
     const c = this.scrollArea(area, Math.ceil(SETS.length / cols) * (ch + gap));
     SETS.forEach((s, i) => {
       const x = 30 + (i % cols) * (cw + gap) + cw / 2;
       const y = Math.floor(i / cols) * (ch + gap) + ch / 2;
       const card = this.add.container(x, y);
-      const items = setItems(s);
-      const have = items.filter((id) => e.wardrobe.owned.includes(id)).length;
+      const st = setStatus(e.wardrobe, s.id);
+      const complete = st.have === st.total;
       const g = this.add.graphics();
+      if (complete) {
+        // Полный набор — мягкое свечение цветом набора.
+        g.fillStyle(s.aura, 0.18);
+        g.fillRoundedRect(-cw / 2 - 8, -ch / 2 - 8, cw + 16, ch + 16, 36);
+      }
       g.fillStyle(C.card, 1);
       g.fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 30);
-      g.lineStyle(3, s.aura, 0.6);
+      g.lineStyle(complete ? 6 : 3, s.aura, complete ? 1 : 0.6);
       g.strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 30);
       card.add(g);
+      // Тап по карточке (не по кнопке) — окно набора. Зона — под кнопкой, кнопка ловит касание первой.
+      card.add(tapTarget(this.add.zone(0, 0, cw, ch), () => this.showSet(s.id)));
+      const pad = SPACE.card;
       const look = { ...e.wardrobe.look, ...s.parts } as Look;
-      card.add(createLumoFigure(this, 150, look, { animate: false }).setPosition(-cw / 2 + 95, 10));
-      const tx = -cw / 2 + 190;
-      const tw2 = cw - 210;
-      card.add(uiText(this, tx, -ch / 2 + 50, tk(`set.${s.id}`), { w: tw2, lines: 2, h: 70, size: 28, originX: 0, align: 'left' }));
-      card.add(uiText(this, tx, -ch / 2 + 110, t('set_have', { n: have, total: items.length }), { w: tw2, size: 24, color: have === items.length ? '#8ef0c8' : C.textDim, bold: false, originX: 0, align: 'left' }));
-      const wearB = new Button(this, 0, ch / 2 - 55, { w: 150, h: 70, label: t(have ? 'set_wear' : 'shop_try'), fontSize: 26, primary: have > 0, maxW: tw2, onClick: () => (have ? this.wearSet(s.id) : this.trySet(s.id)) });
-      wearB.setX(tx + wearB.buttonWidth / 2);
-      card.add(wearB);
-      const z = this.add.zone(-cw / 2 + 95, 0, 180, ch).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => this.trySet(s.id));
-      card.add(z);
+      card.add(createLumoFigure(this, 120, look, { animate: false }).setPosition(-cw / 2 + pad + 70, -ch / 2 + 150));
+      const tx = -cw / 2 + pad + 150;
+      const tw2 = cw / 2 - pad - tx;
+      card.add(uiText(this, tx, -ch / 2 + 62, tk(`set.${s.id}`), { w: tw2, lines: 2, h: 76, size: 28, originX: 0, align: 'left' }));
+      card.add(uiText(this, tx, -ch / 2 + 140, t('set_count', { n: st.have, total: st.total }), { w: tw2, lines: 1, size: 46, color: complete ? '#8ef0c8' : st.have ? C.text : C.textDim, originX: 0, align: 'left' }));
+      // Ряд значков вещей набора.
+      const n = st.items.length;
+      const step = Math.min(64, (cw - 2 * pad) / n);
+      const ix0 = -((n - 1) * step) / 2;
+      const iy = -ch / 2 + 262;
+      st.items.forEach((it, k) => {
+        const ix = ix0 + k * step;
+        const bg = this.add.graphics();
+        bg.fillStyle(it.owned ? 0x2a3270 : 0x000000, it.owned ? 1 : 0.35);
+        bg.fillCircle(ix, iy, step / 2 - 3);
+        if (it.owned) {
+          bg.lineStyle(3, s.aura, 0.9);
+          bg.strokeCircle(ix, iy, step / 2 - 3);
+        }
+        card.add(bg);
+        card.add(itemIcon(this, it.id, step - 12).setPosition(ix, iy).setAlpha(it.owned ? 1 : 0.32));
+        if (!it.owned) {
+          const lk = this.add.graphics().setPosition(ix + step * 0.22, iy + step * 0.2);
+          drawIcon(lk, 'lock', step * 0.36, 0xc8cbe8);
+          card.add(lk);
+        }
+      });
+      const label =
+        st.action === 'try' ? t('shop_try') : st.action === 'worn' ? t('set_worn_n', { n: st.have, total: st.total }) : st.action === 'wear-all' ? t('set_wear') : t('set_wear_owned', { n: st.have, total: st.total });
+      const btn = new Button(this, 0, ch / 2 - pad - 40, {
+        w: cw - 2 * pad,
+        h: 80,
+        label,
+        fontSize: 30,
+        primary: st.action === 'wear-owned' || st.action === 'wear-all',
+        maxW: cw - 2 * pad,
+        onClick: () => (st.action === 'try' ? this.trySet(s.id) : st.action === 'worn' ? this.showSet(s.id) : this.wearSet(s.id)),
+      });
+      btn.setName(`set:${s.id}`);
+      card.add(btn);
       c.add(card);
     });
+  }
+
+  /** Окно набора: все вещи, у недостающих — откуда взять, «Купить» прямо здесь, где можно. */
+  private showSet(id: string) {
+    const s = setById(id);
+    if (!s) return;
+    sfx.tap();
+    const e = getEconomy();
+    const st = setStatus(e.wardrobe, id);
+    const m = new Modal(this, { w: 900, accent: s.aura });
+    m.title(tk(`set.${s.id}`));
+    m.add(createLumoFigure(this, 150, { ...e.wardrobe.look, ...s.parts } as Look, { animate: true, withPet: true }), 180, 6);
+    m.text(t('set_have', { n: st.have, total: st.total }), TYPE.body + 4, st.have === st.total ? '#8ef0c8' : C.text, 1, true);
+    // Строка вещи: значок | название (во всю ширину) и под ним — «есть» или откуда взять; справа — «Купить», если за монеты.
+    const rowH = 132;
+    const list = this.add.container(0, 0);
+    const w = m.inner;
+    st.items.forEach((it, k) => {
+      const y = -((st.items.length - 1) * rowH) / 2 + k * rowH;
+      const item = itemById(it.id);
+      const g = this.add.graphics();
+      g.fillStyle(it.owned ? 0x2a3270 : 0x000000, it.owned ? 0.8 : 0.3);
+      g.fillRoundedRect(-w / 2, y - rowH / 2 + 5, w, rowH - 10, 22);
+      list.add(g);
+      list.add(itemIcon(this, it.id, 72).setPosition(-w / 2 + 52, y).setAlpha(it.owned ? 1 : 0.45));
+      const nx = -w / 2 + 104;
+      let right = w / 2 - SPACE.card;
+      let status = '';
+      let statusColor = C.textDim;
+      if (it.owned) {
+        status = t(it.worn ? (WEAR_SLOTS.includes(item?.slot as Slot) ? 'shop_worn' : 'shop_selected') : 'store_owned');
+        statusColor = '#8ef0c8';
+      } else if (item?.source === 'coins') {
+        const cost = itemCost(e, it.id);
+        const ok = canAfford(cost);
+        const b = buttonRichLabel(new Button(this, 0, y, { w: 180, h: 84, primary: ok, maxW: 320, onClick: () => (m.close(true), this.buy(item)) }), `${fmt(cost.amount)} ${cost.currency === 'light' ? '{light}' : '{coin}'}`, TYPE.body, ok);
+        b.setX(right - b.buttonWidth / 2);
+        right -= b.buttonWidth + SPACE.gap;
+        list.add(b);
+      } else status = t(`source_${item?.source ?? 'special'}` as 'source_village');
+      const tw = right - nx;
+      list.add(uiText(this, nx, status ? y - 22 : y, tk(`item.${it.id}`), { w: tw, lines: status ? 1 : 2, h: status ? undefined : rowH - 10, size: TYPE.caption + 6, color: it.owned ? C.text : C.textDim, originX: 0, align: 'left' }));
+      if (status) list.add(uiText(this, nx, y + 26, status, { w: tw, lines: 1, size: TYPE.caption + 2, color: statusColor, bold: false, originX: 0, align: 'left' }));
+    });
+    m.add(list, st.items.length * rowH, SPACE.gap + 8);
+    // Кнопки — друг под другом: на любом языке крупным шрифтом.
+    if (st.action === 'wear-owned' || st.action === 'wear-all')
+      m.buttons([new Button(this, 0, 0, { w: 520, h: 104, label: st.action === 'wear-all' ? t('set_wear') : t('set_wear_owned', { n: st.have, total: st.total }), fontSize: TYPE.body, primary: true, maxW: m.inner, onClick: () => (m.close(true), this.wearSet(id)) })]);
+    m.buttons([new Button(this, 0, 0, { w: 520, h: 104, label: t('shop_try'), fontSize: TYPE.body, maxW: m.inner, onClick: () => (m.close(true), this.trySet(id)) })]);
+    m.open();
   }
 
   private trySet(id: string) {
@@ -463,10 +568,26 @@ export class ShopScene extends Phaser.Scene {
     this.showTryBar(tk(`set.${s.id}`));
   }
 
+  /** Надеть имеющиеся вещи набора: Lumo сразу меняется (подпрыгивает, искры), тост «Надето 2 из 7». */
   private wearSet(id: string) {
+    const before = setStatus(getEconomy().wardrobe, id);
     const missing = equipSet(id);
+    const have = before.total - missing.length;
+    logEvent({ ev: 'set_wear', item: id, amount: have });
     sfx.win();
-    toast(this, missing.length ? t('set_worn_partial', { n: missing.length }) : t('set_worn'));
-    this.time.delayedCall(400, () => this.go({}));
+    this.endTry();
+    const fig = this.figure;
+    if (fig) {
+      fig.setLook(currentLook());
+      fig.hop();
+      this.tweens.add({ targets: fig, scale: { from: fig.scale * 1.12, to: fig.scale }, duration: 380, ease: 'Back.out' });
+      const s = setById(id);
+      const ring = this.add.graphics().setDepth(HEAD_DEPTH + 1);
+      ring.lineStyle(10, s?.aura ?? C.primary, 0.9);
+      ring.strokeCircle(fig.x, fig.y - 60, 140);
+      this.tweens.add({ targets: ring, alpha: 0, scale: 1.3, duration: 600, onComplete: () => ring.destroy() });
+    }
+    toast(this, missing.length ? t('set_worn_n', { n: have, total: before.total }) : t('set_worn'));
+    this.time.delayedCall(900, () => this.go({}));
   }
 }

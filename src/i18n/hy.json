@@ -242,7 +242,6 @@
   "set_have": "Կա {n} / {total}",
   "set_wear": "Հագնել բոլորը",
   "set_worn": "Հագած է",
-  "set_worn_partial": "Հագած է, պակասող իրեր: {n}",
   "rarity_common": "Սովորական",
   "rarity_rare": "Հազվագյուտ",
   "rarity_epic": "Էպիկական",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Լապտերներ՝ {n} / 14 · գնացի՛նք",
   "trail_chest_title": "Արահետի սնդուկ։",
   "trail_chest_note": "Արահետի բոլոր 14 լապտերները վառված են",
-  "tip_ring": "Քայլիր օղակի վրա՝ կհայտնվես նրա զույգի մոտ"
+  "tip_ring": "Քայլիր օղակի վրա՝ կհայտնվես նրա զույգի մոտ",
+  "buy_for_light": "Գնել · {n} {light}",
+  "confirm_dont_ask": "Այլևս չհարցնել {n} {cur}-ից էժան գնումների համար",
+  "set_confirm_buys_all": "Հաստատել գնումները՝ միշտ",
+  "set_confirm_buys_expensive": "Հաստատել գնումները՝ միայն թանկերը",
+  "set_count": "{n} / {total}",
+  "set_wear_owned": "Հագնել եղածները ({n}/{total})",
+  "set_worn_n": "Հագած է {n} / {total}"
 }

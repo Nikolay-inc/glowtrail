@@ -242,7 +242,6 @@
   "set_have": "Var: {n}/{total}",
   "set_wear": "Takımı giy",
   "set_worn": "Takım giyildi!",
-  "set_worn_partial": "Giyildi, eksik eşya: {n}",
   "rarity_common": "Sıradan",
   "rarity_rare": "Nadir",
   "rarity_epic": "Destansı",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Fenerler {n}/14 · haydi!",
   "trail_chest_title": "Patika sandığı!",
   "trail_chest_note": "14 patika fenerinin hepsi yandı",
-  "tip_ring": "Halkaya bas, eşinde belir"
+  "tip_ring": "Halkaya bas, eşinde belir",
+  "buy_for_light": "Satın al · {n} {light}",
+  "confirm_dont_ask": "{n} {cur} altındaki alımlarda bir daha sorma",
+  "set_confirm_buys_all": "Alımları onayla: her zaman",
+  "set_confirm_buys_expensive": "Alımları onayla: yalnız pahalılar",
+  "set_count": "{n}/{total}",
+  "set_wear_owned": "Olanları giy ({n}/{total})",
+  "set_worn_n": "{n}/{total} giyildi"
 }

@@ -242,7 +242,6 @@
   "set_have": "{n} sur {total} obtenus",
   "set_wear": "Tout porter",
   "set_worn": "Ensemble mis !",
-  "set_worn_partial": "Porté, objets manquants : {n}",
   "rarity_common": "Commun",
   "rarity_rare": "Rare",
   "rarity_epic": "Épique",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} lanternes sur 14 · c'est parti !",
   "trail_chest_title": "Coffre du sentier !",
   "trail_chest_note": "Les 14 lanternes du sentier brillent",
-  "tip_ring": "Marche sur un rond pour sortir au rond jumeau"
+  "tip_ring": "Marche sur un rond pour sortir au rond jumeau",
+  "buy_for_light": "Acheter · {n} {light}",
+  "confirm_dont_ask": "Ne plus demander pour les achats de moins de {n} {cur}",
+  "set_confirm_buys_all": "Confirmer les achats : toujours",
+  "set_confirm_buys_expensive": "Confirmer les achats : chers seulement",
+  "set_count": "{n} sur {total}",
+  "set_wear_owned": "Porter ce que j’ai ({n}/{total})",
+  "set_worn_n": "{n} sur {total} portés"
 }

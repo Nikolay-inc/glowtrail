@@ -242,7 +242,6 @@
   "set_have": "{n} van {total} in bezit",
   "set_wear": "Set aandoen",
   "set_worn": "Set aan!",
-  "set_worn_partial": "Aan, ontbrekende items: {n}",
   "rarity_common": "Gewoon",
   "rarity_rare": "Zeldzaam",
   "rarity_epic": "Episch",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} van 14 lantaarns · op weg!",
   "trail_chest_title": "Kist van het pad!",
   "trail_chest_note": "Alle 14 lantaarns op het pad branden",
-  "tip_ring": "Stap op een kring en je verschijnt bij de andere"
+  "tip_ring": "Stap op een kring en je verschijnt bij de andere",
+  "buy_for_light": "Koop voor {n} {light}",
+  "confirm_dont_ask": "Niet meer vragen bij aankopen onder {n} {cur}",
+  "set_confirm_buys_all": "Aankopen bevestigen: altijd",
+  "set_confirm_buys_expensive": "Aankopen bevestigen: alleen dure",
+  "set_count": "{n} van {total}",
+  "set_wear_owned": "Wat je hebt aandoen ({n}/{total})",
+  "set_worn_n": "{n} van {total} aan"
 }

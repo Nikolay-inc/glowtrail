@@ -242,7 +242,6 @@
   "set_have": "Imaš {n} od {total}",
   "set_wear": "Odjeni komplet",
   "set_worn": "Odjeveno!",
-  "set_worn_partial": "Odjeveno, nedostaje stvari: {n}",
   "rarity_common": "Obično",
   "rarity_rare": "Rijetko",
   "rarity_epic": "Epsko",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Fenjera {n} od 14 · idemo!",
   "trail_chest_title": "Škrinja staze!",
   "trail_chest_note": "Upaljeno svih 14 fenjera staze",
-  "tip_ring": "Stani na krug i pojavit ćeš se kod para"
+  "tip_ring": "Stani na krug i pojavit ćeš se kod para",
+  "buy_for_light": "Kupi za {n} {light}",
+  "confirm_dont_ask": "Više ne pitaj za kupnje ispod {n} {cur}",
+  "set_confirm_buys_all": "Potvrđuj kupnje: uvijek",
+  "set_confirm_buys_expensive": "Potvrđuj kupnje: samo skupe",
+  "set_count": "{n} od {total}",
+  "set_wear_owned": "Odjeni što imaš ({n}/{total})",
+  "set_worn_n": "Odjeveno {n} od {total}"
 }

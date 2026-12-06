@@ -2,6 +2,7 @@
 // статистика, «Как играть»), образ (кнопка в гардероб) и язык интерфейса (ru / en / uk, по умолчанию — системы);
 // в приложении — «Настройки конфиденциальности» (форма Google UMP) и «Восстановить покупки».
 
+import { confirmMode, setConfirmMode } from '../ui/confirmBuy';
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/index';
 import { getMusicVolume, getSfxVolume, isMusicOn, isMuted, setMusicOn, setMusicVolume, setMuted, setSfxVolume, sfx } from '../audio';
@@ -168,7 +169,22 @@ export class ProfileScene extends Phaser.Scene {
     // Средний ряд: в приложении — «Восстановить покупки» (требование App Store), в вебе — анонимная статистика.
     // Статистика и форма согласия Google (UMP) — ещё и в окне «Конфиденциальность».
     const statsLabel = () => t(analyticsOn() ? 'set_analytics_on' : 'set_analytics_off');
-    const midY = (cy + 150 + rowY - 320) / 2;
+    const midY = (cy + 150 + rowY - 320) / 2 + 56;
+    // «Подтверждать покупки»: всегда / только дорогие (галочка «Больше не спрашивать» в окне покупки).
+    const confirmLabel = () => t(confirmMode() === 'expensive' ? 'set_confirm_buys_expensive' : 'set_confirm_buys_all');
+    const confirmBtn: Button = new Button(this, W / 2, midY - 112, {
+      w: 640,
+      h: 88,
+      icon: 'shield',
+      label: confirmLabel(),
+      fontSize: 30,
+      onClick: () => {
+        sfx.tap();
+        setConfirmMode(confirmMode() === 'expensive' ? '' : 'expensive');
+        confirmBtn.setLabel(confirmLabel());
+        logEvent({ ev: 'settings_change', item: 'confirm_buys', value: confirmMode() === 'expensive' ? 'expensive' : 'all' });
+      },
+    });
     if (storeSupported()) new Button(this, W / 2, midY, { w: 640, h: 88, icon: 'restart', label: t('restore_purchases'), fontSize: 30, onClick: () => void restoreWithToast(this) });
     else {
       const statsBtn: Button = new Button(this, W / 2, midY, {

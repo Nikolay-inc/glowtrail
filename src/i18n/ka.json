@@ -242,7 +242,6 @@
   "set_have": "გაქვს {n} / {total}",
   "set_wear": "ნაკრების ჩაცმა",
   "set_worn": "ჩაცმულია!",
-  "set_worn_partial": "ჩაცმულია, აკლია ნივთები: {n}",
   "rarity_common": "ჩვეულებრივი",
   "rarity_rare": "იშვიათი",
   "rarity_epic": "ეპიკური",
@@ -993,5 +992,12 @@
   "trail_card_lit": "ფანრები {n} / 14 · წავედით!",
   "trail_chest_title": "ბილიკის სკივრი!",
   "trail_chest_note": "ბილიკის ყველა 14 ფანარი ანთია",
-  "tip_ring": "დააბიჯე რგოლს და მის წყვილთან აღმოჩნდები"
+  "tip_ring": "დააბიჯე რგოლს და მის წყვილთან აღმოჩნდები",
+  "buy_for_light": "ყიდვა · {n} {light}",
+  "confirm_dont_ask": "აღარ მკითხო {n} {cur}-ზე იაფ ყიდვებზე",
+  "set_confirm_buys_all": "ყიდვის დადასტურება: ყოველთვის",
+  "set_confirm_buys_expensive": "ყიდვის დადასტურება: მხოლოდ ძვირი",
+  "set_count": "{n} / {total}",
+  "set_wear_owned": "არსებულის ჩაცმა ({n}/{total})",
+  "set_worn_n": "ჩაცმულია {n} / {total}"
 }

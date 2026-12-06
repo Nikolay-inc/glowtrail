@@ -242,7 +242,6 @@
   "set_have": "Olemas {n}/{total}",
   "set_wear": "Kanna komplekti",
   "set_worn": "Komplekt seljas!",
-  "set_worn_partial": "Seljas, puudu esemeid: {n}",
   "rarity_common": "Tavaline",
   "rarity_rare": "Haruldane",
   "rarity_epic": "Eepiline",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Laternaid {n}/14 · lähme!",
   "trail_chest_title": "Raja laegas!",
   "trail_chest_note": "Kõik 14 raja laternat põlevad",
-  "tip_ring": "Astu ringile, et ilmuda selle paarilise juurde"
+  "tip_ring": "Astu ringile, et ilmuda selle paarilise juurde",
+  "buy_for_light": "Osta {n} {light} eest",
+  "confirm_dont_ask": "Ära küsi enam alla {n} {cur} ostude puhul",
+  "set_confirm_buys_all": "Kinnita oste: alati",
+  "set_confirm_buys_expensive": "Kinnita oste: ainult kalleid",
+  "set_count": "{n}/{total}",
+  "set_wear_owned": "Kanna olemasolevaid ({n}/{total})",
+  "set_worn_n": "Seljas {n}/{total}"
 }

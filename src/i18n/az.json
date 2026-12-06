@@ -242,7 +242,6 @@
   "set_have": "Var: {n}/{total}",
   "set_wear": "Dəsti geyin",
   "set_worn": "Dəst geyinildi!",
-  "set_worn_partial": "Geyinildi, çatışmayan əşya: {n}",
   "rarity_common": "Adi",
   "rarity_rare": "Nadir",
   "rarity_epic": "Epik",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Fənərlər: {n}/14 · gedək!",
   "trail_chest_title": "Cığır sandığı!",
   "trail_chest_note": "Cığırın 14 fənərinin hamısı yandı",
-  "tip_ring": "Halqaya bas — cütünün yanında çıxacaqsan"
+  "tip_ring": "Halqaya bas — cütünün yanında çıxacaqsan",
+  "buy_for_light": "Al · {n} {light}",
+  "confirm_dont_ask": "{n} {cur} altı alışlarda bir daha soruşma",
+  "set_confirm_buys_all": "Alışları təsdiqlə: həmişə",
+  "set_confirm_buys_expensive": "Alışları təsdiqlə: yalnız bahalılar",
+  "set_count": "{n}/{total}",
+  "set_wear_owned": "Olanları geyin ({n}/{total})",
+  "set_worn_n": "Geyinildi: {n}/{total}"
 }

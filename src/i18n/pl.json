@@ -242,7 +242,6 @@
   "set_have": "Masz {n} z {total}",
   "set_wear": "Załóż zestaw",
   "set_worn": "Założone!",
-  "set_worn_partial": "Założone, brakuje rzeczy: {n}",
   "rarity_common": "Zwykły",
   "rarity_rare": "Rzadki",
   "rarity_epic": "Epicki",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Latarnie: {n} z 14 · ruszamy!",
   "trail_chest_title": "Skrzynia ścieżki!",
   "trail_chest_note": "Zapalono wszystkie 14 latarni ścieżki",
-  "tip_ring": "Wejdziesz w krąg — pojawisz się przy jego parze"
+  "tip_ring": "Wejdziesz w krąg — pojawisz się przy jego parze",
+  "buy_for_light": "Kup za {n} {light}",
+  "confirm_dont_ask": "Nie pytaj więcej o zakupy poniżej {n} {cur}",
+  "set_confirm_buys_all": "Potwierdzaj zakupy: zawsze",
+  "set_confirm_buys_expensive": "Potwierdzaj zakupy: tylko drogie",
+  "set_count": "{n} z {total}",
+  "set_wear_owned": "Załóż posiadane ({n}/{total})",
+  "set_worn_n": "Założono {n} z {total}"
 }

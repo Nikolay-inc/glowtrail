@@ -2,6 +2,7 @@
 // «снова горит свет» / «стала краше» (до → после), улица (до → после), выбор украшения в слоте, уют и его награды,
 // задания жителей, бонусы деревни, сундук дня. В любом окне покупки при нехватке — «Не хватает N» и подсказки.
 
+import { confirmBuy } from './confirmBuy';
 import Phaser from 'phaser';
 import { sfx } from '../audio';
 import { activeBonuses, bonusValue, buildingLevel, coins, nextInDistrict, nextLevelCost, villageById, type Reward, type VillageObject } from '../core/economy';
@@ -522,14 +523,20 @@ function pickDecor(host: VillageHost, slot: number, v: number) {
     m.open();
     return;
   }
-  const res = setDecor(d, slot, v);
-  if (!res.ok) return sfx.invalid();
-  if (res.value) {
-    sfx.lantern(1);
-    haptics.place();
-  } else sfx.tap();
+  const apply = () => {
+    const res = setDecor(d, slot, v);
+    if (!res.ok) return sfx.invalid();
+    if (res.value) {
+      sfx.lantern(1);
+      haptics.place();
+    } else sfx.tap();
+    host.closeModal();
+    host.refresh();
+  };
+  if (owned) return apply();
+  // Покупка — с подтверждением (src/ui/confirmBuy.ts): окно украшений закрывается, сверху — «Купить за N?».
   host.closeModal();
-  host.refresh();
+  confirmBuy(host, { id: `decor:${d}:${slot}:${v}`, name: tk(`decor.${decorType(slot, d)}.${v}`), cost: price, art: (s) => ({ obj: decorIcon(s, decorType(slot, d), v, 200), h: 210 }) }, apply);
 }
 
 // ---------------------------------------------------------------------------

@@ -242,7 +242,6 @@
   "set_have": "Har {n} av {total}",
   "set_wear": "Ta på set",
   "set_worn": "Setet är på!",
-  "set_worn_partial": "På, saker saknas: {n}",
   "rarity_common": "Vanlig",
   "rarity_rare": "Sällsynt",
   "rarity_epic": "Episk",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} av 14 lyktor · nu kör vi!",
   "trail_chest_title": "Stigens kista!",
   "trail_chest_note": "Alla 14 lyktor på stigen tända",
-  "tip_ring": "Kliv på en ring så dyker du upp vid dess par"
+  "tip_ring": "Kliv på en ring så dyker du upp vid dess par",
+  "buy_for_light": "Köp för {n} {light}",
+  "confirm_dont_ask": "Fråga inte igen vid köp under {n} {cur}",
+  "set_confirm_buys_all": "Bekräfta köp: alltid",
+  "set_confirm_buys_expensive": "Bekräfta köp: bara dyra",
+  "set_count": "{n} av {total}",
+  "set_wear_owned": "Ta på det du har ({n}/{total})",
+  "set_worn_n": "{n} av {total} på"
 }

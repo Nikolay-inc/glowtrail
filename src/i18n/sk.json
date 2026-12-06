@@ -242,7 +242,6 @@
   "set_have": "Máš {n} z {total}",
   "set_wear": "Obliecť súpravu",
   "set_worn": "Oblečené!",
-  "set_worn_partial": "Oblečené, chýba vecí: {n}",
   "rarity_common": "Bežný",
   "rarity_rare": "Vzácny",
   "rarity_epic": "Epický",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Lampáše {n} zo 14 · ideme!",
   "trail_chest_title": "Truhlica chodníka!",
   "trail_chest_note": "Všetkých 14 lampášov chodníka svieti",
-  "tip_ring": "Stúpiš na kruh a objavíš sa pri jeho dvojčati"
+  "tip_ring": "Stúpiš na kruh a objavíš sa pri jeho dvojčati",
+  "buy_for_light": "Kúpiť za {n} {light}",
+  "confirm_dont_ask": "Už sa nepýtať pri nákupoch pod {n} {cur}",
+  "set_confirm_buys_all": "Potvrdzovať nákupy: vždy",
+  "set_confirm_buys_expensive": "Potvrdzovať nákupy: len drahé",
+  "set_count": "{n} z {total}",
+  "set_wear_owned": "Obliecť, čo máš ({n}/{total})",
+  "set_worn_n": "Oblečené {n} z {total}"
 }

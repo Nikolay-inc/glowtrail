@@ -296,6 +296,22 @@ export function setItems(s: OutfitSet): string[] {
   return PART_SLOTS.map((k) => s.parts[k] as string | undefined).filter((x): x is string => !!x && !x.endsWith('-none'));
 }
 
+/**
+ * Состояние набора для карточки и кнопки: вещи набора (есть ли, надета ли), сколько есть и что сделает
+ * «надеть»: 'try' — нет ни одной вещи (только примерить), 'wear-owned' — надеть имеющиеся (часть),
+ * 'wear-all' — надеть весь набор, 'worn' — всё, что есть, уже надето (Lumo не изменится).
+ */
+export function setStatus(w: WardrobeState, setId: string) {
+  const s = setById(setId);
+  const ids = s ? setItems(s) : [];
+  const items = ids.map((id) => ({ id, owned: owns(w, id), worn: (Object.values(w.look) as unknown[]).includes(id) }));
+  const have = items.filter((x) => x.owned).length;
+  const total = items.length;
+  const changes = items.some((x) => x.owned && !x.worn);
+  const action: 'try' | 'wear-owned' | 'wear-all' | 'worn' = have === 0 ? 'try' : !changes ? 'worn' : have === total ? 'wear-all' : 'wear-owned';
+  return { items, have, total, action };
+}
+
 /** Какой набор надет целиком (все его вещи, цвет не важен) — для свечения и особого следа. */
 export function fullSet(look: Look): OutfitSet | null {
   return SETS.find((s) => setItems(s).every((id) => (Object.values(look) as unknown[]).includes(id))) ?? null;

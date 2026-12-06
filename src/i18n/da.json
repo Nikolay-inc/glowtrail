@@ -242,7 +242,6 @@
   "set_have": "Har {n} af {total}",
   "set_wear": "Tag sæt på",
   "set_worn": "Sæt på!",
-  "set_worn_partial": "På, mangler ting: {n}",
   "rarity_common": "Almindelig",
   "rarity_rare": "Sjælden",
   "rarity_epic": "Episk",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} af 14 lygter · af sted!",
   "trail_chest_title": "Stiens kiste!",
   "trail_chest_note": "Alle 14 lygter på stien er tændt",
-  "tip_ring": "Træd på en ring for at dukke op ved dens makker"
+  "tip_ring": "Træd på en ring for at dukke op ved dens makker",
+  "buy_for_light": "Køb for {n} {light}",
+  "confirm_dont_ask": "Spørg ikke igen ved køb under {n} {cur}",
+  "set_confirm_buys_all": "Bekræft køb: altid",
+  "set_confirm_buys_expensive": "Bekræft køb: kun dyre",
+  "set_count": "{n} af {total}",
+  "set_wear_owned": "Tag dine ting på ({n}/{total})",
+  "set_worn_n": "{n} af {total} på"
 }

@@ -242,7 +242,6 @@
   "set_have": "Megvan: {n}/{total}",
   "set_wear": "Szett fel",
   "set_worn": "Szett rajtad!",
-  "set_worn_partial": "Rajtad, hiányzik: {n}",
   "rarity_common": "Gyakori",
   "rarity_rare": "Ritka",
   "rarity_epic": "Epikus",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n}/14 lámpás · indulás!",
   "trail_chest_title": "Ösvényláda!",
   "trail_chest_note": "Mind a 14 ösvénylámpás ég",
-  "tip_ring": "Lépj a körre, és a párjánál bukkansz fel"
+  "tip_ring": "Lépj a körre, és a párjánál bukkansz fel",
+  "buy_for_light": "Megvesz · {n} {light}",
+  "confirm_dont_ask": "Ne kérdezze újra {n} {cur} alatti vásárlásnál",
+  "set_confirm_buys_all": "Vásárlás megerősítése: mindig",
+  "set_confirm_buys_expensive": "Vásárlás megerősítése: csak drágánál",
+  "set_count": "{n}/{total}",
+  "set_wear_owned": "Meglévők fel ({n}/{total})",
+  "set_worn_n": "Rajtad: {n}/{total}"
 }

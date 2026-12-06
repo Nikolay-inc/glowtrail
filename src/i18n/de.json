@@ -242,7 +242,6 @@
   "set_have": "{n} von {total} da",
   "set_wear": "Set anziehen",
   "set_worn": "Set angezogen!",
-  "set_worn_partial": "Angezogen, es fehlen: {n}",
   "rarity_common": "Gewöhnlich",
   "rarity_rare": "Selten",
   "rarity_epic": "Episch",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} von 14 Laternen · los!",
   "trail_chest_title": "Pfadtruhe!",
   "trail_chest_note": "Alle 14 Pfadlaternen brennen",
-  "tip_ring": "Tritt auf einen Ring, um bei seinem Partner aufzutauchen"
+  "tip_ring": "Tritt auf einen Ring, um bei seinem Partner aufzutauchen",
+  "buy_for_light": "Kaufen für {n} {light}",
+  "confirm_dont_ask": "Nicht mehr fragen bei Käufen unter {n} {cur}",
+  "set_confirm_buys_all": "Käufe bestätigen: immer",
+  "set_confirm_buys_expensive": "Käufe bestätigen: nur teure",
+  "set_count": "{n} von {total}",
+  "set_wear_owned": "Vorhandenes anziehen ({n}/{total})",
+  "set_worn_n": "{n} von {total} angezogen"
 }

@@ -242,7 +242,6 @@
   "set_have": "Имаш {n} от {total}",
   "set_wear": "Облечи комплекта",
   "set_worn": "Облечено!",
-  "set_worn_partial": "Облечено, липсват вещи: {n}",
   "rarity_common": "Обикновен",
   "rarity_rare": "Рядък",
   "rarity_epic": "Епичен",
@@ -993,5 +992,12 @@
   "trail_card_lit": "{n} от 14 фенера · тръгваме!",
   "trail_chest_title": "Сандък на пътеката!",
   "trail_chest_note": "И 14-те фенера на пътеката светят",
-  "tip_ring": "Стъпи на кръг и ще се появиш при двойката му"
+  "tip_ring": "Стъпи на кръг и ще се появиш при двойката му",
+  "buy_for_light": "Купи за {n} {light}",
+  "confirm_dont_ask": "Не питай повече за покупки под {n} {cur}",
+  "set_confirm_buys_all": "Потвърждавай покупки: винаги",
+  "set_confirm_buys_expensive": "Потвърждавай покупки: само скъпи",
+  "set_count": "{n} от {total}",
+  "set_wear_owned": "Облечи наличните ({n}/{total})",
+  "set_worn_n": "Облечени {n} от {total}"
 }

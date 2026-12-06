@@ -242,7 +242,6 @@
   "set_have": "Imaš {n} od {total}",
   "set_wear": "Obleci komplet",
   "set_worn": "Oblečeno!",
-  "set_worn_partial": "Oblečeno, manjka predmetov: {n}",
   "rarity_common": "Navaden",
   "rarity_rare": "Redek",
   "rarity_epic": "Epski",
@@ -993,5 +992,12 @@
   "trail_card_lit": "Svetilke: {n} od 14 · gremo!",
   "trail_chest_title": "Skrinja steze!",
   "trail_chest_note": "Prižganih vseh 14 svetilk steze",
-  "tip_ring": "Stopi na krog in pojaviš se pri njegovem paru"
+  "tip_ring": "Stopi na krog in pojaviš se pri njegovem paru",
+  "buy_for_light": "Kupi za {n} {light}",
+  "confirm_dont_ask": "Ne sprašuj več za nakupe pod {n} {cur}",
+  "set_confirm_buys_all": "Potrjuj nakupe: vedno",
+  "set_confirm_buys_expensive": "Potrjuj nakupe: le drage",
+  "set_count": "{n} od {total}",
+  "set_wear_owned": "Obleci, kar imaš ({n}/{total})",
+  "set_worn_n": "Oblečeno {n} od {total}"
 }
