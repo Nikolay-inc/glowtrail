@@ -390,9 +390,6 @@
   "world.valley": "O Vale",
   "stats_passed": "Concluídas: {n} de {total}",
   "stats_attempts_time": "Tentativas: {n}   Tempo: {time}",
-  "stats_header": "Fs Tent. Vit.  Estr.  Tempo  Ajuda",
-  "stats_skipped": "pul.",
-  "stats_more_above": "   … mais {n} acima",
   "copy": "Copiar",
   "copied": "Copiado: mande no chat do teste",
   "copy_failed": "Não deu certo: selecione o texto e copie manualmente",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Confirmar compras: só as caras",
   "set_count": "{n} de {total}",
   "set_wear_owned": "Vestir o que tenho ({n}/{total})",
-  "set_worn_n": "Vestindo {n} de {total}"
+  "set_worn_n": "Vestindo {n} de {total}",
+  "stats_col_level": "Fase",
+  "stats_col_attempts": "Tentativas",
+  "stats_col_wins": "Vitórias",
+  "stats_col_stars": "Melhores estrelas (ou pulada)",
+  "stats_col_time": "Tempo na fase",
+  "stats_col_help": "Ajuda: dicas, +3 peças, facilitação",
+  "stats_empty": "As fases que você começar aparecem aqui"
 }

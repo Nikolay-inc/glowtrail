@@ -390,9 +390,6 @@
   "world.valley": "Laakso",
   "stats_passed": "Läpäisty: {n}/{total}",
   "stats_attempts_time": "Yrityksiä: {n}   Aika: {time}",
-  "stats_header": "Ts Yrit.  Voit  Tähdet  Aika   Apu",
-  "stats_skipped": "ohit.",
-  "stats_more_above": "   … vielä {n} yllä",
   "copy": "Kopioi",
   "copied": "Kopioitu – lähetä se testauschattiin",
   "copy_failed": "Ei onnistunut – valitse teksti ja kopioi se käsin",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Vahvista ostot: vain kalliit",
   "set_count": "{n}/{total}",
   "set_wear_owned": "Pue omat ({n}/{total})",
-  "set_worn_n": "Päällä {n}/{total}"
+  "set_worn_n": "Päällä {n}/{total}",
+  "stats_col_level": "Taso",
+  "stats_col_attempts": "Yritykset",
+  "stats_col_wins": "Voitot",
+  "stats_col_stars": "Parhaat tähdet (tai ohitettu)",
+  "stats_col_time": "Aika tasolla",
+  "stats_col_help": "Apu: vihjeet, +3 laattaa, helpotus",
+  "stats_empty": "Tähän tulevat tasot, jotka aloitat"
 }

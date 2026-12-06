@@ -390,9 +390,6 @@
   "world.valley": "El Valle",
   "stats_passed": "Superados: {n} de {total}",
   "stats_attempts_time": "Intentos: {n}   Tiempo: {time}",
-  "stats_header": "Nv Inten Vict. Estr.  Tiempo Ayuda",
-  "stats_skipped": "salt.",
-  "stats_more_above": "   … {n} más arriba",
   "copy": "Copiar",
   "copied": "Copiado: envíalo al chat de pruebas",
   "copy_failed": "No funcionó: selecciona el texto y cópialo a mano",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Confirmar compras: solo caras",
   "set_count": "{n} de {total}",
   "set_wear_owned": "Ponerse lo que tengo ({n}/{total})",
-  "set_worn_n": "Llevas {n} de {total}"
+  "set_worn_n": "Llevas {n} de {total}",
+  "stats_col_level": "Nivel",
+  "stats_col_attempts": "Intentos",
+  "stats_col_wins": "Victorias",
+  "stats_col_stars": "Mejores estrellas (u omitido)",
+  "stats_col_time": "Tiempo en el nivel",
+  "stats_col_help": "Ayuda: pistas, +3 fichas, alivio",
+  "stats_empty": "Aquí aparecerán los niveles que empieces"
 }

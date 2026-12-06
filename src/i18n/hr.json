@@ -390,9 +390,6 @@
   "world.valley": "Dolina",
   "stats_passed": "Riješeno: {n} od {total}",
   "stats_attempts_time": "Pokušaji: {n}   Vrijeme: {time}",
-  "stats_header": "Rz Pokuš Pobj. Zvjez.  Vrij.  Pomoć",
-  "stats_skipped": "presk.",
-  "stats_more_above": "   … još {n} iznad",
   "copy": "Kopiraj",
   "copied": "Kopirano — pošalji u chat testiranja",
   "copy_failed": "Nije uspjelo — označi tekst i kopiraj ga ručno",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Potvrđuj kupnje: samo skupe",
   "set_count": "{n} od {total}",
   "set_wear_owned": "Odjeni što imaš ({n}/{total})",
-  "set_worn_n": "Odjeveno {n} od {total}"
+  "set_worn_n": "Odjeveno {n} od {total}",
+  "stats_col_level": "Razina",
+  "stats_col_attempts": "Pokušaji",
+  "stats_col_wins": "Pobjede",
+  "stats_col_stars": "Najbolje zvjezdice (ili preskočeno)",
+  "stats_col_time": "Vrijeme na razini",
+  "stats_col_help": "Pomoć: savjeti, +3 pločice, olakšanje",
+  "stats_empty": "Ovdje će se pojaviti razine koje započneš"
 }

@@ -390,9 +390,6 @@
   "world.valley": "Vadi",
   "stats_passed": "Geçilen: {n}/{total}",
   "stats_attempts_time": "Deneme: {n}   Süre: {time}",
-  "stats_header": "Sv Deneme Galip Yıldız Süre  Yardım",
-  "stats_skipped": "geç.",
-  "stats_more_above": "   … yukarıda {n} daha",
   "copy": "Kopyala",
   "copied": "Kopyalandı — test sohbetine gönder",
   "copy_failed": "Olmadı — metni seçip elle kopyala",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Alımları onayla: yalnız pahalılar",
   "set_count": "{n}/{total}",
   "set_wear_owned": "Olanları giy ({n}/{total})",
-  "set_worn_n": "{n}/{total} giyildi"
+  "set_worn_n": "{n}/{total} giyildi",
+  "stats_col_level": "Seviye",
+  "stats_col_attempts": "Deneme",
+  "stats_col_wins": "Galibiyet",
+  "stats_col_stars": "En iyi yıldız (ya da atlandı)",
+  "stats_col_time": "Seviyedeki süre",
+  "stats_col_help": "Yardım: ipuçları, +3 karo, kolaylaştırma",
+  "stats_empty": "Başladığın seviyeler burada görünecek"
 }

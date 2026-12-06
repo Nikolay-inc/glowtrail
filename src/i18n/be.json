@@ -390,9 +390,6 @@
   "world.valley": "Даліна",
   "stats_passed": "Пройдзена: {n} з {total}",
   "stats_attempts_time": "Спроб: {n}   Час: {time}",
-  "stats_header": "Ур Спроб Перам Зоркі   Час   Дапам",
-  "stats_skipped": "прап.",
-  "stats_more_above": "   … яшчэ {n} вышэй",
   "copy": "Скапіяваць",
   "copied": "Скапіявана — адпраў у чат плейтэсту",
   "copy_failed": "Не атрымалася — вылучы тэкст і скапіюй уручную",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Пацвярджаць пакупкі: толькі дарагія",
   "set_count": "{n} з {total}",
   "set_wear_owned": "Надзець наяўныя ({n}/{total})",
-  "set_worn_n": "Надзета {n} з {total}"
+  "set_worn_n": "Надзета {n} з {total}",
+  "stats_col_level": "Узровень",
+  "stats_col_attempts": "Спробы",
+  "stats_col_wins": "Перамогі",
+  "stats_col_stars": "Лепшыя зоркі (або прапушчаны)",
+  "stats_col_time": "Час на ўзроўні",
+  "stats_col_help": "Дапамога: падказкі, +3 пліткі, палёгка",
+  "stats_empty": "Тут з’явяцца ўзроўні, якія ты пачнеш"
 }

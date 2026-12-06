@@ -390,9 +390,6 @@
   "world.valley": "Долина",
   "stats_passed": "Пройдено: {n} з {total}",
   "stats_attempts_time": "Спроб: {n}   Час: {time}",
-  "stats_header": "Рв Спроб Перем  Зірки    Час  Поміч",
-  "stats_skipped": "проп.",
-  "stats_more_above": "   … ще {n} вище",
   "copy": "Скопіювати",
   "copied": "Скопійовано — надішли в чат плейтесту",
   "copy_failed": "Не вдалося — виділи текст і скопіюй вручну",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Підтверджувати покупки: лише дорогі",
   "set_count": "{n} з {total}",
   "set_wear_owned": "Вдягнути наявні ({n}/{total})",
-  "set_worn_n": "Вдягнуто {n} з {total}"
+  "set_worn_n": "Вдягнуто {n} з {total}",
+  "stats_col_level": "Рівень",
+  "stats_col_attempts": "Спроби",
+  "stats_col_wins": "Перемоги",
+  "stats_col_stars": "Найкращі зірки (або «пропущено»)",
+  "stats_col_time": "Час на рівні",
+  "stats_col_help": "Допомога: підказки, +3 плитки, полегшення",
+  "stats_empty": "Тут з’являться рівні, які ти почнеш"
 }

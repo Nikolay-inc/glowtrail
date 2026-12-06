@@ -390,9 +390,6 @@
   "world.valley": "Valea",
   "stats_passed": "Trecute: {n} din {total}",
   "stats_attempts_time": "Încercări: {n}   Timp: {time}",
-  "stats_header": "Nv Încer  Vict  Stele   Timp   Ajut",
-  "stats_skipped": "sărit",
-  "stats_more_above": "   … încă {n} mai sus",
   "copy": "Copiază",
   "copied": "Copiat — trimite-l în chatul de playtest",
   "copy_failed": "N-a mers — selectează textul și copiază-l manual",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Confirmă cumpărăturile: doar scumpe",
   "set_count": "{n} din {total}",
   "set_wear_owned": "Poartă ce ai ({n}/{total})",
-  "set_worn_n": "Porți {n} din {total}"
+  "set_worn_n": "Porți {n} din {total}",
+  "stats_col_level": "Nivel",
+  "stats_col_attempts": "Încercări",
+  "stats_col_wins": "Victorii",
+  "stats_col_stars": "Cele mai bune stele (sau sărit)",
+  "stats_col_time": "Timp pe nivel",
+  "stats_col_help": "Ajutor: indicii, +3 piese, ușurare",
+  "stats_empty": "Aici vor apărea nivelurile pe care le începi"
 }

@@ -390,9 +390,6 @@
   "world.valley": "Vadi",
   "stats_passed": "Keçildi: {n}/{total}",
   "stats_attempts_time": "Cəhd: {n}   Vaxt: {time}",
-  "stats_header": "Sv Cəhd  Qəl.  Ulduz   Vaxt   Kömək",
-  "stats_skipped": "keç.",
-  "stats_more_above": "   … yuxarıda daha {n}",
   "copy": "Kopyala",
   "copied": "Kopyalandı — pleytest çatına göndər",
   "copy_failed": "Alınmadı — mətni seç və əl ilə kopyala",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Alışları təsdiqlə: yalnız bahalılar",
   "set_count": "{n}/{total}",
   "set_wear_owned": "Olanları geyin ({n}/{total})",
-  "set_worn_n": "Geyinildi: {n}/{total}"
+  "set_worn_n": "Geyinildi: {n}/{total}",
+  "stats_col_level": "Səviyyə",
+  "stats_col_attempts": "Cəhdlər",
+  "stats_col_wins": "Qələbələr",
+  "stats_col_stars": "Ən yaxşı ulduzlar (və ya keçilib)",
+  "stats_col_time": "Səviyyədə vaxt",
+  "stats_col_help": "Kömək: ipucları, +3 plitə, yüngülləşmə",
+  "stats_empty": "Başladığın səviyyələr burada görünəcək"
 }

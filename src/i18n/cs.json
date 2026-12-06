@@ -390,9 +390,6 @@
   "world.valley": "Údolí",
   "stats_passed": "Splněno: {n} z {total}",
   "stats_attempts_time": "Pokusy: {n}   Čas: {time}",
-  "stats_header": "Úr Pokusy Výhry Hvězdy  Čas    Pomoc",
-  "stats_skipped": "přes.",
-  "stats_more_above": "   … ještě {n} výš",
   "copy": "Kopírovat",
   "copied": "Zkopírováno — pošli to do chatu testu",
   "copy_failed": "Nepovedlo se — označ text a zkopíruj ho ručně",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Potvrzovat nákupy: jen drahé",
   "set_count": "{n} z {total}",
   "set_wear_owned": "Obléct, co máš ({n}/{total})",
-  "set_worn_n": "Oblečeno {n} z {total}"
+  "set_worn_n": "Oblečeno {n} z {total}",
+  "stats_col_level": "Úroveň",
+  "stats_col_attempts": "Pokusy",
+  "stats_col_wins": "Výhry",
+  "stats_col_stars": "Nejlepší hvězdy (nebo přeskočeno)",
+  "stats_col_time": "Čas v úrovni",
+  "stats_col_help": "Pomoc: nápovědy, +3 dlaždice, ulehčení",
+  "stats_empty": "Tady se objeví úrovně, které začneš"
 }

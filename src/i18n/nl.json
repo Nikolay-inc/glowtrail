@@ -390,9 +390,6 @@
   "world.valley": "Het Dal",
   "stats_passed": "Gehaald: {n} van {total}",
   "stats_attempts_time": "Pogingen: {n}   Tijd: {time}",
-  "stats_header": "Lv Pog.  Winst Sterren Tijd  Hulp",
-  "stats_skipped": "overg.",
-  "stats_more_above": "   … nog {n} hierboven",
   "copy": "Kopiëren",
   "copied": "Gekopieerd — stuur het naar de playtest-chat",
   "copy_failed": "Dat lukte niet — selecteer de tekst en kopieer hem zelf",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Aankopen bevestigen: alleen dure",
   "set_count": "{n} van {total}",
   "set_wear_owned": "Wat je hebt aandoen ({n}/{total})",
-  "set_worn_n": "{n} van {total} aan"
+  "set_worn_n": "{n} van {total} aan",
+  "stats_col_level": "Level",
+  "stats_col_attempts": "Pogingen",
+  "stats_col_wins": "Gewonnen",
+  "stats_col_stars": "Beste sterren (of overgeslagen)",
+  "stats_col_time": "Tijd in het level",
+  "stats_col_help": "Hulp: hints, +3 tegels, verlichting",
+  "stats_empty": "Hier verschijnen levels die je begint"
 }

@@ -390,9 +390,6 @@
   "world.valley": "Аңғар",
   "stats_passed": "Өтті: {n} / {total}",
   "stats_attempts_time": "Әрекет: {n}   Уақыт: {time}",
-  "stats_header": "Дң Әрек  Жең   Жұлд    Уақыт  Көм",
-  "stats_skipped": "өтк.",
-  "stats_more_above": "   … жоғарыда тағы {n}",
   "copy": "Көшіру",
   "copied": "Көшірілді — плейтест чатына жібер",
   "copy_failed": "Болмады — мәтінді белгілеп, қолмен көшір",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Сатып алуды растау: тек қымбаттарын",
   "set_count": "{n} / {total}",
   "set_wear_owned": "Барларын кию ({n}/{total})",
-  "set_worn_n": "Киілді: {n} / {total}"
+  "set_worn_n": "Киілді: {n} / {total}",
+  "stats_col_level": "Деңгей",
+  "stats_col_attempts": "Әрекеттер",
+  "stats_col_wins": "Жеңістер",
+  "stats_col_stars": "Үздік жұлдыздар (немесе өткізілген)",
+  "stats_col_time": "Деңгейдегі уақыт",
+  "stats_col_help": "Көмек: кеңестер, +3 тақташа, жеңілдету",
+  "stats_empty": "Бастаған деңгейлерің осында шығады"
 }

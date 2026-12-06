@@ -390,9 +390,6 @@
   "world.valley": "The Valley",
   "stats_passed": "Cleared: {n} of {total}",
   "stats_attempts_time": "Tries: {n}   Time: {time}",
-  "stats_header": "Lv Tries  Wins  Stars   Time   Help",
-  "stats_skipped": "skip.",
-  "stats_more_above": "   … {n} more above",
   "copy": "Copy",
   "copied": "Copied — send it to the playtest chat",
   "copy_failed": "Didn't work — select the text and copy it manually",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Confirm purchases: pricey only",
   "set_count": "{n} of {total}",
   "set_wear_owned": "Wear owned ({n}/{total})",
-  "set_worn_n": "Wearing {n} of {total}"
+  "set_worn_n": "Wearing {n} of {total}",
+  "stats_col_level": "Level",
+  "stats_col_attempts": "Tries",
+  "stats_col_wins": "Wins",
+  "stats_col_stars": "Best stars (or “skipped”)",
+  "stats_col_time": "Time on the level",
+  "stats_col_help": "Help: hints, +3 tiles, easing",
+  "stats_empty": "Levels you start will show up here"
 }

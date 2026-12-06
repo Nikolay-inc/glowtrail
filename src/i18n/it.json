@@ -390,9 +390,6 @@
   "world.valley": "La Valle",
   "stats_passed": "Superati: {n} su {total}",
   "stats_attempts_time": "Tentativi: {n}   Tempo: {time}",
-  "stats_header": "Lv Prove  Vitt  Stelle  Tempo  Aiuti",
-  "stats_skipped": "salt.",
-  "stats_more_above": "   … altri {n} sopra",
   "copy": "Copia",
   "copied": "Copiato: invialo nella chat del playtest",
   "copy_failed": "Non ha funzionato: seleziona il testo e copialo a mano",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Conferma acquisti: solo i cari",
   "set_count": "{n} su {total}",
   "set_wear_owned": "Indossa i capi che hai ({n}/{total})",
-  "set_worn_n": "Indossati {n} su {total}"
+  "set_worn_n": "Indossati {n} su {total}",
+  "stats_col_level": "Livello",
+  "stats_col_attempts": "Tentativi",
+  "stats_col_wins": "Vittorie",
+  "stats_col_stars": "Stelle migliori (o saltato)",
+  "stats_col_time": "Tempo nel livello",
+  "stats_col_help": "Aiuti: suggerimenti, +3 tessere, facilitazione",
+  "stats_empty": "Qui compariranno i livelli che inizi"
 }

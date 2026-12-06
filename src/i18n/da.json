@@ -390,9 +390,6 @@
   "world.valley": "Dalen",
   "stats_passed": "Klaret: {n} af {total}",
   "stats_attempts_time": "Forsøg: {n}   Tid: {time}",
-  "stats_header": "Bn Forsøg Sejre Stjern  Tid   Hjælp",
-  "stats_skipped": "sprunget",
-  "stats_more_above": "   … {n} mere ovenfor",
   "copy": "Kopiér",
   "copied": "Kopieret — send det til playtest-chatten",
   "copy_failed": "Det virkede ikke — markér teksten og kopiér den selv",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Bekræft køb: kun dyre",
   "set_count": "{n} af {total}",
   "set_wear_owned": "Tag dine ting på ({n}/{total})",
-  "set_worn_n": "{n} af {total} på"
+  "set_worn_n": "{n} af {total} på",
+  "stats_col_level": "Bane",
+  "stats_col_attempts": "Forsøg",
+  "stats_col_wins": "Sejre",
+  "stats_col_stars": "Bedste stjerner (eller sprunget over)",
+  "stats_col_time": "Tid på banen",
+  "stats_col_help": "Hjælp: hints, +3 brikker, lettelse",
+  "stats_empty": "Her vises baner, du starter"
 }

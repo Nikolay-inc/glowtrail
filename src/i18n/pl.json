@@ -390,9 +390,6 @@
   "world.valley": "Dolina",
   "stats_passed": "Ukończone: {n} z {total}",
   "stats_attempts_time": "Próby: {n}   Czas: {time}",
-  "stats_header": "Pz Próby  Wygr  Gwiazd  Czas   Pomoc",
-  "stats_skipped": "pom.",
-  "stats_more_above": "   … jeszcze {n} wyżej",
   "copy": "Kopiuj",
   "copied": "Skopiowano — wyślij na czat testów",
   "copy_failed": "Nie udało się — zaznacz tekst i skopiuj go ręcznie",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Potwierdzaj zakupy: tylko drogie",
   "set_count": "{n} z {total}",
   "set_wear_owned": "Załóż posiadane ({n}/{total})",
-  "set_worn_n": "Założono {n} z {total}"
+  "set_worn_n": "Założono {n} z {total}",
+  "stats_col_level": "Poziom",
+  "stats_col_attempts": "Próby",
+  "stats_col_wins": "Wygrane",
+  "stats_col_stars": "Najlepsze gwiazdki (lub pominięty)",
+  "stats_col_time": "Czas na poziomie",
+  "stats_col_help": "Pomoc: podpowiedzi, +3 płytki, ułatwienie",
+  "stats_empty": "Tu pojawią się poziomy, które zaczniesz"
 }

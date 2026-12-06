@@ -390,9 +390,6 @@
   "world.valley": "Dolina",
   "stats_passed": "Rešeno: {n} od {total}",
   "stats_attempts_time": "Poskusi: {n}   Čas: {time}",
-  "stats_header": "St Posk.  Zmag  Zvezd   Čas    Pomoč",
-  "stats_skipped": "presk.",
-  "stats_more_above": "   … še {n} zgoraj",
   "copy": "Kopiraj",
   "copied": "Kopirano — pošlji v klepet testiranja",
   "copy_failed": "Ni uspelo — označi besedilo in ga kopiraj ročno",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Potrjuj nakupe: le drage",
   "set_count": "{n} od {total}",
   "set_wear_owned": "Obleci, kar imaš ({n}/{total})",
-  "set_worn_n": "Oblečeno {n} od {total}"
+  "set_worn_n": "Oblečeno {n} od {total}",
+  "stats_col_level": "Stopnja",
+  "stats_col_attempts": "Poskusi",
+  "stats_col_wins": "Zmage",
+  "stats_col_stars": "Najboljše zvezdice (ali preskočeno)",
+  "stats_col_time": "Čas na stopnji",
+  "stats_col_help": "Pomoč: namigi, +3 ploščice, olajšava",
+  "stats_empty": "Tu se bodo pokazale stopnje, ki jih začneš"
 }

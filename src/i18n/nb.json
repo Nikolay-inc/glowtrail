@@ -390,9 +390,6 @@
   "world.valley": "Dalen",
   "stats_passed": "Klart: {n} av {total}",
   "stats_attempts_time": "Forsøk: {n}   Tid: {time}",
-  "stats_header": "Nv Forsøk Seier Stjr.   Tid  Hjelp",
-  "stats_skipped": "hopp.",
-  "stats_more_above": "   … {n} til ovenfor",
   "copy": "Kopier",
   "copied": "Kopiert — send det til spilltest-chatten",
   "copy_failed": "Det gikk ikke — merk teksten og kopier den manuelt",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Bekreft kjøp: bare dyre",
   "set_count": "{n} av {total}",
   "set_wear_owned": "Ta på det du har ({n}/{total})",
-  "set_worn_n": "{n} av {total} på"
+  "set_worn_n": "{n} av {total} på",
+  "stats_col_level": "Nivå",
+  "stats_col_attempts": "Forsøk",
+  "stats_col_wins": "Seire",
+  "stats_col_stars": "Beste stjerner (eller hoppet over)",
+  "stats_col_time": "Tid på nivået",
+  "stats_col_help": "Hjelp: hint, +3 brikker, lettelse",
+  "stats_empty": "Her vises nivåer du starter"
 }

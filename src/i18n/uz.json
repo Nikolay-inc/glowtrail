@@ -390,9 +390,6 @@
   "world.valley": "Vodiy",
   "stats_passed": "Oʻtildi: {n} / {total}",
   "stats_attempts_time": "Urinish: {n}   Vaqt: {time}",
-  "stats_header": "Bq Urin  Gʻal  Yulduz  Vaqt  Yordam",
-  "stats_skipped": "oʻtk.",
-  "stats_more_above": "   … yuqorida yana {n}",
   "copy": "Nusxalash",
   "copied": "Nusxalandi — uni pleytest chatiga yubor",
   "copy_failed": "Boʻlmadi — matnni belgilab, qoʻlda nusxala",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Xaridni tasdiqlash: faqat qimmatlar",
   "set_count": "{n} / {total}",
   "set_wear_owned": "Borlarini kiyish ({n}/{total})",
-  "set_worn_n": "Kiyildi: {n} / {total}"
+  "set_worn_n": "Kiyildi: {n} / {total}",
+  "stats_col_level": "Bosqich",
+  "stats_col_attempts": "Urinishlar",
+  "stats_col_wins": "Gʻalabalar",
+  "stats_col_stars": "Eng yaxshi yulduzlar (yoki oʻtkazilgan)",
+  "stats_col_time": "Bosqichdagi vaqt",
+  "stats_col_help": "Yordam: maslahatlar, +3 plitka, yengillik",
+  "stats_empty": "Boshlagan bosqichlaring shu yerda chiqadi"
 }

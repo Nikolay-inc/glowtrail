@@ -390,9 +390,6 @@
   "world.valley": "Slėnis",
   "stats_passed": "Įveikta: {n} iš {total}",
   "stats_attempts_time": "Bandymai: {n}   Laikas: {time}",
-  "stats_header": "Lg Band. Perg. Žvaig. Laikas Pagal.",
-  "stats_skipped": "prl.",
-  "stats_more_above": "   … dar {n} aukščiau",
   "copy": "Kopijuoti",
   "copied": "Nukopijuota — nusiųsk į testuotojų pokalbį",
   "copy_failed": "Nepavyko — pažymėk tekstą ir nukopijuok ranka",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Patvirtinti pirkinius: tik brangius",
   "set_count": "{n} iš {total}",
   "set_wear_owned": "Apsirengti turimais ({n}/{total})",
-  "set_worn_n": "Apsirengta {n} iš {total}"
+  "set_worn_n": "Apsirengta {n} iš {total}",
+  "stats_col_level": "Lygis",
+  "stats_col_attempts": "Bandymai",
+  "stats_col_wins": "Pergalės",
+  "stats_col_stars": "Geriausios žvaigždės (arba praleista)",
+  "stats_col_time": "Laikas lygyje",
+  "stats_col_help": "Pagalba: užuominos, +3 plytelės, palengvinimas",
+  "stats_empty": "Čia atsiras lygiai, kuriuos pradėsi"
 }

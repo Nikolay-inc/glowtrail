@@ -390,9 +390,6 @@
   "world.valley": "Ieleja",
   "stats_passed": "Izieti: {n} no {total}",
   "stats_attempts_time": "Mēģinājumi: {n}   Laiks: {time}",
-  "stats_header": "Lī Mēģ.  Uzv.  Zvaigz. Laiks  Palīdz.",
-  "stats_skipped": "izl.",
-  "stats_more_above": "   … vēl {n} augstāk",
   "copy": "Kopēt",
   "copied": "Nokopēts — nosūti to testa čatā",
   "copy_failed": "Neizdevās — iezīmē tekstu un nokopē pats",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Apstiprināt pirkumus: tikai dārgos",
   "set_count": "{n} no {total}",
   "set_wear_owned": "Uzvilkt esošās ({n}/{total})",
-  "set_worn_n": "Uzvilkts {n} no {total}"
+  "set_worn_n": "Uzvilkts {n} no {total}",
+  "stats_col_level": "Līmenis",
+  "stats_col_attempts": "Mēģinājumi",
+  "stats_col_wins": "Uzvaras",
+  "stats_col_stars": "Labākās zvaigznes (vai izlaists)",
+  "stats_col_time": "Laiks līmenī",
+  "stats_col_help": "Palīdzība: padomi, +3 flīzes, atvieglojums",
+  "stats_empty": "Šeit parādīsies līmeņi, ko sāksi"
 }

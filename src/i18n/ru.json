@@ -390,9 +390,6 @@
   "world.valley": "Долина",
   "stats_passed": "Пройдено: {n} из {total}",
   "stats_attempts_time": "Попыток: {n}   Время: {time}",
-  "stats_header": "Ур Попыт Побед Звёзды  Время Помощь",
-  "stats_skipped": "проп.",
-  "stats_more_above": "   … ещё {n} выше",
   "copy": "Скопировать",
   "copied": "Скопировано — отправь в чат плейтеста",
   "copy_failed": "Не получилось — выдели текст и скопируй вручную",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Подтверждать покупки: только дорогие",
   "set_count": "{n} из {total}",
   "set_wear_owned": "Надеть имеющиеся ({n}/{total})",
-  "set_worn_n": "Надето {n} из {total}"
+  "set_worn_n": "Надето {n} из {total}",
+  "stats_col_level": "Уровень",
+  "stats_col_attempts": "Попытки",
+  "stats_col_wins": "Победы",
+  "stats_col_stars": "Лучшие звёзды (или «пропущен»)",
+  "stats_col_time": "Время в уровне",
+  "stats_col_help": "Помощь: подсказки, +3 плитки, облегчение",
+  "stats_empty": "Здесь появятся уровни, которые ты начнёшь"
 }

@@ -390,9 +390,6 @@
   "world.valley": "O Vale",
   "stats_passed": "Superados: {n} de {total}",
   "stats_attempts_time": "Tentativas: {n}   Tempo: {time}",
-  "stats_header": "Nv Tent. Vit.  Estr.  Tempo  Ajuda",
-  "stats_skipped": "salt.",
-  "stats_more_above": "   … mais {n} acima",
   "copy": "Copiar",
   "copied": "Copiado: envia para o chat do teste",
   "copy_failed": "Não resultou: seleciona o texto e copia-o à mão",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Confirmar compras: só as caras",
   "set_count": "{n} de {total}",
   "set_wear_owned": "Vestir o que tenho ({n}/{total})",
-  "set_worn_n": "A usar {n} de {total}"
+  "set_worn_n": "A usar {n} de {total}",
+  "stats_col_level": "Nível",
+  "stats_col_attempts": "Tentativas",
+  "stats_col_wins": "Vitórias",
+  "stats_col_stars": "Melhores estrelas (ou saltado)",
+  "stats_col_time": "Tempo no nível",
+  "stats_col_help": "Ajuda: pistas, +3 peças, facilitação",
+  "stats_empty": "Os níveis que começares aparecem aqui"
 }

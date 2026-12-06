@@ -390,9 +390,6 @@
   "world.valley": "La Vallée",
   "stats_passed": "Réussis : {n} sur {total}",
   "stats_attempts_time": "Essais : {n}   Temps : {time}",
-  "stats_header": "Nv Essai Vict  Étoil   Temps  Aide",
-  "stats_skipped": "passé",
-  "stats_more_above": "   … {n} de plus au-dessus",
   "copy": "Copier",
   "copied": "Copié — envoie-le dans le chat du playtest",
   "copy_failed": "Ça n'a pas marché — sélectionne le texte et copie-le à la main",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Confirmer les achats : chers seulement",
   "set_count": "{n} sur {total}",
   "set_wear_owned": "Porter ce que j’ai ({n}/{total})",
-  "set_worn_n": "{n} sur {total} portés"
+  "set_worn_n": "{n} sur {total} portés",
+  "stats_col_level": "Niveau",
+  "stats_col_attempts": "Essais",
+  "stats_col_wins": "Victoires",
+  "stats_col_stars": "Meilleures étoiles (ou passé)",
+  "stats_col_time": "Temps sur le niveau",
+  "stats_col_help": "Aide : indices, +3 tuiles, allègement",
+  "stats_empty": "Les niveaux que tu commences apparaîtront ici"
 }

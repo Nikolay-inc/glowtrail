@@ -390,9 +390,6 @@
   "world.valley": "Dalen",
   "stats_passed": "Klarade: {n} av {total}",
   "stats_attempts_time": "Försök: {n}   Tid: {time}",
-  "stats_header": "Nv Försök Vinst Stjärn  Tid   Hjälp",
-  "stats_skipped": "hopp.",
-  "stats_more_above": "   … {n} till ovanför",
   "copy": "Kopiera",
   "copied": "Kopierat – skicka det till speltestchatten",
   "copy_failed": "Det gick inte – markera texten och kopiera den själv",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Bekräfta köp: bara dyra",
   "set_count": "{n} av {total}",
   "set_wear_owned": "Ta på det du har ({n}/{total})",
-  "set_worn_n": "{n} av {total} på"
+  "set_worn_n": "{n} av {total} på",
+  "stats_col_level": "Nivå",
+  "stats_col_attempts": "Försök",
+  "stats_col_wins": "Vinster",
+  "stats_col_stars": "Bästa stjärnor (eller hoppad)",
+  "stats_col_time": "Tid på nivån",
+  "stats_col_help": "Hjälp: ledtrådar, +3 brickor, lättnad",
+  "stats_empty": "Här visas nivåer som du börjar"
 }

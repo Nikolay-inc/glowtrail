@@ -390,9 +390,6 @@
   "world.valley": "A Völgy",
   "stats_passed": "Teljesítve: {n}/{total}",
   "stats_attempts_time": "Próbák: {n}   Idő: {time}",
-  "stats_header": "Pá Próba Nyer  Csill   Idő   Segít",
-  "stats_skipped": "kihagy.",
-  "stats_more_above": "   … még {n} feljebb",
   "copy": "Másolás",
   "copied": "Kimásolva — küldd el a teszt csetbe",
   "copy_failed": "Nem sikerült — jelöld ki és másold kézzel",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Vásárlás megerősítése: csak drágánál",
   "set_count": "{n}/{total}",
   "set_wear_owned": "Meglévők fel ({n}/{total})",
-  "set_worn_n": "Rajtad: {n}/{total}"
+  "set_worn_n": "Rajtad: {n}/{total}",
+  "stats_col_level": "Pálya",
+  "stats_col_attempts": "Próbák",
+  "stats_col_wins": "Nyert",
+  "stats_col_stars": "Legjobb csillag (vagy átugorva)",
+  "stats_col_time": "Idő a pályán",
+  "stats_col_help": "Segítség: tippek, +3 lapka, könnyítés",
+  "stats_empty": "Itt jelennek meg az elkezdett pályák"
 }

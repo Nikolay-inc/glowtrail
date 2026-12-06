@@ -390,9 +390,6 @@
   "world.valley": "ხეობა",
   "stats_passed": "გავლილია: {n} / {total}",
   "stats_attempts_time": "ცდები: {n}   დრო: {time}",
-  "stats_header": "დნ ცდა   მოგ.  ვარსკ. დრო    დახმ.",
-  "stats_skipped": "გამოტ.",
-  "stats_more_above": "   … კიდევ {n} ზემოთ",
   "copy": "კოპირება",
   "copied": "დაკოპირდა — გაგზავნე პლეიტესტის ჩატში",
   "copy_failed": "ვერ მოხერხდა — მონიშნე ტექსტი და ხელით დააკოპირე",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "ყიდვის დადასტურება: მხოლოდ ძვირი",
   "set_count": "{n} / {total}",
   "set_wear_owned": "არსებულის ჩაცმა ({n}/{total})",
-  "set_worn_n": "ჩაცმულია {n} / {total}"
+  "set_worn_n": "ჩაცმულია {n} / {total}",
+  "stats_col_level": "დონე",
+  "stats_col_attempts": "ცდები",
+  "stats_col_wins": "მოგებები",
+  "stats_col_stars": "საუკეთესო ვარსკვლავები (ან გამოტოვებული)",
+  "stats_col_time": "დრო დონეზე",
+  "stats_col_help": "დახმარება: მინიშნებები, +3 ფილა, შემსუბუქება",
+  "stats_empty": "აქ გამოჩნდება დონეები, რომლებსაც დაიწყებ"
 }

@@ -390,9 +390,6 @@
   "world.valley": "Κοιλάδα",
   "stats_passed": "Πέρασες: {n} από {total}",
   "stats_attempts_time": "Προσπάθειες: {n}   Χρόνος: {time}",
-  "stats_header": "Πσ Προσπ  Νίκη  Αστέρ   Χρόν   Βοήθ",
-  "stats_skipped": "παρ.",
-  "stats_more_above": "   … άλλες {n} πιο πάνω",
   "copy": "Αντιγραφή",
   "copied": "Αντιγράφηκε — στείλ' το στη συνομιλία των δοκιμών",
   "copy_failed": "Δεν πέτυχε — επίλεξε το κείμενο και αντέγραψέ το μόνος σου",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Επιβεβαίωση αγορών: μόνο ακριβές",
   "set_count": "{n} από {total}",
   "set_wear_owned": "Φόρεσε όσα έχεις ({n}/{total})",
-  "set_worn_n": "Φοράς {n} από {total}"
+  "set_worn_n": "Φοράς {n} από {total}",
+  "stats_col_level": "Πίστα",
+  "stats_col_attempts": "Προσπάθειες",
+  "stats_col_wins": "Νίκες",
+  "stats_col_stars": "Καλύτερα αστέρια (ή παράλειψη)",
+  "stats_col_time": "Χρόνος στην πίστα",
+  "stats_col_help": "Βοήθεια: υποδείξεις, +3 πλακίδια, διευκόλυνση",
+  "stats_empty": "Εδώ θα εμφανιστούν οι πίστες που ξεκινάς"
 }

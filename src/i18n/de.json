@@ -390,9 +390,6 @@
   "world.valley": "Das Tal",
   "stats_passed": "Geschafft: {n} von {total}",
   "stats_attempts_time": "Versuche: {n}   Zeit: {time}",
-  "stats_header": "Lv Vers.  Siege Sterne  Zeit   Hilfe",
-  "stats_skipped": "übersp.",
-  "stats_more_above": "   … noch {n} weiter oben",
   "copy": "Kopieren",
   "copied": "Kopiert – schick es in den Playtest-Chat",
   "copy_failed": "Hat nicht geklappt – markiere den Text und kopiere ihn von Hand",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Käufe bestätigen: nur teure",
   "set_count": "{n} von {total}",
   "set_wear_owned": "Vorhandenes anziehen ({n}/{total})",
-  "set_worn_n": "{n} von {total} angezogen"
+  "set_worn_n": "{n} von {total} angezogen",
+  "stats_col_level": "Level",
+  "stats_col_attempts": "Versuche",
+  "stats_col_wins": "Siege",
+  "stats_col_stars": "Beste Sterne (oder übersprungen)",
+  "stats_col_time": "Zeit im Level",
+  "stats_col_help": "Hilfe: Tipps, +3 Plättchen, Erleichterung",
+  "stats_empty": "Hier erscheinen Level, die du beginnst"
 }

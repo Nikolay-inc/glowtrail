@@ -390,9 +390,6 @@
   "world.valley": "Org",
   "stats_passed": "Läbitud: {n}/{total}",
   "stats_attempts_time": "Katseid: {n}   Aeg: {time}",
-  "stats_header": "Ts Katsed Võidud Tähed  Aeg   Abi",
-  "stats_skipped": "vah.",
-  "stats_more_above": "   … veel {n} ülal",
   "copy": "Kopeeri",
   "copied": "Kopeeritud — saada see testijate vestlusse",
   "copy_failed": "Ei õnnestunud — vali tekst ja kopeeri käsitsi",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Kinnita oste: ainult kalleid",
   "set_count": "{n}/{total}",
   "set_wear_owned": "Kanna olemasolevaid ({n}/{total})",
-  "set_worn_n": "Seljas {n}/{total}"
+  "set_worn_n": "Seljas {n}/{total}",
+  "stats_col_level": "Tase",
+  "stats_col_attempts": "Katsed",
+  "stats_col_wins": "Võidud",
+  "stats_col_stars": "Parimad tähed (või vahele jäetud)",
+  "stats_col_time": "Aeg tasemel",
+  "stats_col_help": "Abi: vihjed, +3 plaati, kergendus",
+  "stats_empty": "Siia ilmuvad tasemed, mida alustad"
 }

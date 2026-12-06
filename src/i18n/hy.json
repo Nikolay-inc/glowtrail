@@ -390,9 +390,6 @@
   "world.valley": "Հովիտ",
   "stats_passed": "Անցած: {n} / {total}",
   "stats_attempts_time": "Փորձեր: {n}   Ժամանակ: {time}",
-  "stats_header": "Մկ Փորձ   Հաղթ  Աստղ    Ժամ    Օգն.",
-  "stats_skipped": "բաց.",
-  "stats_more_above": "   … ևս {n} վերևում",
   "copy": "Պատճենել",
   "copied": "Պատճենված է — ուղարկիր թեստավորման չատ",
   "copy_failed": "Չստացվեց՝ նշիր տեքստը և պատճենիր ձեռքով",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Հաստատել գնումները՝ միայն թանկերը",
   "set_count": "{n} / {total}",
   "set_wear_owned": "Հագնել եղածները ({n}/{total})",
-  "set_worn_n": "Հագած է {n} / {total}"
+  "set_worn_n": "Հագած է {n} / {total}",
+  "stats_col_level": "Մակարդակ",
+  "stats_col_attempts": "Փորձեր",
+  "stats_col_wins": "Հաղթանակներ",
+  "stats_col_stars": "Լավագույն աստղեր (կամ բաց թողնված)",
+  "stats_col_time": "Ժամանակ մակարդակում",
+  "stats_col_help": "Օգնություն՝ հուշումներ, +3 սալիկ, թեթևացում",
+  "stats_empty": "Այստեղ կհայտնվեն քո սկսած մակարդակները"
 }

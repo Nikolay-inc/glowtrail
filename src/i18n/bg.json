@@ -390,9 +390,6 @@
   "world.valley": "Долината",
   "stats_passed": "Минати: {n} от {total}",
   "stats_attempts_time": "Опити: {n}   Време: {time}",
-  "stats_header": "Нв Опити Поб.  Звезди Време Помощ",
-  "stats_skipped": "проп.",
-  "stats_more_above": "   … още {n} по-горе",
   "copy": "Копирай",
   "copied": "Копирано — прати го в чата на плейтеста",
   "copy_failed": "Не стана — маркирай текста и го копирай ръчно",
@@ -999,5 +996,12 @@
   "set_confirm_buys_expensive": "Потвърждавай покупки: само скъпи",
   "set_count": "{n} от {total}",
   "set_wear_owned": "Облечи наличните ({n}/{total})",
-  "set_worn_n": "Облечени {n} от {total}"
+  "set_worn_n": "Облечени {n} от {total}",
+  "stats_col_level": "Ниво",
+  "stats_col_attempts": "Опити",
+  "stats_col_wins": "Победи",
+  "stats_col_stars": "Най-добри звезди (или пропуснато)",
+  "stats_col_time": "Време в нивото",
+  "stats_col_help": "Помощ: подсказки, +3 плочки, облекчение",
+  "stats_empty": "Тук ще се появят нивата, които започнеш"
 }
