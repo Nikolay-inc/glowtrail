@@ -10,33 +10,50 @@
 // светлячки) + фонари вдоль тропы + логотип «Glowtrail» шрифтом игры.
 //
 // Флаги:
-//   --lang en|ru|uk            язык игры и подписей (по умолчанию en)
+//   --lang en|ru|uk|de|fr|es|it|pt-BR|pt-PT|pl|nl|tr   язык игры и подписей (по умолчанию en); --langs de,fr — несколько подряд
 //   --device phone|tablet-7|tablet-10|iphone-6.9|ipad-13   размер кадра: phone 1080×1920 — Google Play, телефон;
 //                              tablet-7 1080×1920 и tablet-10 1440×2560 — Google Play, планшеты (игра во вьюпорте 600×960
 //                              и 800×1280 CSS-пикселей, кадр вписан в холст 9:16); iphone-6.9 1320×2868; ipad-13 2064×2752
 //   --size WxH                 свой размер холста вместо --device
 //   --view WxH                 вьюпорт игры в CSS-пикселях (по умолчанию — у устройства, иначе пропорции холста)
 //   --out DIR                  папка (по умолчанию artifacts/store/android[/tablet-7|/tablet-10] для Google Play,
-//                              artifacts/store/<device>; язык ≠ en — с суффиксом -<lang>)
+//                              artifacts/store/<device>; язык ≠ en — суффикс у корня: android-de/, android-de/tablet-7/)
+//   --play                     все кадры Google Play разом: телефон, планшеты 7" и 10" и обложка
 //   --only 1,3                 только эти кадры
 //   --feature                  только обложка 1024×500 (feature-graphic.png); --all — кадры и обложка
 //   --raw                      сохранить и «сырые» кадры игры без подписи (<out>/raw/)
 // Порт Vite — 5198 (STORE_PORT).
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 import sharp from 'sharp';
 import { BG_BOTTOM, defs, firefly, glow, hero, hillAndRoad, lantern, stars } from './icon-art';
 
-type Lang = 'en' | 'ru' | 'uk';
+/** Языки кадров: EN/RU/UK и первые восемь новых (de, fr, es, it, pt-BR, pt-PT, pl, nl) + tr — подписи ниже. */
+const SHOT_LANGS = ['en', 'ru', 'uk', 'de', 'fr', 'es', 'it', 'pt-BR', 'pt-PT', 'pl', 'nl', 'tr'] as const;
+type Lang = (typeof SHOT_LANGS)[number];
 const args = process.argv.slice(2);
 const flag = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
+// --langs de,fr и/или --play — несколько прогонов подряд (каждый — своим процессом с одним --lang/--device).
+if (flag('langs') || args.includes('--play')) {
+  const langs = flag('langs')?.split(',') ?? [flag('lang') ?? 'en'];
+  const runs: string[][] = args.includes('--play')
+    ? [['--device', 'phone', '--all'], ['--device', 'tablet-7'], ['--device', 'tablet-10']]
+    : [args.filter((a, i) => !['--langs'].includes(a) && args[i - 1] !== '--langs')];
+  const rest = args.filter((a, i) => !['--langs', '--play', '--lang', '--device', '--all', '--feature'].includes(a) && !['--langs', '--lang', '--device'].includes(args[i - 1]));
+  for (const l of langs)
+    for (const r of runs) {
+      const res = spawnSync('npx', ['vite-node', 'scripts/store-shots.ts', '--', '--lang', l, ...(args.includes('--play') ? [...r, ...rest] : r)], { stdio: 'inherit' });
+      if (res.status !== 0) process.exit(res.status ?? 1);
+    }
+  process.exit(0);
+}
 const lang = (flag('lang') ?? 'en') as Lang;
-if (!['en', 'ru', 'uk'].includes(lang)) throw new Error(`--lang: en, ru или uk (не ${lang})`);
+if (!(SHOT_LANGS as readonly string[]).includes(lang)) throw new Error(`--lang: ${SHOT_LANGS.join(', ')} (не ${lang})`);
 /** Холст кадра, вьюпорт игры (CSS-пиксели; нет — пропорции холста) и папка по умолчанию. */
 const DEVICES: Record<string, { size: [number, number]; view?: [number, number]; dir: string }> = {
   phone: { size: [1080, 1920], dir: 'android' },
@@ -51,7 +68,14 @@ const size = flag('size');
 if (!size && !DEVICES[device]) throw new Error(`--device: ${Object.keys(DEVICES).join(', ')}`);
 const [OW, OH] = size ? size.split('x').map(Number) : DEVICES[device].size;
 const VIEW = flag('view')?.split('x').map(Number) ?? (size ? undefined : DEVICES[device].view);
-const OUT = flag('out') ?? `artifacts/store/${size ? size : DEVICES[device].dir}${lang === 'en' ? '' : `-${lang}`}`;
+// Папка: язык — суффиксом у корня устройства (artifacts/store/android-de/, …/android-de/tablet-7/).
+const outDir = () => {
+  const base = size ? size : DEVICES[device].dir;
+  if (lang === 'en') return `artifacts/store/${base}`;
+  const [root, ...rest] = base.split('/');
+  return `artifacts/store/${[`${root}-${lang}`, ...rest].join('/')}`;
+};
+const OUT = flag('out') ?? outDir();
 const only = flag('only')?.split(',').map(Number);
 const wantFeature = args.includes('--feature') || args.includes('--all');
 const wantShots = !args.includes('--feature') || args.includes('--all');
@@ -62,9 +86,29 @@ const CAPTIONS: Record<Lang, string[]> = {
   en: ['Light the path', 'A new rule every few levels', 'Grow your village', 'Dress up Lumo', 'No timers, no stress', 'Icy Peaks await'],
   ru: ['Освети тропу', 'Новое правило каждые несколько уровней', 'Отстрой свою деревню', 'Наряди Lumo', 'Без таймеров и спешки', 'Впереди — Ледяные вершины'],
   uk: ['Освітли стежку', 'Нове правило кожні кілька рівнів', 'Відбудуй своє село', 'Вбери Lumo', 'Без таймерів і поспіху', 'Попереду — Крижані вершини'],
+  de: ['Erleuchte den Pfad', 'Alle paar Level eine neue Regel', 'Bau dein Dorf auf', 'Style deinen Lumo', 'Ohne Timer, ohne Eile', 'Auf zu den {peaks}'],
+  fr: ['Éclaire le chemin', 'Une nouvelle règle tous les quelques niveaux', 'Rebâtis ton village', 'Habille Lumo', 'Sans chrono ni stress', 'Cap sur les {peaks}'],
+  es: ['Ilumina el camino', 'Una regla nueva cada pocos niveles', 'Reconstruye tu aldea', 'Viste a Lumo', 'Sin temporizadores ni prisas', 'Rumbo a los {peaks}'],
+  it: ['Illumina il sentiero', 'Una nuova regola ogni pochi livelli', 'Ricostruisci il tuo villaggio', 'Vesti Lumo', 'Niente timer, niente fretta', 'Verso le {peaks}'],
+  'pt-BR': ['Ilumine o caminho', 'Uma regra nova a cada poucas fases', 'Reconstrua sua vila', 'Vista o Lumo', 'Sem cronômetro, sem pressa', 'Rumo aos {peaks}'],
+  'pt-PT': ['Ilumina o caminho', 'Uma regra nova a cada poucos níveis', 'Reconstrói a tua aldeia', 'Veste o Lumo', 'Sem cronómetros nem pressa', 'Rumo aos {peaks}'],
+  pl: ['Rozświetl ścieżkę', 'Nowa zasada co kilka poziomów', 'Odbuduj swoją wioskę', 'Ubierz Lumo', 'Bez timerów i pośpiechu', 'Czas na {peaks}'],
+  nl: ['Verlicht het pad', 'Om de paar levels een nieuwe regel', 'Bouw je dorp op', 'Kleed Lumo aan', 'Geen timers, geen haast', 'Op naar de {peaks}'],
+  tr: ['Yolu aydınlat', 'Birkaç bölümde bir yeni kural', 'Köyünü yeniden kur', 'Lumo’yu giydir', 'Zamanlayıcı yok, acele yok', 'Sırada {peaks} var'],
 };
 /** Подзаголовок на обложке (название игры в сторе — «Glowtrail: Light the Path»). */
-const TAGLINE: Record<Lang, string> = { en: 'Light the Path', ru: 'Освети тропу', uk: 'Освітли стежку' };
+const TAGLINE: Record<Lang, string> = {
+  en: 'Light the Path', ru: 'Освети тропу', uk: 'Освітли стежку', de: 'Erleuchte den Pfad', fr: 'Éclaire le chemin', es: 'Ilumina el camino',
+  it: 'Illumina il sentiero', 'pt-BR': 'Ilumine o caminho', 'pt-PT': 'Ilumina o caminho', pl: 'Rozświetl ścieżkę', nl: 'Verlicht het pad', tr: 'Yolu aydınlat',
+};
+
+/** {peaks} в подписи — название мира из перевода игры (world.peaks), чтобы совпадало с картой. */
+const caption = (i: number) => {
+  const c = CAPTIONS[lang][i];
+  if (!c.includes('{peaks}')) return c;
+  const tbl = JSON.parse(readFileSync(`src/i18n/${lang}.json`, 'utf8')) as Record<string, string>;
+  return c.replace('{peaks}', tbl['world.peaks']);
+};
 
 /** Как получить кадр: уровень (номер, сколько ходить) или экран (сцена Phaser и её данные). */
 interface Shot {
@@ -91,11 +135,15 @@ const SHOTS: Shot[] = [
 // ---------------------------------------------------------------------------
 // Общее: шрифт игры и небо
 
-const FONT_FILES = ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'].flatMap((set) => [400, 700].map((w) => ({ set, w })));
-const fontCss = FONT_FILES.map(({ set, w }) => {
-  const b64 = readFileSync(`src/assets/fonts/noto-sans-${set}-${w}-normal.woff2`).toString('base64');
-  return `@font-face{font-family:'Noto Sans';font-weight:${w};src:url(data:font/woff2;base64,${b64}) format('woff2');}`;
-}).join('\n');
+// Те же @font-face, что в игре (src/assets/fonts.css: наборы с unicode-range, Georgian и Armenian — свои семейства),
+// шрифты — встроенными data-URL.
+const fontCss = [...readFileSync('src/assets/fonts.css', 'utf8').matchAll(/@font-face\s*\{([^}]*)\}/g)]
+  .map(([, body]) => {
+    const file = /url\('\.\/fonts\/([^']+)'\)/.exec(body)![1];
+    const b64 = readFileSync(`src/assets/fonts/${file}`).toString('base64');
+    return `@font-face{${body.replace(/url\('[^']+'\)/, `url(data:font/woff2;base64,${b64})`)}}`;
+  })
+  .join('\n');
 
 /** Ночное небо w×h: градиент как у иконки и сцен игры, звёзды, лёгкое сияние сверху. */
 function skySvg(w: number, h: number, seed = 11): string {
@@ -121,6 +169,18 @@ function skySvg(w: number, h: number, seed = 11): string {
 </svg>`;
 }
 
+/** Снимок страницы: на загруженной машине Chromium изредка отвечает «Unable to capture screenshot» — до 3 попыток. */
+async function shoot(page: Page): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await page.screenshot({ type: 'png' });
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      await page.waitForTimeout(1000 * attempt);
+    }
+  }
+}
+
 const dataUrl = (mime: string, buf: Buffer | string) => `data:${mime};base64,${Buffer.from(buf).toString('base64')}`;
 
 /** Снимок HTML-страницы w×h без прозрачности (Google Play: обложка без альфа-канала). */
@@ -130,7 +190,7 @@ async function renderHtml(browser: Browser, html: string, w: number, h: number, 
   await page.setContent(html, { waitUntil: 'load' });
   await page.evaluate('document.fonts.ready.then(() => window.__fit && window.__fit())');
   await page.waitForTimeout(150);
-  const png = await page.screenshot({ type: 'png' });
+  const png = await shoot(page);
   await ctx.close();
   await sharp(png).flatten({ background: BG_BOTTOM }).removeAlpha().png().toFile(file);
   const m = await sharp(file).metadata();
@@ -212,7 +272,7 @@ function shotHtml(caption: string, game: Buffer, w: number, h: number): string {
     html,body{margin:0;width:${w}px;height:${h}px;overflow:hidden;background:${BG_BOTTOM}}
     .sky{position:absolute;inset:0}
     .cap{position:absolute;left:${Math.round(w * 0.06)}px;right:${Math.round(w * 0.06)}px;top:0;height:${L.capH}px;display:flex;align-items:center;justify-content:center}
-    .cap span{font-family:'Noto Sans';font-weight:700;font-size:${fs}px;line-height:1.12;text-align:center;color:#fff1cc;
+    .cap span{font-family:'Noto Sans','Noto Sans Georgian','Noto Sans Armenian';font-weight:700;font-size:${fs}px;line-height:1.12;text-align:center;color:#fff1cc;
       text-shadow:0 0 ${Math.round(fs * 0.3)}px rgba(255,198,92,.8),0 0 ${Math.round(fs * 0.08)}px rgba(255,198,92,.6)}
     .frame{position:absolute;left:${L.fx}px;top:${L.fy}px;width:${L.fw}px;height:${L.fh}px;border-radius:${L.r}px;overflow:hidden;
       box-shadow:0 0 0 ${Math.max(2, Math.round(w / 360))}px rgba(255,214,140,.55),0 0 ${Math.round(w * 0.06)}px rgba(255,190,90,.35),0 ${Math.round(w * 0.02)}px ${Math.round(w * 0.05)}px rgba(0,0,0,.45)}
@@ -320,10 +380,13 @@ async function gameFrame(browser: Browser, shot: Shot, fw: number, fh: number): 
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((s) => localStorage.setItem('glowtrail.save', s), saveFor(shot.id));
   await page.goto(`http://localhost:${PORT}/?lang=${lang}${shot.level ? `&level=${shot.level}` : ''}`);
-  await page.waitForFunction('!!window.game && window.game.scene.getScenes(true).some((s) => s.scene.key !== "Boot")', null, { timeout: 30000 });
+  await page.waitForFunction('!!window.game?.scene?.getScenes && window.game.scene.getScenes(true).some((s) => s.scene.key !== "Boot")', null, { timeout: 30000 });
   if (shot.level) {
     // Карточка цели: ждём и закрываем «Старт» (Enter), как игрок.
-    await page.waitForFunction('!!window.game.scene.getScene("Game")?.goalCard', null, { timeout: 15000 });
+    await page.waitForFunction('!!window.game.scene.getScene("Game")?.goalCard', null, { timeout: 30000 }).catch(async (e) => {
+      const active = await page.evaluate('window.game.scene.getScenes(true).map((s) => s.scene.key).join(", ")');
+      throw new Error(`${shot.id}: нет карточки цели (активны: ${active}; ошибки: ${errors.join('; ') || 'нет'}) — ${(e as Error).message}`);
+    });
     await page.waitForTimeout(500);
     await page.keyboard.press('Enter');
     await page.waitForFunction('!window.game.scene.getScene("Game").goalCard', null, { timeout: 5000 });
@@ -355,7 +418,7 @@ async function gameFrame(browser: Browser, shot: Shot, fw: number, fh: number): 
     return out;
   })()`);
   if ((overlay as string[]).length) errors.push(`поверх кадра: ${(overlay as string[]).join(', ')}`);
-  const png = await page.screenshot({ type: 'png' });
+  const png = await shoot(page);
   await ctx.close();
   if (errors.length) throw new Error(`${shot.id}: ${errors.join('; ')}`);
   return sharp(png).resize(fw, fh, { fit: 'fill', kernel: 'lanczos3' }).png().toBuffer();
@@ -372,9 +435,17 @@ try {
       if (args.includes('--raw')) mkdirSync(`${OUT}/raw`, { recursive: true });
       for (const [i, shot] of SHOTS.entries()) {
         if (only && !only.includes(i + 1)) continue;
-        const frame = await gameFrame(browser, shot, L.fw, L.fh);
+        // Тяжёлый кадр (деревня) на загруженной машине изредка не снимается («Unable to capture screenshot») — до 3 попыток.
+        let frame: Buffer | undefined;
+        for (let attempt = 1; !frame; attempt++) {
+          frame = await gameFrame(browser, shot, L.fw, L.fh).catch((e: Error) => {
+            if (attempt >= 3) throw e;
+            console.log(`  ${shot.id}: повтор (${e.message.split('\n')[0]})`);
+            return undefined;
+          });
+        }
         if (args.includes('--raw')) await sharp(frame).toFile(`${OUT}/raw/${shot.id}.png`);
-        await renderHtml(browser, shotHtml(CAPTIONS[lang][i], frame, OW, OH), OW, OH, `${OUT}/${shot.id}.png`);
+        await renderHtml(browser, shotHtml(caption(i), frame, OW, OH), OW, OH, `${OUT}/${shot.id}.png`);
       }
     } finally {
       stopVite();
