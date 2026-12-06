@@ -4,6 +4,7 @@
 // Для проверки вёрстки у контейнера data 'panel' = {w, h}: i18n-check требует, чтобы надписи были внутри.
 
 import Phaser from 'phaser';
+import { tapTarget } from './tap';
 import { sfx } from '../audio';
 import { pushBack } from '../backNav';
 import { drawIcon, layoutRow, type Button } from './draw';
@@ -55,9 +56,7 @@ export class Modal {
     this.body.add(this.panel);
     this.root.add(this.body);
     // Закрывает только тап, начатый на фоне: палец, уехавший с ползунка или кнопки за край окна, окно не закрывает.
-    let downOnDim = false;
-    this.dim.on('pointerdown', () => (downOnDim = true));
-    if (opts.closable !== false) this.dim.on('pointerup', () => downOnDim && this.close());
+    if (opts.closable !== false) tapTarget(this.dim, () => this.close(), { cursor: false });
     // «Назад» на Android закрывает окно, как крестик; окно без крестика (нужно выбрать) — «Назад» ждёт выбора.
     this.offBack = pushBack(() => opts.closable !== false && this.close());
     this.root.once(Phaser.GameObjects.Events.DESTROY, () => this.offBack());
@@ -157,8 +156,7 @@ export class Modal {
       cg.fillStyle(0x000000, 0.3);
       cg.fillCircle(0, 0, 38);
       drawIcon(cg, 'close', 44, C.icon);
-      const z = this.scene.add.zone(x, cy, 100, 100).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => this.close());
+      const z = tapTarget(this.scene.add.zone(x, cy, 100, 100), () => this.close());
       this.body.add([cg, z]);
     }
     // Не влезает по высоте видимой области — уменьшаем окно целиком.

@@ -82,7 +82,7 @@ function wireRewarded(scene: Phaser.Scene, btn: Button, o: RewardedButtonOpts, f
     },
   });
   btn.once(Phaser.GameObjects.Events.DESTROY, () => poll.remove());
-  btn.on('pointerup', () => {
+  btn.on('tap', () => {
     if (busy || (st !== 'ready' && st !== 'free')) return;
     busy = true;
     btn.setEnabled(false);

@@ -10,6 +10,7 @@ import { backAction, openWindows, popBack } from './backNav';
 import { Account } from './cloud/account';
 import { isNative } from './platform';
 import { SaveService } from './save/SaveService';
+import { noteBack } from './ui/tap';
 
 export const APP_PAUSE = 'app-pause';
 export const APP_RESUME = 'app-resume';
@@ -77,7 +78,11 @@ export function initLifecycle(game: Phaser.Game) {
   void App.addListener('pause', () => pauseApp(game));
   void App.addListener('resume', () => resumeApp(game));
   // Android: «Назад» (и жест predictive back) — закрыть окно → на карту → на карте «Выйти из игры?».
-  void App.addListener('backButton', () => handleBack(game));
+  // Касание, начатое до «Назад», нажатием уже не считается (src/ui/tap.ts): жест от края не открывает окно.
+  void App.addListener('backButton', () => {
+    noteBack();
+    handleBack(game);
+  });
 }
 
 /** Кнопка «Назад» на Android (src/backNav.ts — порядок действий). */

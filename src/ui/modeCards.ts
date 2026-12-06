@@ -3,6 +3,7 @@
 // Значки (фонарик, снежинка, огонёк, луна) — общие с окнами тропы и похода.
 
 import Phaser from 'phaser';
+import { tapTarget } from './tap';
 import { t } from '../i18n';
 import { hikeAvailable, hikeStatus, hikeUnlocked, trailAvailable, trailStatus, trailUnlocked } from '../modes';
 import { C, FONT } from './theme';
@@ -139,10 +140,8 @@ export function addModeCards(scene: Phaser.Scene, cx: number, y: number, depth: 
     bb.lineStyle(4, 0x0b0f27, 1);
     bb.strokeCircle(0, 0, 24);
     badge.add([bb, scene.add.text(0, 1, '!', { fontFamily: FONT, fontSize: '32px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5)]);
-    const zone = scene.add.zone(0, 0, cw, ch).setInteractive({ useHandCursor: true });
-    zone.on('pointerup', (p: Phaser.Input.Pointer) => {
-      // Карта прокручивается свайпом — открываем окно только на тап.
-      if (Math.abs(p.upY - p.downY) > 24) return;
+    // Карта прокручивается свайпом — открываем окно только на тап (src/ui/tap.ts).
+    const zone = tapTarget(scene.add.zone(0, 0, cw, ch), () => {
       scene.tweens.add({ targets: card, scale: 0.96, duration: 70, yoyo: true });
       if (kind === 'trail') onTrail();
       else onHike();

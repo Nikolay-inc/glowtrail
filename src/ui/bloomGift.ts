@@ -3,6 +3,7 @@
 // Работает в любой сцене (экран победы, деревня); окно — src/ui/Modal.ts.
 
 import Phaser from 'phaser';
+import { tapTarget } from './tap';
 import { sfx } from '../audio';
 import { bonusValue } from '../core/economy';
 import { BONUS, buildingDef } from '../core/villageData';
@@ -68,8 +69,7 @@ export function showBloomGift(scene: Phaser.Scene, o: BloomGiftOpts = {}): Modal
       // Название и бонус расцвета — не мельче 13 pt; бонус — числом и значком, как в окне постройки.
       row.add(uiText(scene, x - cw / 2 + 100, -26, name(bid), { w: cw - 120, lines: 1, size: TYPE.caption + 4, color: C.text, bold: true, originX: 0, align: 'left' }));
       if (BONUS[bid]) row.add(smartText(scene, x - cw / 2 + 100, 28, tk(`bonus_value.${BONUS[bid].kind}`, { n: bonusValue(getEconomy(), bid, 3) }), { w: cw - 120, size: TYPE.caption, color: '#9dff5c', bold: true, originX: 0, lines: 1 }));
-      const z = scene.add.zone(x, 0, cw, ch).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => pick(scene, m, bid, o));
+      const z = tapTarget(scene.add.zone(x, 0, cw, ch), () => pick(scene, m, bid, o));
       row.add(z);
     }
     m.add(row, ch, 14);

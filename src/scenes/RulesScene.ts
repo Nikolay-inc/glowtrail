@@ -2,6 +2,7 @@
 // Запускается поверх уровня (перед первым знакомством с элементом) или из меню («Как играть» — все карточки).
 
 import { currentLook } from '../ui/skins';
+import { tapTarget } from '../ui/tap';
 import Phaser from 'phaser';
 import { canPlace, createGame, previewTile, type GameState } from '../core/game';
 import type { TileKind } from '../core/types';
@@ -166,8 +167,8 @@ export class RulesScene extends Phaser.Scene {
     new Button(this, W / 2, y + 65, { w: 520, h: 130, label: last ? t('rule_ok') : t('rule_next'), primary: true, fontSize: TYPE.number, onClick: next });
     y += 130;
     if (link) {
-      const l = text(this, W / 2, y + GAP + 25, t('rule_replay_tutorial'), TYPE.caption, C.textDim, false, { w: TEXT_W, lines: 1 }).setInteractive({ useHandCursor: true });
-      l.on('pointerup', () => {
+      const l = text(this, W / 2, y + GAP + 25, t('rule_replay_tutorial'), TYPE.caption, C.textDim, false, { w: TEXT_W, lines: 1 });
+      tapTarget(l, () => {
         restartTutorial();
         this.scene.stop(this.data0.from);
         this.scene.start('Intro');

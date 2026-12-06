@@ -10,6 +10,7 @@ import { addAurora, addSnowfall, type AuroraHandle, type SnowHandle } from './sn
 import type { TileKind } from '../core/types';
 import { C, FONT, H, W } from './theme';
 import { setFitted, type UITextOpts } from './UIText';
+import { clipInput, pressDown, pressUp } from './tap';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -565,12 +566,17 @@ export class Button extends Phaser.GameObjects.Container {
     this.redraw();
     this.setSize(opts.w, opts.h);
     this.setInteractive({ useHandCursor: true });
-    this.on('pointerdown', () => {
+    // Нажатие — только настоящий тап (src/ui/tap.ts): down и up на этой кнопке, без прокрутки списка и сдвига
+    // пальца, не жест «назад»; в списке — только в его видимой части.
+    clipInput(this);
+    this.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      pressDown(this, p);
       if (!this.enabledState) return;
       scene.tweens.add({ targets: this, scale: 0.92, duration: 70, yoyo: true });
     });
-    this.on('pointerup', () => {
-      if (!this.enabledState) return;
+    this.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (!pressUp(this, p) || !this.enabledState) return;
+      this.emit('tap');
       opts.onClick();
     });
     scene.add.existing(this);

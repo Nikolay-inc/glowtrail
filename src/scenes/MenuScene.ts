@@ -10,6 +10,7 @@
 // снизу — «Играть» и вкладки Карта / Деревня / Магазин / Профиль. Награда дня — окном при открытии.
 // Когда мир открылся впервые — сначала сцена входа в него (ForestIntroScene, PeaksIntroScene), остальные окна потом.
 
+import { manualPress, manualTap, tapTarget, type Press } from '../ui/tap';
 import { t, tk } from '../i18n';
 import { currentLook } from '../ui/skins';
 import Phaser from 'phaser';
@@ -102,7 +103,7 @@ export class MenuScene extends Phaser.Scene {
   /** Низ верхней панели и верх нижней (в координатах раскладки) — карта прокручивается между ними. */
   private hudTop = 0;
   private hudBottom = 0;
-  private drag: { y0: number; map0: number; moved: boolean; lastY: number; lastT: number; v: number } | null = null;
+  private drag: { y0: number; map0: number; moved: boolean; lastY: number; lastT: number; v: number; press: Press } | null = null;
   private velocity = 0;
   private layers = {} as Record<Layer, Phaser.GameObjects.Container>;
   private culled: CullItem[] = [];
@@ -182,14 +183,13 @@ export class MenuScene extends Phaser.Scene {
 
     const profile = getProfile();
     const badge = createAvatarBadge(this, 100, topY, 62, currentLook()).setDepth(21);
-    badge.setSize(140, 140).setInteractive({ useHandCursor: true });
-    badge.on('pointerup', () => this.go('Profile'));
+    badge.setSize(140, 140);
+    tapTarget(badge, () => this.go('Profile'));
     const nameT = this.add
       .text(180, topY, displayName(profile), { fontFamily: FONT, fontSize: '40px', color: C.text, fontStyle: 'bold' })
       .setOrigin(0, 0.5)
-      .setDepth(21)
-      .setInteractive({ useHandCursor: true });
-    nameT.on('pointerup', () => this.go('Profile'));
+      .setDepth(21);
+    tapTarget(nameT, () => this.go('Profile'));
 
     // Название мира и под ним валюты: монеты и свет.
     // Название — мира в середине экрана (меняется при прокрутке, см. updateWorld).
@@ -1263,7 +1263,7 @@ export class MenuScene extends Phaser.Scene {
   private onDown(p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) {
     if (over.length > 0 || this.scene.isPaused()) return; // нажали кнопку панели
     this.velocity = 0;
-    this.drag = { y0: p.worldY, map0: this.map.y, moved: false, lastY: p.worldY, lastT: p.downTime, v: 0 };
+    this.drag = { y0: p.worldY, map0: this.map.y, moved: false, lastY: p.worldY, lastT: p.downTime, v: 0, press: manualPress(p, this.map.y) };
   }
 
   private onMove(p: Phaser.Input.Pointer) {
@@ -1287,7 +1287,8 @@ export class MenuScene extends Phaser.Scene {
       this.velocity = Phaser.Math.Clamp(d.v, -4, 4);
       return;
     }
-    // Тап: ищем кружок уровня под пальцем.
+    // Тап (не отмена, не жест «назад», карта не сдвинулась — src/ui/tap.ts): ищем кружок уровня под пальцем.
+    if (!manualTap(d.press, p, this.map.y)) return;
     const lx = p.worldX;
     const ly = p.worldY - this.map.y;
     const hit = this.nodes.find((n) => n.r > 0 && Math.hypot(n.x - lx, n.y - ly) <= n.r + 24);

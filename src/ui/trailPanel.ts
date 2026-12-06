@@ -7,6 +7,7 @@
 // Всё — по общему стеку окна (Modal).
 
 import Phaser from 'phaser';
+import { tapTarget } from './tap';
 import { ITEM_AT, MILESTONES } from '../core/trail';
 import { getLocale, t } from '../i18n';
 import { trailAdFreeze, trailCoins, trailStatus, type TrailStatus } from '../modes';
@@ -164,8 +165,8 @@ export function showTrailPanel(scene: Phaser.Scene, o: TrailPanelOpts): Modal {
   fg.fillRoundedRect(-58, -32, 116, 64, 32);
   drawSnowflake(fg, -22, 0, 20, s.freezeReady ? 0xcfe6ff : 0x5a6290);
   fz.add([fg, uiText(scene, 22, 0, s.freezeReady ? '1' : '0', { w: 40, size: TYPE.body, color: s.freezeReady ? '#cfe6ff' : C.textDim, bold: true, lines: 1 })]);
-  fz.setSize(116, 64).setInteractive({ useHandCursor: true });
-  fz.on('pointerup', () => freezeTip(scene, m, fz, s.freezeReady));
+  fz.setSize(116, 64);
+  tapTarget(fz, () => freezeTip(scene, m, fz, s.freezeReady));
   m.row([{ obj: streak, w: streak.width * streak.scaleX }, { obj: fz, w: 116 }], 64, SPACE.gap + 8);
   // Сетка шире полей окна (клетки ≥ 44 pt): по 14 pt от края окна.
   const grid = lanternGrid(scene, s, m.w - 2 * 14 * PT * (360 / 390));

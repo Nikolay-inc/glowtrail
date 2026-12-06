@@ -22,6 +22,7 @@ import * as P from '../ui/villagePanels';
 import { BRIDGE_X, drawCrossing, drawRiver, RIVER_HW_BRIDGE, riverShape } from '../ui/villageRiver';
 import { currentView, edgeRows, stretchLayout } from '../ui/viewport';
 import { gestureOf, type Box } from '../ui/gesture';
+import { manualPress, manualTap, tapTarget, type Press } from '../ui/tap';
 
 /** Какая постройка района — мост через реку: долина — мост (5-я), лес — мост-качели (9-я). */
 const BRIDGE_INDEX: Partial<Record<DistrictId, number>> = { valley: 4, forest: 8 };
@@ -171,7 +172,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
   private yTop = 430;
   private rows = villageHeaderRows(0);
   private yBot = 1450;
-  private swipe: { x: number; y: number; t: number } | null = null;
+  private swipe: { x: number; y: number; t: number; press: Press } | null = null;
   /** Режим «Украсить»: выбранный участок (постройка, к которой ближе всего слоты) — его слоты подсвечены. */
   plot: number | null = null;
   /** Раскладка карты района (прямоугольники) — для проверки перекрытий. */
@@ -292,8 +293,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     const valW = 150;
     const label = uiText(this, x0 + 74, cy, t('cozy_level', { n: cz.level }), { w: bw - 74 - valW - CHEST / 2 - 20, lines: 1, size: TYPE.body - 4, color: '#ffffff', bold: true, originX: 0, align: 'left' }).setShadow(0, 2, '#000000', 4, true, true);
     const val = uiText(this, x1 - CHEST / 2 - 14 - valW / 2, cy, `${cz.into}/${cz.step}`, { w: valW, lines: 1, size: TYPE.body - 4, color: '#ffffff', bold: true }).setShadow(0, 2, '#000000', 4, true, true);
-    const zone = this.add.zone(W / 2, cy, W - 2 * EDGE, BAR_H + 30).setInteractive({ useHandCursor: true });
-    zone.on('pointerup', () => P.showCozy(this));
+    const zone = tapTarget(this.add.zone(W / 2, cy, W - 2 * EDGE, BAR_H + 30), () => P.showCozy(this));
     h.add([bar, hg, label, val, zone]);
     const chest = new Button(this, x1, cy - 14, { w: CHEST, h: CHEST, icon: 'chest', primary: cz.pending > 0, onClick: () => P.showCozy(this) });
     h.add(chest);
@@ -334,8 +334,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
       bg.fillRoundedRect(W / 2 - w / 2, y - GOAL_H / 2, w, GOAL_H, GOAL_H / 2);
       bg.lineStyle(3, 0xffb84d, 0.35);
       bg.strokeRoundedRect(W / 2 - w / 2, y - GOAL_H / 2, w, GOAL_H, GOAL_H / 2);
-      const z = this.add.zone(W / 2, y, w, GOAL_H).setInteractive({ useHandCursor: true });
-      z.on('pointerup', onTap);
+      const z = tapTarget(this.add.zone(W / 2, y, w, GOAL_H), () => onTap());
       g.add([bg, label, z]);
     };
     // Награда испытания: расцвет постройки на выбор — главная цель, пока не выбран; нет постройки на 2-м
@@ -431,31 +430,23 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
   private setupSwipe() {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.modal || p.worldY < this.yTop - 120 || p.worldY > this.yBot + 140) return;
-      this.swipe = { x: p.worldX, y: p.worldY, t: this.time.now };
+      this.swipe = { x: p.worldX, y: p.worldY, t: this.time.now, press: manualPress(p) };
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       const s = this.swipe;
       this.swipe = null;
-      if (!s || this.modal) return;
+      // Отмена (системный жест «назад» забирает касание) и касание от края экрана — не свайп и не тап.
+      if (!s || this.modal || p.wasCanceled || s.press.edge) return;
       const g = gestureOf(s, { x: p.worldX, y: p.worldY }, this.time.now - s.t);
       if (g === 'swipe-left' || g === 'swipe-right') return this.switchDistrict(g === 'swipe-left' ? 1 : -1);
       // «Украсить»: тап по пустой земле — подсветить слоты ближайшего участка.
-      if (g === 'tap' && this.editMode && !over.length && districtOpen(this.district)) this.selectPlot(this.nearestBuilding(p.worldX, p.worldY));
+      if (g === 'tap' && manualTap(s.press, p) && this.editMode && !over.length && districtOpen(this.district)) this.selectPlot(this.nearestBuilding(p.worldX, p.worldY));
     });
   }
 
-  /**
-   * Касание было свайпом/сдвигом, а не тапом. Точка касания (downX/downY) — в координатах экрана, отпускания
-   * (worldX/worldY) — мира: сравниваем в мире (на телефоне камера уменьшает раскладку примерно втрое).
-   */
-  private wasSwipe(p: Phaser.Input.Pointer) {
-    const down = this.cameras.main.getWorldPoint(p.downX, p.downY);
-    return gestureOf(down, { x: p.worldX, y: p.worldY }, p.upTime - p.downTime) !== 'tap';
-  }
-
   /** Тап по постройке или её подписи: окно постройки (в режиме «Украсить» — слоты её участка). */
-  private tapBuilding(p: Phaser.Input.Pointer, i: number, open: boolean) {
-    if (this.wasSwipe(p) || this.modal) return;
+  private tapBuilding(i: number, open: boolean) {
+    if (this.modal) return;
     if (!open) return this.lockedTap();
     if (this.editMode) return this.selectPlot(i);
     sfx.tap();
@@ -783,8 +774,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Касание постройки: по рисунку и по подписи (у подписи — своя зона в слое подписей, поверх соседей).
     const artW = Math.max(200, (b.width ?? 220) * sp.s);
     const artH = b.height * sp.s;
-    const zone = this.add.zone(0, -artH / 2, artW, artH + 20).setInteractive({ useHandCursor: true });
-    zone.on('pointerup', (p: Phaser.Input.Pointer) => this.tapBuilding(p, i, open));
+    const zone = tapTarget(this.add.zone(0, -artH / 2, artW, artH + 20), () => this.tapBuilding(i, open));
     c.add(zone);
     // Рисунок (с лопастями; без жителей-силуэтов у входа) — для проверки перекрытий.
     const rr = (b.rotorR ?? 0) * sp.s;
@@ -793,8 +783,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Мост — часть тропинки: знак улицы на нём допустим (road).
     this.boxes.push({ kind: 'art', owner: i, id, x: sp.x - halfW, y: sp.y + top, w: halfW * 2, h: -top + 8, road: this.isBridge(i) });
     const addZone = (lb: Box) => {
-      const lz = this.add.zone(lb.x + lb.w / 2 - lab.x, lb.y + lb.h / 2 - sp.y, lb.w + 24, lb.h + 16).setInteractive({ useHandCursor: true });
-      lz.on('pointerup', (p: Phaser.Input.Pointer) => this.tapBuilding(p, i, open));
+      const lz = tapTarget(this.add.zone(lb.x + lb.w / 2 - lab.x, lb.y + lb.h / 2 - sp.y, lb.w + 24, lb.h + 16), () => this.tapBuilding(i, open));
       lab.add(lz);
     };
     if (labelBox) {
@@ -895,8 +884,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     c.setAlpha(mine ? 1 : this.plot === null ? 0.6 : 0.3);
     if (mine) this.tweens.add({ targets: c, scale: 1.12, duration: 600 + (slot % 4) * 70, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     // Зона касания крупнее кружка (палец).
-    const z = this.add.zone(0, 0, 76, 76).setInteractive({ useHandCursor: true });
-    z.on('pointerup', (ptr: Phaser.Input.Pointer) => !this.wasSwipe(ptr) && !this.modal && P.showDecor(this, slot));
+    const z = tapTarget(this.add.zone(0, 0, 76, 76), () => !this.modal && P.showDecor(this, slot));
     c.add(z);
     this.labels.add(c);
     const R = 25;
@@ -923,8 +911,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
       g.fillRoundedRect((k - 1) * 22 - 8, -24, 16, 12, 4);
     }
     c.add(g);
-    const z = this.add.zone(0, -14, 100, 76).setInteractive({ useHandCursor: true });
-    z.on('pointerup', (ptr: Phaser.Input.Pointer) => !this.wasSwipe(ptr) && !this.modal && P.showStreet(this, i));
+    const z = tapTarget(this.add.zone(0, -14, 100, 76), () => !this.modal && P.showStreet(this, i));
     c.add(z);
     this.labels.add(c);
     this.boxes.push({ kind: 'street', owner: i, id: `street ${i + 1}`, x: p.x - 42, y: p.y - 38, w: 84, h: 60 });

@@ -1260,6 +1260,11 @@ export class GameScene extends Phaser.Scene {
     else this.board.showGhost(this.state, null);
 
     const snapBack = () => this.tweens.add({ targets: pr.card, x: pr.card.homeX, y: pr.card.homeY, duration: 200, ease: 'Back.out' });
+    // Касание отменено (системный жест «назад» забрал палец) — плитка возвращается, ход не делается.
+    if (p.wasCanceled) {
+      snapBack();
+      return;
+    }
 
     if (pr.dragging) {
       // Бросили на конец дороги — плитка ложится; вне зоны — возвращается в лоток.

@@ -2,6 +2,7 @@
 // (Карта / Деревня / Магазин / Профиль), всплывающее сообщение и окно ежедневной награды.
 
 import Phaser from 'phaser';
+import { tapTarget } from './tap';
 import { sfx } from '../audio';
 import { DAILY, nextVillageObject, type DailyReward } from '../core/economy';
 import { bloomGift, claimDaily, cozy, dailyAvailable, dailyDoublable, getEconomy, questsToClaim, wallet } from '../meta';
@@ -128,8 +129,7 @@ export function addTabBar(scene: Phaser.Scene, active: Tab, y: number, go: (key:
     const ig = scene.add.graphics().setPosition(x, y - 18);
     drawTabIcon(ig, t.key, 64, on ? C.primary : C.icon);
     const label = text(scene, x, y + 44, t.label(), 36, on ? '#ffb84d' : C.textDim, on, { w: step - 16 });
-    const zone = scene.add.zone(x, y, step, 170).setInteractive({ useHandCursor: true });
-    zone.on('pointerup', () => {
+    const zone = tapTarget(scene.add.zone(x, y, step, 170), () => {
       if (on) return;
       sfx.tap();
       go(t.key);

@@ -2,6 +2,7 @@
 // и, при первом знакомстве, выбор аватарки из открытых.
 
 import { t } from '../i18n';
+import { tapTarget } from './tap';
 import { DEFAULT_LOOK } from '../core/wardrobe';
 import Phaser from 'phaser';
 import { AVATARS } from '../core/avatars';
@@ -78,8 +79,8 @@ export function showNameDialog(scene: Phaser.Scene, opts: NameDialogOptions) {
     const x0 = W / 2 - ((open.length - 1) * step) / 2;
     open.forEach((a, i) => {
       const c = createAvatarBadge(scene, x0 + i * step, top + 560, 78, { ...DEFAULT_LOOK, color: a.id }, { selected: a.id === selected, animate: a.id === selected });
-      c.setSize(170, 170).setInteractive({ useHandCursor: true });
-      c.on('pointerup', () => {
+      c.setSize(170, 170);
+      tapTarget(c, () => {
         selected = a.id;
         sfx.tap();
         drawBadges();
@@ -122,8 +123,7 @@ export function showNameDialog(scene: Phaser.Scene, opts: NameDialogOptions) {
   // При знакомстве — путь для тех, у кого уже есть аккаунт (прогресс подтянется из облака).
   if (opts.withAvatars && Account.configured && !Account.user) {
     const link = text(scene, W / 2, top + panelH + 70, t('have_account'), 40, C.textDim, false, { w: W - 100 });
-    link.setInteractive({ useHandCursor: true });
-    link.on('pointerup', () => {
+    tapTarget(link, () => {
       skipName();
       close();
       openAuthDialog('login');
