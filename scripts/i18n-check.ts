@@ -307,7 +307,13 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     p.on('console', (m) => m.text().startsWith('[audit]') && process.stdout.write(`  ${m.text()}\n`));
     await p.addInitScript((s) => localStorage.setItem('glowtrail.save', s), JSON.stringify(save));
     await p.goto(`http://localhost:${port}/?audit=1&lang=${lang}`);
-    await p.waitForFunction(() => !!(window as unknown as { __audit?: unknown }).__audit, null, { timeout: 30000 });
+    // Изредка (Vite пересобирает зависимости, машина занята) страница не успевает за 30 с — одна перезагрузка.
+    const ready = () => p.waitForFunction(() => !!(window as unknown as { __audit?: unknown }).__audit, null, { timeout: 30000 });
+    await ready().catch(async () => {
+      process.stdout.write(`  ⟳ ${lang}: страница не открылась за 30 с — перезагрузка\n`);
+      await p.reload();
+      await ready();
+    });
     return p;
   };
   const page = await openPage();
