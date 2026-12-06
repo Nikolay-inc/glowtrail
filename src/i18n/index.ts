@@ -8,22 +8,45 @@ import en from './en.json';
 import uk from './uk.json';
 
 export type StringKey = keyof typeof ru;
-export type Lang = 'ru' | 'en' | 'uk';
+/** Языки игры: ru, en, uk — в основном бандле, остальные — отдельными чанками (loadLang), по требованию. */
+export const LANGS = [
+  'en', 'ru', 'uk', 'de', 'fr', 'es', 'it', 'pt-BR', 'pt-PT', 'pl', 'nl', 'tr', 'cs', 'sk', 'ro', 'hu', 'bg', 'hr', 'sl', 'el', 'sv', 'da', 'nb', 'fi',
+  'lt', 'lv', 'et', 'kk', 'uz', 'az', 'ka', 'hy', 'be',
+] as const;
+export type Lang = (typeof LANGS)[number];
 export type Locale = Lang | 'qps';
-export const LANGS: readonly Lang[] = ['ru', 'en', 'uk'];
+export const isLang = (s: unknown): s is Lang => typeof s === 'string' && (LANGS as readonly string[]).includes(s);
 
-const TABLES: Record<Lang, Record<string, string>> = { ru, en, uk };
+const TABLES: Partial<Record<Lang, Record<string, string>>> = { ru, en, uk };
+// Остальные языки — ленивые чанки Vite (в приложении лежат в бандле, загрузка — из файла, без сети).
+const LOADERS = import.meta.glob<{ default: Record<string, string> }>('./*.json');
+
+/** Загрузить таблицу языка (до setLocale; повторный вызов — сразу). */
+export async function loadLang(l: Locale): Promise<void> {
+  if (l === 'qps' || TABLES[l]) return;
+  const load = LOADERS[`./${l}.json`];
+  if (!load) throw new Error(`i18n: no ${l}.json`);
+  TABLES[l] = (await load()).default;
+}
+
+/** Все языки (тесты, проверки). */
+export async function loadAllLangs(): Promise<void> {
+  await Promise.all(LANGS.map(loadLang));
+}
 
 let locale: Locale = 'ru';
 const listeners = new Set<(l: Locale) => void>();
 
-/** Язык системы: ru / uk, иначе английский (белорусский и казахский интерфейс — пока русский). */
+/** Язык системы: первый из списка предпочтений, который есть в игре (pt-PT — европейский, другой pt — бразильский,
+ *  no/nn — букмол); нет ни одного — английский. */
 export function systemLang(langs: readonly string[] = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []): Lang {
-  for (const l of langs) {
-    const p = l.toLowerCase().slice(0, 2);
-    if (p === 'uk') return 'uk';
-    if (p === 'ru' || p === 'be' || p === 'kk') return 'ru';
-    if (p === 'en') return 'en';
+  for (const raw of langs) {
+    const l = raw.toLowerCase().replace('_', '-');
+    const p = l.split('-')[0];
+    if (p === 'pt') return /-(pt|ao|mz|cv|gw|st|tl|mo)\b/.test(l) ? 'pt-PT' : 'pt-BR';
+    if (p === 'no' || p === 'nn' || p === 'nb') return 'nb';
+    const hit = LANGS.find((x) => x === p);
+    if (hit) return hit;
   }
   return langs.length ? 'en' : 'ru';
 }
@@ -174,7 +197,7 @@ export const missingKeys = new Set<string>();
 /** То же для ключей, собранных из данных (`item.${id}`): нет ключа — сам ключ (и тест это ловит). */
 export function tk(key: string, params: Params = {}): string {
   const lang: Lang = locale === 'qps' ? 'en' : locale;
-  const found = TABLES[lang][key] ?? TABLES.en[key] ?? TABLES.ru[key];
+  const found = TABLES[lang]?.[key] ?? en[key as StringKey] ?? ru[key as StringKey];
   if (found === undefined) missingKeys.add(key);
   const raw = found ?? key;
   let out = format(raw, params);
@@ -189,6 +212,9 @@ export function allKeys(): StringKey[] {
   return Object.keys(ru) as StringKey[];
 }
 
+/** Таблица языка (ленивые — после loadLang). */
 export function table(lang: Lang): Record<string, string> {
-  return TABLES[lang];
+  const t = TABLES[lang];
+  if (!t) throw new Error(`i18n: ${lang} is not loaded (loadLang)`);
+  return t;
 }

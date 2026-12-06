@@ -9,7 +9,8 @@ import { Slider } from '../ui/slider';
 import { isVibrationOn, setVibration } from '../haptics';
 import { displayName, getProfile, levelsPassed, totalStars } from '../profile';
 import { WARDROBE } from '../core/wardrobe';
-import { getLocale, LANGS, setLocale, systemLang, t, type Lang } from '../i18n';
+import { getLocale, LANGS, loadLang, setLocale, systemLang, t, type Lang } from '../i18n';
+import { loadFontsFor } from '../ui/fonts';
 import { getEconomy } from '../meta';
 import { logEvent } from '../storage';
 import { analyticsOn, setAnalyticsChoice } from '../analytics/index';
@@ -328,22 +329,49 @@ export class ProfileScene extends Phaser.Scene {
 
   private chooseLanguage() {
     sfx.tap();
-    const m = new Modal(this, { w: 760 });
+    // 33 языка — сеткой в 2 столбца, названия на самих языках.
+    const m = new Modal(this, { w: 1000 });
     m.title(t('language_title'), 56);
+    let busy = false;
     const pick = (l: Lang | '') => {
+      if (busy) return;
+      busy = true;
       const before = getLocale();
+      const next = l || systemLang();
       SaveService.update((d) => {
         d.progress.language = l;
       });
-      const next = l || systemLang();
-      setLocale(next);
-      logEvent({ ev: 'language_change', item: `${before}->${next}` });
-      m.close(true);
-      this.scene.restart();
+      // Таблица языка и шрифт его письма — до перерисовки (чанк в бандле, без сети).
+      void Promise.all([loadLang(next), loadFontsFor(next)])
+        .catch(() => undefined)
+        .then(() => {
+          setLocale(next);
+          logEvent({ ev: 'language_change', item: `${before}->${next}` });
+          m.close(true);
+          this.scene.restart();
+        });
     };
     const cur = SaveService.load().progress.language;
-    for (const l of LANGS) m.buttons([new Button(this, 0, 0, { w: 520, h: 100, label: t(`lang_${l}` as 'lang_en'), primary: cur === l, fontSize: 38, onClick: () => pick(l) })]);
-    m.buttons([new Button(this, 0, 0, { w: 520, h: 90, label: t('lang_system'), primary: cur === '', fontSize: 32, onClick: () => pick('') })]);
+    // «Как в системе» — во всю ширину, под ним языки сеткой 2 × 17; свои отступы (не стек окна) — чтобы влезло
+    // на 375x667 со шрифтом не мельче 13 pt.
+    const cells: [Lang | '', string][] = [['', t('lang_system')], ...LANGS.map((l): [Lang, string] => [l, t(`lang_${l}` as 'lang_en')])];
+    const cols = 2;
+    const gx = 16;
+    const gy = 8;
+    const bh = 80;
+    const bw = Math.floor((m.inner - gx * (cols - 1)) / cols);
+    const rows = 1 + Math.ceil(LANGS.length / cols);
+    const gridH = rows * bh + (rows - 1) * gy;
+    const grid = this.add.container(0, 0);
+    cells.forEach(([l, label], i) => {
+      const wide = i === 0;
+      const k = i - 1;
+      const x = wide ? 0 : -m.inner / 2 + bw / 2 + (k % cols) * (bw + gx);
+      const y = -gridH / 2 + bh / 2 + (wide ? 0 : 1 + Math.floor(k / cols)) * (bh + gy);
+      const w = wide ? m.inner : bw;
+      grid.add(new Button(this, x, y, { w, maxW: w, h: bh, label, primary: cur === l, fontSize: 40, onClick: () => pick(l) }));
+    });
+    m.add(grid, gridH);
     m.open();
   }
 

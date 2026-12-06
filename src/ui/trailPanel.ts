@@ -21,14 +21,22 @@ import { C } from './theme';
 import { PT, SPACE, TYPE } from './typo';
 import { uiText } from './UIText';
 
+/** Где короткие названия Intl длиннее клетки (pt-PT — полные слова, lv — «Ceturtd.»), — принятые сокращения. */
+const SHORT_WEEKDAYS: Record<string, string[]> = {
+  'pt-PT': ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+  lv: ['P', 'O', 'T', 'C', 'Pk', 'S', 'Sv'],
+};
+
 /** Короткие дни недели (с понедельника) на языке игры. */
 function weekdayNames(): string[] {
   const loc = getLocale() === 'qps' ? 'en' : getLocale();
+  if (SHORT_WEEKDAYS[loc]) return SHORT_WEEKDAYS[loc];
   const wd = new Intl.DateTimeFormat(loc, { weekday: 'short', timeZone: 'UTC' });
   // 2024-01-01 — понедельник.
   return Array.from({ length: 7 }, (_, i) => {
-    const s = wd.format(new Date(Date.UTC(2024, 0, 1 + i))).replace('.', '');
-    return s.charAt(0).toUpperCase() + s.slice(1);
+    const s = wd.format(new Date(Date.UTC(2024, 0, 1 + i))).replace(/\./g, '');
+    // С заглавной по правилам языка (tr/az: i → İ).
+    return s.charAt(0).toLocaleUpperCase(loc) + s.slice(1);
   });
 }
 

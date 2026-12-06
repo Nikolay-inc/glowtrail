@@ -176,6 +176,8 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
   plot: number | null = null;
   /** Раскладка карты района (прямоугольники) — для проверки перекрытий. */
   boxes: LayoutBox[] = [];
+  /** Подписи построек, которые можно пересобрать уже (relaxLabels). */
+  private labelRefits: { owner: number; entry: LayoutBox; refit: (w: number, lines: number, dx: number) => void }[] = [];
 
   constructor() {
     super('Village');
@@ -556,6 +558,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     this.map = this.add.container(0, 0).setDepth(5);
     this.labels = this.add.container(0, 0).setDepth(30);
     this.boxes = [];
+    this.labelRefits = [];
     const d = this.district;
     const open = districtOpen(d);
     this.drawGround(d);
@@ -596,6 +599,8 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
         }
         if (this.editMode) this.slotMarker(s, p, v >= 0);
       }
+      // Слоты украшений уже на месте (в режиме «Украсить» — маркеры): подписи не должны их закрывать.
+      this.relaxLabels();
       {
         items.push({ y: this.spot(0).y + 30, obj: this.addWalker(this.editMode) });
         // Где гуляет Lumo (с питомцем): x от 520 до 900. В режиме «Украсить» он уходит — не мешает слотам и знакам улиц.
@@ -720,16 +725,21 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Подпись под постройкой — отдельным слоем поверх всех построек.
     const lab = this.add.container(sp.x, sp.y);
     this.labels.add(lab);
-    let labelBox: Box | null = null;
-    if (open) {
+    // Подпись строится функцией: если она наезжает на соседнюю постройку (длинные названия на некоторых языках),
+    // relaxLabels пересобирает её уже — в 3 строки.
+    const makeLabel = (maxW: number, lines: number, dx = 0): Box | null => {
+      for (const o of lab.list) this.tweens.killTweensOf(o);
+      lab.removeAll(true);
+      lab.x = sp.x + dx;
+      if (!open) return null;
       const next = nextInDistrict(e, this.district);
       const isNext = !lit && next?.id === id;
-      const name = uiText(this, 0, 22, buildingName(id), { w: 250, lines: 2, size: 26, color: lit ? '#ffd36b' : isNext ? C.text : '#9aa3d6', bold: true, originY: 0 });
+      const name = uiText(this, 0, 22, buildingName(id), { w: maxW, lines, size: 26, color: lit ? '#ffd36b' : isNext ? C.text : '#9aa3d6', bold: true, originY: 0 });
       lab.add(name);
       const below = 22 + name.height * name.scaleY + 22;
       const nameW = name.width * name.scaleX;
       // Подпись целиком: название и под ним огоньки уровня (со стрелкой) или ценник.
-      labelBox = { x: sp.x - Math.max(nameW / 2, lit ? 75 : 56), y: sp.y + 22, w: Math.max(nameW, lit ? 150 : 112), h: below - 22 + (lit ? 16 : 30) };
+      const box: Box = { x: sp.x + dx - Math.max(nameW / 2, lit ? 75 : 56), y: sp.y + 22, w: Math.max(nameW, lit ? 150 : 112), h: below - 22 + (lit ? 16 : 30) };
       if (lit) {
         // Уровень постройки — три огонька; можно улучшить — стрелка вверх.
         const pg = this.add.graphics();
@@ -767,7 +777,9 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
         lab.add(tag);
         if (isNext) this.tweens.add({ targets: tag, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       }
-    }
+      return box;
+    };
+    let labelBox = makeLabel(250, 2);
     // Касание постройки: по рисунку и по подписи (у подписи — своя зона в слое подписей, поверх соседей).
     const artW = Math.max(200, (b.width ?? 220) * sp.s);
     const artH = b.height * sp.s;
@@ -780,15 +792,59 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     const top = Math.min(-artH, b.rotor ? b.rotor.y * sp.s - rr : -artH);
     // Мост — часть тропинки: знак улицы на нём допустим (road).
     this.boxes.push({ kind: 'art', owner: i, id, x: sp.x - halfW, y: sp.y + top, w: halfW * 2, h: -top + 8, road: this.isBridge(i) });
-    if (labelBox) {
-      const lb = labelBox as Box;
-      this.boxes.push({ kind: 'label', owner: i, id, ...lb });
-      const lz = this.add.zone(lb.x + lb.w / 2 - sp.x, lb.y + lb.h / 2 - sp.y, lb.w + 24, lb.h + 16).setInteractive({ useHandCursor: true });
+    const addZone = (lb: Box) => {
+      const lz = this.add.zone(lb.x + lb.w / 2 - lab.x, lb.y + lb.h / 2 - sp.y, lb.w + 24, lb.h + 16).setInteractive({ useHandCursor: true });
       lz.on('pointerup', (p: Phaser.Input.Pointer) => this.tapBuilding(p, i, open));
       lab.add(lz);
+    };
+    if (labelBox) {
+      const entry = { kind: 'label' as const, owner: i, id, ...labelBox };
+      this.boxes.push(entry);
+      addZone(labelBox);
+      this.labelRefits.push({
+        owner: i,
+        entry,
+        refit: (w, lines, dx) => {
+          labelBox = makeLabel(w, lines, dx);
+          if (!labelBox) return;
+          Object.assign(entry, labelBox);
+          addZone(labelBox);
+        },
+      });
     }
     c.once('destroy', () => lab.destroy());
     return c;
+  }
+
+  /**
+   * Длинное название (de, fi, el…) в ширину 250 может лечь на соседнюю постройку, подпись или слот украшения — тогда
+   * подпись пересобирается: шире или уже в одну строку (уменьшаясь до 70 %), уже в 2–3 строки или со сдвигом вбок до 90 px.
+   * Берётся вариант с наименьшим
+   * «штрафом» (постройка и чужая подпись — 10, слот — 1); при равенстве — обычный (250 в 2 строки).
+   */
+  private relaxLabels() {
+    const hit = (a: Box, b: Box) => a.x < b.x + b.w - 2 && b.x < a.x + a.w - 2 && a.y < b.y + b.h - 2 && b.y < a.y + a.h - 2;
+    const cost = (r: (typeof this.labelRefits)[number]) =>
+      this.boxes.reduce((sum, o) => {
+        if (o === r.entry || o.owner === r.owner && o.kind !== 'slot') return sum;
+        if (!hit(r.entry, o)) return sum;
+        return sum + (o.kind === 'art' || o.kind === 'label' ? 10 : o.kind === 'slot' ? 1 : 0);
+      }, 0);
+    // Ширина и строки, затем сдвиг вбок (до 90 px — подпись остаётся под своей постройкой).
+    const variants: [number, number, number][] = [];
+    for (const dx of [0, 30, -30, 60, -60, 90, -90]) for (const [w, l] of [[250, 2], [320, 1], [200, 3], [200, 2], [380, 1], [160, 3], [160, 2], [130, 3], [200, 1], [160, 1], [130, 1]]) variants.push([w, l, dx]);
+    for (let pass = 0; pass < 2; pass++)
+      for (const r of this.labelRefits) {
+        if (!cost(r)) continue;
+        let best = { v: variants[0], c: Infinity };
+        for (const v of variants) {
+          r.refit(v[0], v[1], v[2]);
+          const c = cost(r);
+          if (c < best.c) best = { v, c };
+          if (!c) break;
+        }
+        r.refit(best.v[0], best.v[1], best.v[2]);
+      }
   }
 
   private lockedTap() {

@@ -1,19 +1,21 @@
 // npm run i18n-check — переводы и вёрстка под любой язык:
-//  1) все ключи есть во всех языках (ru, en, uk), подстановки совпадают, нет неиспользуемых ключей,
+//  1) все ключи есть во всех языках (LANGS, src/i18n/<язык>.json), подстановки совпадают, нет неиспользуемых ключей,
 //     у всех данных (вещи, наборы, постройки, улучшения, миры) есть тексты, в коде нет русского текста;
 //  2) Playwright открывает каждый экран и окно на псевдо-языке qps (английский +40%, акценты, [скобки])
 //     на 375x667 и проверяет, что текст не выходит за свой контейнер и за экран (src/debug/audit.ts);
 //     нарушения — список «экран + ключ», тогда скрипт падает. Там же: надписи с внутренним id (постройки, районы,
 //     вещи, наборы, украшения) вместо названия и ключи без перевода. Скриншоты — artifacts/i18n.
-// Флаги: --static (без браузера), --lang qps|ru|en|uk, --size 375x667, --only map,village.
+//  3) пересечения и перекрытия на настоящих языках: в CI — ru, en, uk, de, fi, hu; --all-langs — все 33 языка,
+//     --langs de,fr — свой список. Ещё: формы plural по Intl.PluralRules каждого языка, символы — только из шрифта.
+// Флаги: --static (без браузера), --lang <язык>|qps (один проход всех экранов), --size 375x667, --only map,village,
+// --all-langs, --langs de,fr, --no-qps (без псевдо-языка), --full (ещё 390/430 pt и moto g06).
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import ru from '../src/i18n/ru.json';
-import en from '../src/i18n/en.json';
-import uk from '../src/i18n/uk.json';
+import { LANGS } from '../src/i18n/index';
 import { SETS, WARDROBE } from '../src/core/wardrobe';
 import { UPGRADES, defaultEconomy } from '../src/core/economy';
 import { QUEST_KINDS } from '../src/core/questState';
@@ -32,7 +34,20 @@ const warn: string[] = [];
 // ---------------------------------------------------------------------------
 // 1. Ключи
 
-const TABLES: Record<string, Record<string, string>> = { ru, en, uk };
+/** Все языки игры — из файлов src/i18n/<язык>.json (ленивые чанки в игре читаем здесь напрямую). */
+const TABLES: Record<string, Record<string, string>> = {};
+for (const l of LANGS) {
+  const f = `src/i18n/${l}.json`;
+  if (!existsSync(f)) {
+    errors.push(`${l}: нет файла ${f}`);
+    continue;
+  }
+  TABLES[l] = JSON.parse(readFileSync(f, 'utf8'));
+}
+for (const f of readdirSync('src/i18n').filter((f) => f.endsWith('.json'))) {
+  const l = f.replace(/\.json$/, '');
+  if (!(LANGS as readonly string[]).includes(l)) errors.push(`src/i18n/${f}: языка нет в LANGS`);
+}
 
 /** Имена подстановок шаблона (с вложенными формами plural). */
 function vars(s: string): string[] {
@@ -93,6 +108,77 @@ for (const [lang, tbl] of Object.entries(TABLES)) {
   }
 }
 
+// Множественное число: в каждом {n, plural, …} — все категории Intl.PluralRules языка, которые встречаются у целых
+// чисел (pl: one, few, many, other; lv: zero, one, other; sl: one, two, few, other), и ничего лишнего.
+/** Категории для целых 0…10 000 (дробей в игре нет; 'many' у fr/es/it/pt — только для миллионов). */
+function intCategories(lang: string): string[] {
+  const pr = new Intl.PluralRules(lang);
+  const out = new Set<string>();
+  for (let n = 0; n <= 10000; n++) out.add(pr.select(n));
+  return [...out];
+}
+function pluralForms(s: string): [string, string[]][] {
+  const out: [string, string[]][] = [];
+  const re = /\{\s*(\w+)\s*,\s*plural\s*,/g;
+  let m: RegExpExecArray | null;
+  const close = (str: string, i: number) => {
+    let d = 0;
+    for (let j = i; j < str.length; j++) {
+      if (str[j] === '{') d++;
+      else if (str[j] === '}' && --d === 0) return j;
+    }
+    return -1;
+  };
+  while ((m = re.exec(s))) {
+    const end = close(s, m.index);
+    const forms = s.slice(m.index + m[0].length, end);
+    const cats: string[] = [];
+    let k = 0;
+    while (k < forms.length) {
+      const mm = /^\s*(=?\w+)\s*\{/.exec(forms.slice(k));
+      if (!mm) break;
+      cats.push(mm[1]);
+      const c = close(forms, k + mm[0].length - 1);
+      if (c < 0) break;
+      k = c + 1;
+    }
+    out.push([m[1], cats]);
+  }
+  return out;
+}
+const KNOWN_CATS = ['zero', 'one', 'two', 'few', 'many', 'other'];
+for (const [lang, tbl] of Object.entries(TABLES)) {
+  const need = intCategories(lang);
+  for (const [k, v] of Object.entries(tbl)) {
+    for (const [name, cats] of pluralForms(v)) {
+      const miss = need.filter((c) => !cats.includes(c));
+      if (miss.length) errors.push(`${lang}: ${k} — {${name}, plural} без форм ${miss.join(', ')}`);
+      const bad = cats.filter((c) => !c.startsWith('=') && !KNOWN_CATS.includes(c));
+      if (bad.length) errors.push(`${lang}: ${k} — неизвестные формы ${bad.join(', ')}`);
+    }
+    if ((v.match(/\*\*/g) ?? []).length % 2) errors.push(`${lang}: ${k} — непарная разметка **`);
+  }
+}
+
+// Шрифт: каждый символ переводов есть в наборах Noto Sans из src/assets/fonts.css (unicode-range), иначе браузер
+// возьмёт системный шрифт — другой рисунок и ширина. Символы, которые уже есть в ru/en (✓, стрелки), — разрешены.
+const ranges = [...readFileSync('src/assets/fonts.css', 'utf8').matchAll(/unicode-range:\s*([^;]+);/g)].flatMap((m) =>
+  m[1].split(',').map((r) => {
+    const [a, b] = r.trim().replace(/^U\+/i, '').split('-');
+    return [parseInt(a, 16), parseInt(b ?? a, 16)] as const;
+  }),
+);
+const covered = (cp: number) => cp < 0x20 || ranges.some(([a, b]) => cp >= a && cp <= b);
+const baseChars = new Set([...Object.values(ru).join(''), ...Object.values(TABLES.en ?? {}).join('')].map((c) => c.codePointAt(0)!));
+for (const [lang, tbl] of Object.entries(TABLES)) {
+  const bad = new Map<string, string>();
+  for (const [k, v] of Object.entries(tbl)) for (const ch of v) {
+    const cp = ch.codePointAt(0)!;
+    if (!covered(cp) && !baseChars.has(cp) && !bad.has(ch)) bad.set(ch, k);
+  }
+  for (const [ch, k] of bad) errors.push(`${lang}: символа «${ch}» (U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}) нет в шрифте — ${k}`);
+}
+
 // Использование ключей: строковые литералы в коде и семейства `prefix.${id}`.
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -124,7 +210,7 @@ const need = [
 ];
 for (const k of need) if (!(k in ru)) errors.push(`нет текста для данных: ${k}`);
 // Русский текст в коде (кроме комментариев, отладочных отчётов и данных для разработчика).
-const ALLOW = /src\/(editor|levels\/curve|core\/level|core\/solver|core\/economySim|core\/avatars|storage|levels\/worlds|debug|main)\.ts$|src\/editor\//;
+const ALLOW = /src\/(editor|levels\/curve|core\/level|core\/solver|core\/economySim|core\/avatars|storage|levels\/worlds|debug|main|i18n\/storeTexts|ui\/fonts)\.ts$|src\/editor\//;
 for (const f of files) {
   if (ALLOW.test(f)) continue;
   readFileSync(f, 'utf8')
@@ -134,7 +220,7 @@ for (const f of files) {
       if (/['"`][^'"`]*[А-Яа-яЁё]/.test(noComment) && !/e\.key ===/.test(noComment)) errors.push(`русский текст в коде: ${f}:${i + 1}: ${line.trim().slice(0, 80)}`);
     });
 }
-console.log(`Ключей: ${keys.length} × ${Object.keys(TABLES).length} языка.`);
+console.log(`Ключей: ${keys.length} × ${Object.keys(TABLES).length} языков.`);
 
 // ---------------------------------------------------------------------------
 // 2. Вёрстка в браузере
@@ -155,7 +241,7 @@ const CLASH_VIEWS = [
   'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-quests-long', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
   'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',
   'level-reserve', 'level-reserve-empty', 'level-header-12', 'level-header-19', 'level-header-41', 'level-header-51', 'level-header-81',
-  'rule-turn', 'rule-shadow', 'rule-fog', 'rule-ring', 'rule-escape', 'rule-ice', 'rule-drift', 'rule-wind', 'rule-signals', 'rule-turnbridge', 'rule-fade',
+  'profile-language', 'rule-turn', 'rule-shadow', 'rule-fog', 'rule-ring', 'rule-escape', 'rule-ice', 'rule-drift', 'rule-wind', 'rule-signals', 'rule-turnbridge', 'rule-fade',
 ];
 /**
  * Ширины проверки пересечений: 360, 390, 430 pt и moto g06 (1080×2400 при DPR 2,625 — 412×915 CSS px) — с флагом
@@ -295,16 +381,24 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
   console.log(`Экранов: ${names.filter((n) => !only || only.includes(n)).length}, скриншоты — ${out}/`);
 }
 
+/**
+ * Языки полной проверки вёрстки. В CI (по умолчанию) — ru, en, uk и три самых длинных: de, fi, hu (по сумме длин строк
+ * интерфейса — вместе с el и ka; грузинский и греческий длиннее в байтах, но не в ширине на экране) плюс qps (английский
+ * +40 %) на всех экранах — так время шага держится в пределах ~20 мин. Все 33 языка — локально: --all-langs.
+ */
+const CI_LANGS = ['ru', 'en', 'uk', 'de', 'fi', 'hu'];
+const LAYOUT_LANGS = flag('langs')?.split(',') ?? (args.includes('--all-langs') ? [...LANGS] : CI_LANGS);
+
 if (!args.includes('--static')) {
-  await layout();
-  // Без --lang/--only: ещё карта деревни на русском и английском — подписи и ценники не под соседними постройками.
+  // --no-qps — без прохода псевдо-языка и касаний (только настоящие языки — для локальной проверки новых переводов).
+  if (!args.includes('--no-qps')) await layout();
+  // Без --lang/--only: ещё карта деревни на настоящих языках — подписи и ценники не под соседними постройками;
+  // касания на высоком экране; пересечения на 360 pt (с --full — ещё 390 / 430 pt и moto g06).
   if (!flag('lang') && !flag('only')) {
-    for (const l of ['ru', 'en']) await layout(l, VILLAGE_VIEWS);
+    for (const l of LAYOUT_LANGS) await layout(l, VILLAGE_VIEWS);
     // Касания — и на высоком экране: там камера сдвигает раскладку, и экранные координаты касания расходятся с мировыми.
-    await layout('qps', ['village-tap'], '390x844');
-    // Пересечения: ru, en, uk на 360 pt (с --full — ещё 390 / 430 pt и moto g06). Немецкого и финского в игре нет —
-    // длинные строки проверяет псевдо-язык qps выше.
-    for (const l of ['ru', 'en', 'uk']) for (const sz of CLASH_SIZES) await layout(l, CLASH_VIEWS, sz);
+    if (!args.includes('--no-qps')) await layout('qps', ['village-tap'], '390x844');
+    for (const l of LAYOUT_LANGS) for (const sz of CLASH_SIZES) await layout(l, CLASH_VIEWS, sz);
   }
 }
 for (const w of warn) console.log(`⚠ ${w}`);

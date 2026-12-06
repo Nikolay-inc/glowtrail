@@ -1,7 +1,8 @@
 import { crumbFromLog, initSentry, setSentryTag, setSentryUser, trackScenes } from './monitoring/sentry';
 import Phaser from 'phaser';
 import './assets/fonts.css';
-import { getLocale, setLocale, systemLang, type Locale } from './i18n';
+import { getLocale, isLang, loadLang, setLocale, systemLang, type Locale } from './i18n';
+import { loadFontsFor } from './ui/fonts';
 import { initMusic } from './audio';
 import { VillageScene } from './scenes/VillageScene';
 import { WorkshopScene } from './scenes/WorkshopScene';
@@ -82,18 +83,15 @@ class BootScene extends Phaser.Scene {
 }
 
 /** Язык: ?lang=xx (проверка переводов, псевдо-язык qps), выбранный в профиле или язык системы. */
-function initLocale() {
+async function initLocale() {
   const q = new URLSearchParams(location.search).get('lang');
-  if (q === 'ru' || q === 'en' || q === 'uk' || q === 'qps') return setLocale(q as Locale);
-  setLocale((loadProgress().language as Locale) || systemLang());
-}
-
-/** Шрифты до первого кадра: Phaser рисует текст в canvas и сам не дождётся загрузки шрифта. */
-async function loadFonts() {
-  if (typeof document === 'undefined' || !document.fonts) return;
-  const sample = 'AaĄąŁłŐőЯяЇїΩω';
-  const all = Promise.all(['normal', 'bold'].map((w) => document.fonts.load(`${w} 40px "Noto Sans"`, sample)));
-  await Promise.race([all, new Promise((r) => setTimeout(r, 2500))]).catch(() => undefined);
+  const saved = loadProgress().language;
+  const l: Locale = q === 'qps' || isLang(q) ? (q as Locale) : isLang(saved) ? saved : systemLang();
+  // Таблица языка — отдельный чанк: не загрузилась (не должно случиться — он в бандле) — играем на английском.
+  await loadLang(l).then(
+    () => setLocale(l),
+    () => setLocale('en'),
+  );
 }
 
 /** Нативный вызов на старте: ошибка или зависание (дольше ms) не останавливают запуск — вернётся fallback. */
@@ -130,9 +128,9 @@ async function boot() {
     await safeNative('status bar', () => StatusBar.setStyle({ style: Style.Dark }), undefined);
   }
 
-  initLocale();
+  await initLocale();
   // Sentry, Firebase и Remote Config (таймаут 2 с) — параллельно со шрифтами; сбой телеметрии игру не держит.
-  await Promise.all([loadFonts(), safeNative('telemetry', () => initTelemetry(), undefined, 4000)]);
+  await Promise.all([loadFontsFor(getLocale()), safeNative('telemetry', () => initTelemetry(), undefined, 4000)]);
 
   // Геометрия фигур Graphics — один раз, а не в каждом кадре (src/ui/graphicsCache.ts).
   installGraphicsCache();

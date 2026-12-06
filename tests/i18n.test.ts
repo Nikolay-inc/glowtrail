@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { allKeys, format, pseudo, setLocale, systemLang, table, tk, type Lang } from '../src/i18n';
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { allKeys, format, LANGS, loadAllLangs, pseudo, setLocale, systemLang, table, tk, type Lang } from '../src/i18n';
 import { fitLines, wrapLines } from '../src/ui/UIText';
 import { WARDROBE, SETS } from '../src/core/wardrobe';
 import { VILLAGE } from '../src/core/economy';
@@ -36,17 +37,74 @@ describe('i18n: шаблоны, множественное число, числ�
     expect(p.length).toBeGreaterThanOrEqual(Math.floor('Restore '.length * 1.4));
   });
 
-  it('язык системы: uk, ru (и be/kk), остальное — en', () => {
+  it('язык системы: первый из списка, который есть в игре; pt — по стране, no/nn — букмол; иначе en', () => {
     expect(systemLang(['uk-UA'])).toBe('uk');
-    expect(systemLang(['be-BY'])).toBe('ru');
-    expect(systemLang(['de-DE', 'ru'])).toBe('ru');
-    expect(systemLang(['pl-PL'])).toBe('en');
+    expect(systemLang(['be-BY'])).toBe('be');
+    expect(systemLang(['kk-KZ'])).toBe('kk');
+    expect(systemLang(['de-DE', 'ru'])).toBe('de');
+    expect(systemLang(['ja-JP', 'pl-PL'])).toBe('pl');
+    expect(systemLang(['pt-BR'])).toBe('pt-BR');
+    expect(systemLang(['pt'])).toBe('pt-BR');
+    expect(systemLang(['pt-PT'])).toBe('pt-PT');
+    expect(systemLang(['pt_AO'])).toBe('pt-PT');
+    expect(systemLang(['no-NO'])).toBe('nb');
+    expect(systemLang(['nn'])).toBe('nb');
+    expect(systemLang(['uz-Latn-UZ'])).toBe('uz');
+    expect(systemLang(['ja-JP'])).toBe('en');
+    expect(systemLang([])).toBe('ru');
+  });
+});
+
+describe('i18n: все 33 языка', () => {
+  beforeAll(loadAllLangs);
+  afterEach(() => setLocale('ru'));
+
+  it('33 языка, у каждого файл со всеми ключами и текстами вещей, наборов и построек', () => {
+    expect(LANGS).toHaveLength(33);
+    const need = [...WARDROBE.map((w) => `item.${w.id}`), ...SETS.map((s) => `set.${s.id}`), ...VILLAGE.map((v) => `building.${v.id}.name`)];
+    for (const lang of LANGS) {
+      expect(Object.keys(table(lang)).sort(), lang).toEqual([...allKeys()].sort());
+      for (const k of need) expect(table(lang)[k], `${lang}: ${k}`).toBeTruthy();
+    }
   });
 
-  it('у каждой вещи, набора и постройки есть тексты на всех языках', () => {
-    const need = [...WARDROBE.map((w) => `item.${w.id}`), ...SETS.map((s) => `set.${s.id}`), ...VILLAGE.map((v) => `building.${v.id}.name`)];
-    for (const lang of ['ru', 'en', 'uk'] as Lang[]) for (const k of need) expect(table(lang)[k], `${lang}: ${k}`).toBeTruthy();
-    for (const lang of ['en', 'uk'] as Lang[]) expect(Object.keys(table(lang)).sort()).toEqual([...allKeys()].sort());
+  it('названия языков — на самих языках и одинаковые во всех файлах', () => {
+    for (const lang of LANGS) for (const l of LANGS) expect(table(lang)[`lang_${l}`], `${lang}: lang_${l}`).toBe(table('en')[`lang_${l}`]);
+  });
+
+  it('множественное число: все формы Intl.PluralRules языка, подстановка без остатков шаблона', () => {
+    const NS = [0, 1, 2, 3, 4, 5, 11, 12, 21, 22, 25, 100, 101, 102, 111, 1000];
+    for (const lang of LANGS) {
+      setLocale(lang);
+      const pr = new Intl.PluralRules(lang);
+      const cats = new Set(Array.from({ length: 10001 }, (_, n) => pr.select(n)));
+      for (const k of allKeys()) {
+        const tpl = table(lang)[k];
+        if (!/plural/.test(tpl)) continue;
+        for (const m of tpl.matchAll(/\{\s*\w+\s*,\s*plural\s*,((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g)) {
+          const forms = [...m[1].matchAll(/(=?\w+)\s*\{/g)].map((x) => x[1]);
+          for (const c of cats) expect(forms, `${lang}: ${k} — нет формы ${c}`).toContain(c);
+        }
+        for (const n of NS) {
+          const out = tk(k, { n, m: n, count: n, left: n, total: n, coins: n, light: n, stars: n, days: n });
+          expect(out, `${lang}: ${k} (${n})`).not.toMatch(/plural|\{n[,}]|#/);
+        }
+      }
+    }
+  });
+
+  it('все символы переводов есть в наборах шрифта (src/assets/fonts.css), кроме уже принятых в ru/en', () => {
+    const ranges = [...readFileSync('src/assets/fonts.css', 'utf8').matchAll(/unicode-range:\s*([^;]+);/g)].flatMap((m) =>
+      m[1].split(',').map((r) => r.trim().replace(/^U\+/i, '').split('-').map((x) => parseInt(x, 16))),
+    );
+    const base = new Set([...Object.values(table('ru')).join(''), ...Object.values(table('en')).join('')]);
+    for (const lang of LANGS) {
+      const bad = [...new Set(Object.values(table(lang)).join(''))].filter((ch) => {
+        const cp = ch.codePointAt(0)!;
+        return cp >= 0x20 && !base.has(ch) && !ranges.some(([a, b = a]) => cp >= a && cp <= b);
+      });
+      expect(bad, lang).toEqual([]);
+    }
   });
 });
 
@@ -77,11 +135,12 @@ describe('UIText: перенос, уменьшение, многоточие', (
 describe('единое название мира', () => {
   afterEach(() => setLocale('ru'));
 
-  it('на карте (world.valley) и в деревне (district.valley) — одно и то же название на всех языках', () => {
+  it('на карте (world.valley) и в деревне (district.valley) — одно и то же название на всех языках', async () => {
+    await loadAllLangs();
     const want: Record<string, string> = { ru: 'Долина', en: 'The Valley', uk: 'Долина' };
-    for (const lang of ['ru', 'en', 'uk'] as Lang[]) {
+    for (const lang of LANGS as readonly Lang[]) {
       setLocale(lang);
-      expect(tk('world.valley'), lang).toBe(want[lang]);
+      if (want[lang]) expect(tk('world.valley'), lang).toBe(want[lang]);
       expect(tk('district.valley'), lang).toBe(tk('world.valley'));
     }
   });

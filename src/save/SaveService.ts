@@ -3,6 +3,7 @@
 // (setBackend) на реализацию с тем же интерфейсом — остальной код игры не меняется.
 
 import { avatarIndex } from '../core/wardrobe';
+import { isLang } from '../i18n';
 import { defaultEconomy, economyFromProgress, normalizeEconomy, type Economy } from '../core/economy';
 
 export const SAVE_VERSION = 15;
@@ -326,7 +327,7 @@ export function normalizeProgress(raw: unknown): Progress {
     const v = raw[key];
     if (typeof v === 'number' && Number.isFinite(v)) p[key] = Math.max(0, Math.min(1, v));
   }
-  if (raw.language === 'ru' || raw.language === 'en' || raw.language === 'uk') p.language = raw.language;
+  if (isLang(raw.language)) p.language = raw.language;
   if (raw.analytics === 'yes' || raw.analytics === 'no') p.analytics = raw.analytics;
   if (raw.privacyAsked === true) p.privacyAsked = true;
   if (raw.reminder === 'on' || raw.reminder === 'off') p.reminder = raw.reminder;
