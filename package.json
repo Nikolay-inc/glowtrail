@@ -27,7 +27,10 @@
     "android:bundle": "vite-node scripts/android-bundle.ts",
     "android:check": "vite-node scripts/android-check.ts",
     "i18n-check": "vite-node scripts/i18n-check.ts",
+    "tap-check": "vite-node scripts/tap-check.ts",
     "store-shots": "vite-node scripts/store-shots.ts --",
+    "store-texts-check": "vite-node scripts/store-texts-check.ts --",
+    "i18n-review": "vite-node scripts/i18n-review.ts --",
     "postinstall": "patch-package"
   },
   "dependencies": {
