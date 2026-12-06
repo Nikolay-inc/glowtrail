@@ -22,6 +22,7 @@ import { QUEST_KINDS } from '../src/core/questState';
 import { ALL_DECOR_TYPES, BUILDINGS, DISTRICTS, STREETS_PER_DISTRICT } from '../src/core/villageData';
 import { WORLDS, LEVELS } from '../src/levels/index';
 import { emptySave } from '../src/save/SaveService';
+import { ALL_RULES } from '../src/tutorial';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -239,7 +240,7 @@ const CLASH_VIEWS = [
   'almost-ad-tiles', 'almost-ad-tiles-undo', 'village-light-ad', 'shop-purchases', 'currency', 'bloom-gift', 'win-challenge', 'starter', 'buy-coins',
   'village', 'village-forest', 'village-mountain-open', 'village-restore', 'village-upgrade', 'village-building-lit', 'village-restored', 'village-upgraded',
   'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-quests-long', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
-  'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',
+  'win', 'win-double', 'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',
   // Раунд 4: окно подтверждения покупки (с галочкой и без), окно набора, статистика на 90 уровней, профиль.
   'buy-confirm', 'buy-confirm-light', 'buy-confirm-expensive', 'buy-confirm-upgrade', 'wardrobe-set-window', 'stats-90', 'profile',
   'level-reserve', 'level-reserve-empty', 'level-header-12', 'level-header-19', 'level-header-41', 'level-header-51', 'level-header-81',
@@ -285,7 +286,7 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
   save.profile.nameAsked = true;
   save.profile.authPrompted = true;
   save.profile.name = 'Wolfeschlegelsteinhausen';
-  save.profile.tipsSeen = ['intro:currency', 'undo', 'hint', 'restart', 'stash', 'turn', 'rock', 'water', 'lantern', 'side_entry', 'drag', 'turnbridge', 'fade', ...['road', 'lantern', 'side', 'rock', 'water', 'firefly', 'jump', 'ffgoal', 'turnbridge', 'fade'].map((r) => `rule:${r}`)];
+  save.profile.tipsSeen = ['intro:currency', 'undo', 'hint', 'restart', 'stash', 'turn', 'rock', 'water', 'lantern', 'side_entry', 'drag', 'turnbridge', 'fade', ...ALL_RULES.map((r) => `rule:${r}`)];
   LEVELS.slice(0, 14).forEach((l, i) => {
     save.progress.stars[l.id] = 1 + (i % 3);
     save.progress.unlocked.push(l.id);

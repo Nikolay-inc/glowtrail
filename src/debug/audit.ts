@@ -63,6 +63,13 @@ function mountainOpen(level?: number) {
   });
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Карточка цели перед уровнем — убрать (окно победы и проигрыша в игре открываются уже после «Старт»). */
+const dropGoalCard = async (s: unknown) => {
+  const g = s as { goalCard?: Phaser.GameObjects.Container };
+  for (let n = 0; n < 40 && !g.goalCard; n++) await sleep(100);
+  g.goalCard?.destroy();
+  g.goalCard = undefined;
+};
 
 /**
  * Смена района: карта въезжает сбоку (320 мс). На медленной машине (CI) за фиксированную паузу анимация не успевает —
@@ -238,6 +245,7 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     win: async () => {
       const s = (await start('Game', { levelIndex: 12 }, 1400)) as unknown as Any;
       s.closeOverlay?.();
+      await dropGoalCard(s);
       s.showWinPanel(3);
       await sleep(1600);
     },
@@ -262,6 +270,7 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   v['win-double'] = async () => {
     const s = (await start('Game', { levelIndex: 12 }, 1400)) as unknown as Any & { reward: object };
     s.closeOverlay?.();
+    await dropGoalCard(s);
     s.reward = { coins: 25, light: 6, bonusCoins: 3, bonusLight: 0 };
     s.showWinPanel(2);
     await sleep(1600);
