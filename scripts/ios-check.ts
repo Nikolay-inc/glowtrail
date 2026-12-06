@@ -10,6 +10,7 @@ import { loadEnv } from 'vite';
 import { iosLaunchCheck, sceneLifecycleProblems } from './launch-check';
 import { revenueCatProblems } from './revenuecat-check';
 import { sentryEnvProblems, trackedTokenFiles } from './sentry-checks';
+import { IOS_LANGS } from '../src/monetization/iosStrings';
 
 const errors: string[] = [];
 const ok = (cond: boolean, msg: string) => (cond ? console.log(`✓ ${msg}`) : errors.push(msg));
@@ -61,7 +62,7 @@ ok(leaks.length === 0, `токен Sentry не в git${leaks.length ? ` (${leaks
 ok(pbx.includes('sentry-dsym-upload.sh') && /DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"/.test(pbx), 'Sentry: фаза загрузки dSYM (Release, dwarf-with-dsym)');
 ok(/<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED<\/key>\s*<false\/>/.test(plist), 'Firebase Analytics выключен до согласия (Info.plist)');
 // Реклама и покупки (Р4): текст ATT, SKAdNetwork, StoreKit-файл; боевые ID AdMob и ключ RevenueCat — перед релизом.
-ok(/<key>NSUserTrackingUsageDescription<\/key>/.test(plist) && ['en', 'ru', 'uk'].every((l) => existsSync(`ios/App/App/${l}.lproj/InfoPlist.strings`)), 'текст запроса ATT (Info.plist и InfoPlist.strings)');
+ok(/<key>NSUserTrackingUsageDescription<\/key>/.test(plist) && IOS_LANGS.every((l) => existsSync(`ios/App/App/${l}.lproj/InfoPlist.strings`)), 'текст запроса ATT (Info.plist и InfoPlist.strings)');
 ok((plist.match(/\.skadnetwork<\/string>/g) ?? []).length >= 50, 'SKAdNetworkItems (AdMob)');
 ok(existsSync('ios/App/Glowtrail.storekit'), 'StoreKit-файл Glowtrail.storekit');
 const admobApp = /<key>GADApplicationIdentifier<\/key>\s*<string>([^<]+)<\/string>/.exec(plist)?.[1] ?? '';

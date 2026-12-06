@@ -10,7 +10,7 @@ import { itemById } from '../src/core/wardrobe';
 import { firebaseEvent } from '../src/analytics/events';
 import { createAds, fakeAds, noAds } from '../src/monetization/ads';
 import { adUnits, ENTITLEMENT_NO_ADS, GOOGLE_TEST_IDS, productId, revenueCatKey } from '../src/monetization/config';
-import { infoPlistStrings, IOS_LANGS } from '../src/monetization/iosStrings';
+import { androidLocalesConfig, androidStrings, androidValuesDir, infoPlistStrings, IOS_LANGS, patchPbxproj } from '../src/monetization/iosStrings';
 import { revenueCatProblems } from '../scripts/revenuecat-check';
 import * as M from '../src/monetization/index';
 import {
@@ -597,6 +597,20 @@ describe('файлы iOS', () => {
     for (const lang of IOS_LANGS) expect(readFileSync(`ios/App/App/${lang}.lproj/InfoPlist.strings`, 'utf8')).toBe(infoPlistStrings(lang));
     const pbx = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
     for (const lang of IOS_LANGS) expect(pbx).toContain(`path = ${lang}.lproj/InfoPlist.strings;`);
+    for (const lang of IOS_LANGS) expect(pbx, `knownRegions: ${lang}`).toMatch(new RegExp(`knownRegions = \\([^)]*"?${lang}"?,`));
+    expect(patchPbxproj(pbx)).toBe(pbx);
+  });
+
+  it('Android: название «Glowtrail» на всех языках и список языков приложения (npm run ios:strings)', () => {
+    expect(IOS_LANGS).toHaveLength(33);
+    for (const lang of IOS_LANGS) {
+      const f = `android/app/src/main/res/${androidValuesDir(lang)}/strings.xml`;
+      expect(readFileSync(f, 'utf8'), f).toContain('<string name="app_name">Glowtrail</string>');
+      if (lang !== 'en') expect(readFileSync(f, 'utf8')).toBe(androidStrings());
+    }
+    expect(androidValuesDir('pt-BR')).toBe('values-pt-rBR');
+    expect(readFileSync('android/app/src/main/res/xml/locales_config.xml', 'utf8')).toBe(androidLocalesConfig());
+    expect(readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')).toContain('android:localeConfig="@xml/locales_config"');
   });
 
   it('PrivacyInfo: рекламные данные, история покупок; отслеживание без доменов не объявлено (ITMS-91064)', () => {
