@@ -3,7 +3,7 @@
 // Работает в браузере поверх настоящих сцен; скрипт scripts/i18n-check.ts управляет им через Playwright.
 
 import Phaser from 'phaser';
-import { nextVillageObject, VILLAGE, villageById } from '../core/economy';
+import { itemCost, nextVillageObject, VILLAGE, villageById } from '../core/economy';
 import { getLocale, keyOfText, missingKeys, t } from '../i18n';
 import { SETS, WARDROBE } from '../core/wardrobe';
 import { ALL_DECOR_TYPES, BUILDINGS, decorVariants, DISTRICTS } from '../core/villageData';
@@ -18,6 +18,8 @@ import { showNameDialog } from '../ui/NameDialog';
 import { showExitDialog } from '../ui/exitDialog';
 import { showNotEnough } from '../ui/notEnough';
 import { showBloomGift } from '../ui/bloomGift';
+import { confirmBuy } from '../ui/confirmBuy';
+import { itemIcon } from '../ui/itemPreview';
 import { showConsent } from '../scenes/ConsentScene';
 import { fakeAds } from '../monetization/ads';
 import { loadProducts, setMonetization } from '../monetization/index';
@@ -332,6 +334,60 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
       await sleep(500);
     };
   }
+  // Раунд 4: окно подтверждения покупки (дешёвая — с галочкой «Больше не спрашивать», дорогая — без неё),
+  // украшение, улучшение мастерской; окно набора; статистика на 90 уровней.
+  const withCoins = async (fn: () => Promise<void>) => {
+    SaveService.update((d) => void (d.economy.coinsEarned += 5000));
+    await fn();
+    SaveService.update((d) => void (d.economy.coinsEarned -= 5000));
+  };
+  const confirmItem = (pick: (w: (typeof WARDROBE)[number], c: { currency: string; amount: number }) => boolean, part: string) => async () =>
+    withCoins(async () => {
+      const s = (await start('Shop', { tab: 'wardrobe', part })) as unknown as Any;
+      const e = getEconomy();
+      const it = WARDROBE.find((w) => w.source === 'coins' && !e.wardrobe.owned.includes(w.id) && pick(w, itemCost(e, w.id)));
+      s.buy(it);
+      await sleep(500);
+    });
+  // Вещи за монеты все от 100 — недорогая покупка с галочкой: подсказка в мастерской (30 монет).
+  v['buy-confirm'] = async () =>
+    withCoins(async () => {
+      const s = await start('Workshop');
+      confirmBuy(s, { id: 'hint', name: t('hint'), cost: { currency: 'coins', amount: 30 }, art: (sc) => ({ obj: itemIcon(sc, 'hat-brim', 150), h: 160 }) }, () => undefined);
+      await sleep(500);
+    });
+  v['buy-confirm-light'] = confirmItem((w, c) => w.slot === 'hat' && c.currency === 'light', 'hat');
+  v['buy-confirm-expensive'] = confirmItem((w, c) => w.slot === 'outfit' && c.currency === 'coins' && c.amount >= 100, 'outfit');
+  v['buy-confirm-upgrade'] = async () =>
+    withCoins(async () => {
+      const s = (await start('Workshop')) as unknown as Any;
+      s.buy('lantern');
+      await sleep(500);
+    });
+  v['wardrobe-set-window'] = async () => {
+    const s = (await start('Shop', { tab: 'wardrobe', part: 'sets' })) as unknown as Any;
+    s.showSet('set-sea');
+    await sleep(500);
+  };
+  // Статистика: все 90 уровней сыграны (часть пропущена), список прокручен к середине.
+  v['stats-90'] = async () => {
+    const keep = SaveService.load().log;
+    SaveService.update((d) => {
+      d.log = LEVELS.flatMap((l, i) => {
+        const t0 = new Date(Date.UTC(2026, 10, 1, 10, i)).toISOString();
+        const ev: (typeof d.log)[number][] = [];
+        for (let a = 0; a < 1 + (i % 4); a++) ev.push({ t: t0, ev: 'start', level: l.id, attempt: a + 1 });
+        if (i % 11 === 5) ev.push({ t: t0, ev: 'level_skipped', level: l.id });
+        else ev.push({ t: t0, ev: 'win', level: l.id, stars: 1 + (i % 3), ms: 40000 + i * 9000 });
+        if (i % 3 === 0) ev.push({ t: t0, ev: 'hint_used', level: l.id });
+        return ev;
+      });
+    });
+    const s = (await start('Stats')) as unknown as Any;
+    s.scrollTo(0.5);
+    SaveService.update((d) => void (d.log = keep));
+    await sleep(300);
+  };
   ALL_RULES.forEach((r, i) => (v[`rule-${r}`] = async () => void (await start('Rules', { cards: [...ALL_RULES], index: i, from: 'Menu', menuMode: true }, 1200))));
   // Награда испытания: выбор постройки для расцвета и «подарок ждёт» (нет постройки на 2-м уровне).
   const giftPending = () =>
@@ -980,6 +1036,41 @@ export function install(game: Phaser.Game) {
       };
       return { art: at('art'), label: at('label') };
     },
+    /**
+     * Проверка касаний магазина (scripts/tap-check.ts): открыть вкладку, прокрутить список (0 — верх, 1 — низ) и
+     * вернуть экранные точки (CSS px) вкладок, кнопок покупки в списке и границы видимой области списка.
+     */
+    shopProbe: async (tab: string, part: string, k: number) => {
+      await booted;
+      const s = (await (async () => {
+        for (const sc of game.scene.getScenes(true)) if (sc.scene.key !== 'Shop') sc.scene.stop();
+        game.scene.start('Shop', { tab, part, quiet: true });
+        await sleep(700);
+        let sc = game.scene.getScene('Shop') as Phaser.Scene;
+        for (let n = 0; n < 60 && !(sc?.sys.isActive() && sc.cameras?.main); n++) {
+          await sleep(100);
+          sc = game.scene.getScene('Shop') as Phaser.Scene;
+        }
+        return sc;
+      })()) as Phaser.Scene & { scrollTo: (k: number) => void };
+      s.scrollTo(k);
+      await sleep(100);
+      return probeOf(game, s);
+    },
+    /** Текущее состояние магазина без перезапуска (после касаний). */
+    shopState: () => {
+      const s = game.scene.getScene('Shop') as Phaser.Scene;
+      return probeOf(game, s);
+    },
+    /** Сколько трат и окон подтверждения в логе. */
+    spendCount: () => SaveService.load().log.filter((e) => e.ev === 'currency_spend' || e.ev === 'purchase_confirm_shown' || e.ev === 'wardrobe_buy').length,
+    /** Открыто ли окно (Modal) в сцене магазина — и закрыть его. */
+    shopModal: () => {
+      const s = game.scene.getScene('Shop') as Phaser.Scene;
+      const panels = s.children.list.filter((o) => o instanceof Phaser.GameObjects.Container && (o as Phaser.GameObjects.Container).list.some((c) => (c as Phaser.GameObjects.Container).getData?.('panel')));
+      panels.forEach((p) => p.destroy());
+      return panels.length;
+    },
     /** Раскладка карты деревни (прямоугольники и границы свободной области) — для подбора LAYOUT/SLOTS. */
     villageBoxes: () => {
       const s = game.scene.getScene('Village') as unknown as { boxes: LBox[]; yTop: number; yBot: number };
@@ -1006,4 +1097,32 @@ export function install(game: Phaser.Game) {
       return out;
     },
   };
+}
+
+/** Экранные точки магазина: вкладки (по имени), кнопки покупки, видимая область списка, текущая вкладка. */
+function probeOf(game: Phaser.Game, s: Phaser.Scene) {
+  const cam = s.cameras.main;
+  const r = game.canvas.getBoundingClientRect();
+  const k = r.width / game.scale.width;
+  const toScreen = (x: number, y: number) => ({ x: r.left + (x - cam.worldView.x) * cam.zoom * k, y: r.top + (y - cam.worldView.y) * cam.zoom * k });
+  const tabs: Record<string, { x: number; y: number }> = {};
+  const buys: { id: string; x: number; y: number; wy: number }[] = [];
+  let clip: Box | null = null;
+  const visit = (o: Phaser.GameObjects.GameObject) => {
+    const name = o.name;
+    if (o instanceof Phaser.GameObjects.Container) {
+      const c = o.getData('clip') as Box | undefined;
+      if (c) clip = c;
+      const m = o.getWorldTransformMatrix();
+      if (name.startsWith('tab:') || name.startsWith('part:')) tabs[name] = toScreen(m.tx, m.ty);
+      if (name.startsWith('buy:')) buys.push({ id: name.slice(4), ...toScreen(m.tx, m.ty), wy: m.ty });
+      o.list.forEach(visit);
+    }
+  };
+  s.children.list.forEach(visit);
+  const box = clip as Box | null;
+  const area = box ? { top: toScreen(0, box.y).y, bottom: toScreen(0, box.y + box.h).y } : null;
+  const data = s.sys.settings.data as { tab?: string; part?: string } | undefined;
+  const sc = s as unknown as { tab: string; part: string };
+  return { tabs, buys, area, tab: sc.tab ?? data?.tab, part: sc.part ?? data?.part };
 }

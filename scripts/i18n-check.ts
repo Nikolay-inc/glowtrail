@@ -240,6 +240,8 @@ const CLASH_VIEWS = [
   'village', 'village-forest', 'village-mountain-open', 'village-restore', 'village-upgrade', 'village-building-lit', 'village-restored', 'village-upgraded',
   'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-quests-long', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
   'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',
+  // Раунд 4: окно подтверждения покупки (с галочкой и без), окно набора, статистика на 90 уровней, профиль.
+  'buy-confirm', 'buy-confirm-light', 'buy-confirm-expensive', 'buy-confirm-upgrade', 'wardrobe-set-window', 'stats-90', 'profile',
   'level-reserve', 'level-reserve-empty', 'level-header-12', 'level-header-19', 'level-header-41', 'level-header-51', 'level-header-81',
   'profile-language', 'rule-turn', 'rule-shadow', 'rule-fog', 'rule-ring', 'rule-escape', 'rule-ice', 'rule-drift', 'rule-wind', 'rule-signals', 'rule-turnbridge', 'rule-fade',
 ];

@@ -1,0 +1,192 @@
+// npm run tap-check — касания в прокручиваемых списках на «телефоне» (Playwright, касания пальцем, Android):
+//  1) свайп по списку магазина, начатый на кнопке цены и отпущенный над карточкой (той же — список ехал за пальцем,
+//     и другой — список упёрся в край), не покупает и не открывает окно: в логе нет currency_spend и
+//     purchase_confirm_shown;
+//  2) список прокручен до упора вверх и вниз — каждая вкладка магазина и каждая вкладка гардероба переключается;
+//  3) настоящий тап по цене открывает окно подтверждения (покупки нет, пока не нажали «Купить»);
+//  4) тап у самого края экрана (зона системного жеста «назад», 24 dp) — не нажатие.
+// Ширины: 360x780, 390x844 и moto g06 (412x915, DPR 2,625). Порт — TAP_PORT (по умолчанию 5197).
+
+import { spawn } from 'node:child_process';
+import { chromium, type CDPSession, type Page } from 'playwright';
+import { defaultEconomy } from '../src/core/economy';
+import { LEVELS } from '../src/levels/index';
+import { emptySave } from '../src/save/SaveService';
+
+const errors: string[] = [];
+const port = Number(process.env.TAP_PORT) || 5197;
+const SIZES: [string, number][] = process.env.TAP_ONE ? [['360x780', 2]] : [
+  ['360x780', 2],
+  ['390x844', 3],
+  ['412x915', 2.625],
+];
+const UA = 'Mozilla/5.0 (Linux; Android 15; moto g06) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+type Pt = { x: number; y: number };
+type Probe = { tabs: Record<string, Pt>; buys: { id: string; x: number; y: number }[]; area: { top: number; bottom: number } | null; tab: string; part: string };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const audit = <T>(page: Page, fn: string, ...a: unknown[]) =>
+  page.evaluate(([f, args]) => (window as unknown as { __audit: Record<string, (...x: unknown[]) => unknown> }).__audit[f as string](...(args as unknown[])), [fn, a] as const) as Promise<T>;
+
+/** Свайп пальцем (CDP): касание, шаги по 16 мс, отпускание. */
+async function swipe(cdp: CDPSession, from: Pt, to: Pt, steps = 14) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from.x, y: from.y }] });
+  for (let i = 1; i <= steps; i++) {
+    const k = i / steps;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }] });
+    await sleep(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(250);
+}
+
+async function tap(cdp: CDPSession, p: Pt) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
+  await sleep(60);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(250);
+}
+
+async function main() {
+  const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GLOW_NO_HMR: '1' }, detached: true });
+  const stopVite = () => {
+    try {
+      if (vite.pid) process.kill(-vite.pid, 'SIGTERM');
+    } catch {
+      /* уже завершён */
+    }
+    vite.stdout.destroy();
+    vite.stderr.destroy();
+  };
+  process.once('exit', stopVite);
+  await new Promise<void>((resolve, reject) => {
+    const to = setTimeout(() => reject(new Error('vite не запустился')), 30000);
+    vite.stdout.on('data', (d: Buffer) => d.toString().includes('Local') && (clearTimeout(to), resolve()));
+  });
+
+  const save = emptySave();
+  save.profile.tutorialDone = true;
+  save.profile.nameAsked = true;
+  save.profile.authPrompted = true;
+  save.profile.tipsSeen = ['intro:currency'];
+  LEVELS.slice(0, 14).forEach((l) => {
+    save.progress.stars[l.id] = 3;
+    save.progress.unlocked.push(l.id);
+  });
+  save.economy = { ...defaultEconomy(), coinsEarned: 5000 };
+
+  const browser = await chromium.launch();
+  try {
+    for (const [size, dpr] of SIZES) {
+      const [vw, vh] = size.split('x').map(Number);
+      const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, userAgent: UA });
+      const page = await ctx.newPage();
+      page.on('pageerror', (e) => errors.push(`${size}: ошибка на странице: ${e.message}`));
+      await page.addInitScript((s) => localStorage.getItem('glowtrail.save') || localStorage.setItem('glowtrail.save', s), JSON.stringify(save));
+      await page.goto(`http://localhost:${port}/?audit=1&lang=uk`);
+      await page.waitForFunction(() => !!(window as unknown as { __audit?: unknown }).__audit, null, { timeout: 30000 });
+      const cdp = await ctx.newCDPSession(page);
+      const fail = (m: string) => errors.push(`${size}: ${m}`);
+
+      // 1) Свайп, начатый на цене: отпущен над той же карточкой и над другой (список упёрся в край).
+      for (const [tab, part] of [['wardrobe', 'hat'], ['road', 'hat'], ['wardrobe', 'outfit']] as const) {
+        const pr = await audit<Probe>(page, 'shopProbe', tab, part, 0);
+        const a = pr.area;
+        const vis = pr.buys.filter((b) => a && b.y > a.top + 30 && b.y < a.bottom - 30);
+        if (!a || vis.length < 2) {
+          fail(`${tab}/${part}: нет прокручиваемого списка с ценами (видно ${vis.length})`);
+          continue;
+        }
+        const before = await audit<number>(page, 'spendCount');
+        // а) короткий свайп вверх с цены нижнего ряда: список едет за пальцем, отпускание — над той же ценой;
+        const b = vis[vis.length - 1];
+        await swipe(cdp, b, { x: b.x, y: b.y - 30 }, 8);
+        // б) со списком вверху — вниз с цены верхнего ряда на цену под ней: список упёрся, палец отпущен над другой.
+        await audit<Probe>(page, 'shopProbe', tab, part, 0);
+        const top = vis[0];
+        const below = vis.find((x) => Math.abs(x.x - top.x) < 2 && x.y > top.y + 20);
+        if (below) await swipe(cdp, top, below, 12);
+        else fail(`${tab}/${part}: нет цены под ценой для свайпа`);
+        const after = await audit<number>(page, 'spendCount');
+        const modals = await audit<number>(page, 'shopModal');
+        if (after !== before) fail(`${tab}/${part}: свайп по списку засчитан как покупка (событий: ${after - before})`);
+        if (modals) fail(`${tab}/${part}: после свайпа открылось окно`);
+      }
+
+      // 2) Вкладки при списке, прокрученном до упора вниз и вверх.
+      const TABS = ['wardrobe', 'lamp', 'road', 'arch', 'purchases'];
+      for (const k of [1, 0]) {
+        for (const from of ['road', 'wardrobe']) {
+          for (const to of TABS.filter((x) => x !== from)) {
+            const pr = await audit<Probe>(page, 'shopProbe', from, 'hat', k);
+            const p = pr.tabs[`tab:${to}`];
+            if (!p) {
+              fail(`нет вкладки ${to}`);
+              continue;
+            }
+            await tap(cdp, p);
+            await sleep(400);
+            const st = await audit<Probe>(page, 'shopState');
+            if (st.tab !== to) fail(`вкладка «${to}» не переключилась (с «${from}», список ${k ? 'внизу' : 'вверху'}; сейчас «${st.tab}»)`);
+          }
+        }
+        const PARTS = ['hat', 'face', 'outfit', 'staff', 'accessory', 'pet', 'trail', 'sets'];
+        for (const to of PARTS.filter((x) => x !== 'outfit')) {
+          const pr = await audit<Probe>(page, 'shopProbe', 'wardrobe', 'outfit', k);
+          const p = pr.tabs[`part:${to}`];
+          if (!p) {
+            fail(`нет вкладки гардероба ${to}`);
+            continue;
+          }
+          await tap(cdp, p);
+          await sleep(400);
+          const st = await audit<Probe>(page, 'shopState');
+          if (st.part !== to) fail(`вкладка гардероба «${to}» не переключилась (список ${k ? 'внизу' : 'вверху'}; сейчас «${st.part}»)`);
+        }
+      }
+
+      // 3) Настоящий тап по цене — окно подтверждения, без покупки.
+      {
+        const pr = await audit<Probe>(page, 'shopProbe', 'wardrobe', 'hat', 0);
+        const a = pr.area!;
+        const b = pr.buys.find((x) => x.y > a.top + 30 && x.y < a.bottom - 30);
+        if (!b) fail('нет видимой цены для тапа');
+        else {
+          const spendBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('glowtrail.save')!).log.filter((e: { ev: string }) => e.ev === 'currency_spend').length);
+          await tap(cdp, b);
+          await sleep(300);
+          const modals = await audit<number>(page, 'shopModal');
+          const spendAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('glowtrail.save')!).log.filter((e: { ev: string }) => e.ev === 'currency_spend').length);
+          if (modals !== 1) fail(`тап по цене не открыл окно подтверждения (окон: ${modals})`);
+          if (spendAfter !== spendBefore) fail('тап по цене купил вещь без подтверждения');
+        }
+      }
+
+      // 4) Тап у самого края (зона жеста «назад»): вкладка «Шапка» не должна переключиться.
+      {
+        const pr = await audit<Probe>(page, 'shopProbe', 'wardrobe', 'outfit', 0);
+        const p = pr.tabs['part:hat'];
+        await tap(cdp, { x: 18, y: p.y });
+        await sleep(400);
+        const st = await audit<Probe>(page, 'shopState');
+        if (st.part === 'hat') fail('тап у края экрана (зона системного жеста) засчитан как нажатие');
+      }
+      process.stdout.write(`  ${size}: проверено\n`);
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    stopVite();
+  }
+  if (errors.length) {
+    console.error(`\ntap-check: ${errors.length} ошибок\n${errors.map((e) => `  ✗ ${e}`).join('\n')}`);
+    process.exit(1);
+  }
+  console.log('tap-check: ок');
+  process.exit(0);
+}
+
+void main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
