@@ -697,7 +697,7 @@
   "daily_take": "Lunasta",
   "cozy_reward_street": "Kadun parannus",
   "street_free": "Katu parani: {name}",
-  "quest_street": "+ kadun parannus",
+  "quest_street": "+ katu",
   "challenge_gift_title": "Haasteen palkinto",
   "bloom_gift_pick": "Valitse rakennus – se kukoistaa ilmaiseksi (taso 3).",
   "bloom_gift_pick_n": "Valitse rakennus – se kukoistaa ilmaiseksi (taso 3). Lahjoja: {n}.",
