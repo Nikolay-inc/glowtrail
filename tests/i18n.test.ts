@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { allKeys, format, LANGS, loadAllLangs, pseudo, setLocale, systemLang, table, tk, type Lang } from '../src/i18n';
+import { allKeys, fmtDuration, format, LANGS, loadAllLangs, pseudo, setLocale, systemLang, table, tk, type Lang } from '../src/i18n';
 import { fitLines, wrapLines } from '../src/ui/UIText';
 import { WARDROBE, SETS } from '../src/core/wardrobe';
 import { VILLAGE } from '../src/core/economy';
@@ -120,6 +120,26 @@ describe('UIText: перенос, уменьшение, многоточие', (
     expect(long[0].endsWith('-')).toBe(true);
   });
 
+  it('длинное слово рвётся только по мягкому переносу (с дефисом); сначала уменьшение, разрыв где придётся — крайний случай', () => {
+    const shy = 'Glüh\u00ADwürm\u00ADchen\u00ADkrone';
+    // Ширина 10 символов при размере 10 (6 px на символ): «Glühwürm-» (9) влезает, остальное — следующей строкой.
+    expect(wrapLines(shy, 60, 10)).toEqual(['Glühwürm-', 'chenkrone']);
+    // Помещается целиком — мягкие переносы не видны.
+    expect(wrapLines(shy, 200, 10)).toEqual(['Glühwürmchenkrone']);
+    const ok = fitLines(shy, { w: 60, lines: 2, size: 10 });
+    expect(ok.broken).toBeUndefined();
+    expect(ok.lines).toEqual(['Glühwürm-', 'chenkrone']);
+    // Без мягких переносов: сначала уменьшение (14 символов × 0,6 × 8 ≈ 67 px — влезает одной строкой).
+    const shrink = fitLines('Kleiderschrank', { w: 70, lines: 2, size: 10 });
+    expect(shrink.lines).toEqual(['Kleiderschrank']);
+    expect(shrink.broken).toBeUndefined();
+    // Не помогло — разрыв где придётся, с пометкой для i18n-check.
+    const broken = fitLines('Donaudampfschifffahrt', { w: 60, lines: 2, size: 10 });
+    expect(broken.broken).toBe(true);
+    // Свой дефис — тоже разрешённое место.
+    expect(wrapLines('Garde-robe', 40, 10)).toEqual(['Garde-', 'robe']);
+  });
+
   it('сначала строки, потом уменьшение до 70%, потом многоточие', () => {
     expect(fitLines('aa bb cc dd', { w: 60, lines: 2, size: 10 }).ellipsis).toBe(false);
     const shrink = fitLines('aaaa bbbb cccc', { w: 50, lines: 2, size: 10 });
@@ -129,6 +149,23 @@ describe('UIText: перенос, уменьшение, многоточие', (
     expect(cut.ellipsis).toBe(true);
     expect(cut.lines).toHaveLength(2);
     expect(cut.lines[1].endsWith('…')).toBe(true);
+  });
+});
+
+describe('длительность в статистике (fmtDuration)', () => {
+  afterEach(() => setLocale('ru'));
+  it('часы и минуты единицами языка, до часа — минуты', async () => {
+    await loadAllLangs();
+    const ms = (603 * 60 + 13) * 1000;
+    setLocale('uk');
+    expect(fmtDuration(ms)).toBe('10 год 3 хв');
+    expect(fmtDuration(45 * 60000)).toBe('45 хв');
+    setLocale('ru');
+    expect(fmtDuration(ms)).toBe('10 ч 3 мин');
+    setLocale('en');
+    expect(fmtDuration(ms)).toBe('10 hr 3 min');
+    expect(fmtDuration(120 * 60000)).toBe('2 hr');
+    expect(fmtDuration(0)).toBe('0 min');
   });
 });
 

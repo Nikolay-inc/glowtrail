@@ -78,6 +78,24 @@ export function fmt(n: number): string {
   return f.format(n);
 }
 
+/**
+ * Длительность для итогов (общее время в статистике): часы и минуты единицами языка — «10 ч 3 мин», «10 год 3 хв»,
+ * «10 hr 3 min»; меньше часа — только минуты («45 хв»). Единицы и их формы — Intl.NumberFormat (style unit, short);
+ * без поддержки Intl unit — «10:03».
+ */
+export function fmtDuration(ms: number): string {
+  const total = ms > 0 ? Math.max(1, Math.round(ms / 60000)) : 0;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  const l = intlLang();
+  try {
+    const unit = (u: 'hour' | 'minute', n: number) => new Intl.NumberFormat(l, { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
+    return h ? (m ? `${unit('hour', h)} ${unit('minute', m)}` : unit('hour', h)) : unit('minute', m);
+  } catch {
+    return `${h}:${String(m).padStart(2, '0')}`;
+  }
+}
+
 function pluralCat(n: number): string {
   const l = intlLang();
   let r = prCache.get(l);

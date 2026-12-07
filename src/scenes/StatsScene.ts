@@ -3,7 +3,7 @@
 // по центру), строки от длины текста не зависят (пропуск — значок, а не слово). Шапка — значки, подпись — по тапу.
 // Все начатые уровни, список прокручивается (src/ui/scrollList.ts), при открытии — внизу, у последних.
 
-import { t } from '../i18n';
+import { fmtDuration, t } from '../i18n';
 import { setFitted, uiText } from '../ui/UIText';
 import Phaser from 'phaser';
 import { LEVELS } from '../levels/index';
@@ -57,7 +57,8 @@ export class StatsScene extends Phaser.Scene {
     const attempts = all.reduce((s, r) => s + r.attempts, 0);
 
     text(this, W / 2, 260, t('stats_passed', { n: passedAll, total: LEVELS.length }), 56, C.text, true, { w: W - 80 });
-    text(this, W / 2, 335, t('stats_attempts_time', { n: attempts, time: fmtTime(totalMs) }), 40, C.textDim, false, { w: W - 80 });
+    // Общее время — часами и минутами («10 ч 3 мин»), время уровня в таблице — м:сс.
+    text(this, W / 2, 335, t('stats_attempts_time', { n: attempts, time: fmtDuration(totalMs) }), 40, C.textDim, false, { w: W - 80 });
 
     this.drawTable(played);
 
