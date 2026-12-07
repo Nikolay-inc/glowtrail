@@ -103,12 +103,25 @@ export class ShopScene extends Phaser.Scene {
     // не мельче 13 pt; длинная — короткий вариант tab_short.*.
     const tabs = shopTabs();
     if (!tabs.some((k) => k.tab === this.tab)) this.tab = 'wardrobe';
-    const tw = (W - 40) / tabs.length;
+    // Ширина вкладки — по подписи (одинаковый запас на каждую): длинная подпись не упирается в края, короткой
+    // вкладке не нужно лишнее место. Не влезает ряд — самые длинные подписи берут короткий вариант.
+    const ROW = W - 40;
+    const GAP = 8;
+    const PAD = 16;
+    const labels = tabs.map((k) => t(k.key));
+    const rowW = () => labels.reduce((s, l) => s + measure(l, TYPE.caption), 0) + tabs.length * 2 * PAD + GAP * (tabs.length - 1);
+    for (const i of tabs.map((_, i) => i).sort((a, b) => measure(labels[b], TYPE.caption) - measure(labels[a], TYPE.caption))) {
+      if (rowW() <= ROW) break;
+      labels[i] = tk(`tab_short.${tabs[i].tab}`);
+    }
+    const pad = Math.max(4, Math.min(PAD, (ROW - (rowW() - tabs.length * 2 * PAD)) / (tabs.length * 2)));
+    const lw = labels.map((l) => measure(l, TYPE.caption) + 2 * pad);
+    const extra = Math.max(0, (ROW - GAP * (tabs.length - 1) - lw.reduce((s, w) => s + w, 0)) / tabs.length);
+    let tx = 20;
     tabs.forEach((k, i) => {
-      const cw = tw - 8;
-      const full = t(k.key);
-      const label = tabFits(full, cw - 8) ? full : tk(`tab_short.${k.tab}`);
-      this.chip(20 + tw * (i + 0.5), topY + 200, cw, 84, label, k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, TAB_SIZE, `tab:${k.tab}`);
+      const cw = lw[i] + extra;
+      this.chip(tx + cw / 2, topY + 200, cw, 84, labels[i], k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, TAB_SIZE, `tab:${k.tab}`, pad);
+      tx += cw + GAP;
     });
 
     let gridTop = topY + 290;
@@ -129,7 +142,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   /** Вкладка-«таблетка» с подписью под любой язык. */
-  private chip(x: number, y: number, w: number, h: number, label: string, on: boolean, onTap: () => void, icon?: IconName, size = 32, name = '') {
+  private chip(x: number, y: number, w: number, h: number, label: string, on: boolean, onTap: () => void, icon?: IconName, size = 32, name = '', pad = 4) {
     const c = this.add.container(x, y).setName(name);
     const g = this.add.graphics();
     g.fillStyle(on ? C.primary : C.button, 1);
@@ -144,8 +157,8 @@ export class ShopScene extends Phaser.Scene {
     if (icon) {
       const ig = this.add.graphics().setPosition(0, -h * 0.16);
       drawIcon(ig, icon, h * 0.42, on ? 0x2a1a05 : C.icon);
-      c.add([ig, uiText(this, 0, h * 0.27, label, { w: w - 8, size, ...one })]);
-    } else c.add(uiText(this, 0, 0, label, { w: w - 8, size, ...one }));
+      c.add([ig, uiText(this, 0, h * 0.27, label, { w: w - 2 * pad, size, ...one })]);
+    } else c.add(uiText(this, 0, 0, label, { w: w - 2 * pad, size, ...one }));
     // Шапка над списком: и рисуется, и ловит касания поверх него (HEAD_DEPTH).
     c.setSize(w, h).setDepth(HEAD_DEPTH);
     tapTarget(c, () => {
