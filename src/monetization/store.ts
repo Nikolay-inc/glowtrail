@@ -1,7 +1,8 @@
 // Покупки за интерфейсом: в приложении — RevenueCat (@revenuecat/purchases-capacitor; цены и покупка — из App Store /
 // Google Play; ключи appl_… / goog_…, ID товаров и право no_ads общие), без ключа RevenueCat в тестовом режиме —
 // тестовый магазин (подтверждение покупки, цены с пометкой
-// «тест», история покупок на устройстве — чтобы проверить начисление и «Восстановить покупки»), в веб-версии —
+// «тест», история покупок на устройстве — чтобы проверить начисление и «Восстановить покупки»), без ключа в сборке для
+// стора — offStore (SDK не трогаем, покупки скрыты), в веб-версии —
 // покупок нет (supported = false, витрина пишет «доступно в приложении»). При разработке: ?store=fake.
 
 import { isNative, platform } from '../platform';
@@ -26,7 +27,7 @@ export interface StoreOwned {
 }
 
 export interface StoreProvider {
-  readonly kind: 'revenuecat' | 'test' | 'none';
+  readonly kind: 'revenuecat' | 'test' | 'none' | 'off';
   readonly supported: boolean;
   init(appUserId?: string | null): Promise<void>;
   products(): Promise<StoreProduct[]>;
@@ -56,6 +57,13 @@ export const noStore: StoreProvider = {
   logIn: async () => null,
   logOut: async () => undefined,
 };
+
+/**
+ * Приложение без ключа RevenueCat в сборке для стора (VITE_ADMOB_TEST=0): SDK не настраивается вовсе (ни запросов,
+ * ни ошибок в консоли и Sentry), товаров нет — покупки в интерфейсе скрыты (storeStatus → empty), как при пустом
+ * списке товаров. Не noStore: тот означает веб, где витрина пишет «доступно в приложении».
+ */
+export const offStore: StoreProvider = { ...noStore, kind: 'off', supported: true };
 
 // ---------------------------------------------------------------------------
 // Тестовый магазин (нет ключа RevenueCat или ?store=fake при разработке)
@@ -174,7 +182,7 @@ function revenueCat(apiKey: string): StoreProvider {
     kind: 'revenuecat',
     supported: true,
     // Вызывается после первого кадра, когда приложение активно (main.ts → startStore). Ошибка настройки — покупок
-    // просто нет (витрина «скоро появятся»), без исключений и записей в консоль.
+    // просто нет (в интерфейсе они скрыты), без исключений и записей в консоль.
     init(appUserId) {
       ready ??= (async () => {
         try {
@@ -260,14 +268,17 @@ function revenueCat(apiKey: string): StoreProvider {
   };
 }
 
-/** Покупки для этой платформы: RevenueCat (есть ключ) → тестовый магазин (тестовый режим) → нет покупок. */
+/**
+ * Покупки для этой платформы: RevenueCat (есть ключ) → тестовый магазин (тестовый режим) → в приложении без ключа —
+ * offStore (RevenueCat не инициализируется, покупки скрыты) → веб — нет покупок.
+ */
 export function createStore(): StoreProvider {
   if (isNative()) {
     const os = platform();
     if (os === 'ios' || os === 'android') {
       const key = revenueCatKey(os);
       if (key) return revenueCat(key);
-      if (TEST_MODE) return testStore();
+      return TEST_MODE ? testStore() : offStore;
     }
     return noStore;
   }

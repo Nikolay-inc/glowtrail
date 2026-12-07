@@ -832,8 +832,6 @@
   "store_starter": "Pachet de început",
   "store_hints": "{n, plural, one {# indiciu} few {# indicii} other {# de indicii}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Cumpărăturile vin în curând",
-  "store_soon_sub": "Pregătim pachete de indicii și monede și „Fără reclame”. Tot jocul poate fi terminat fără să cumperi nimic.",
   "store_owned": "Cumpărat",
   "store_app_only": "Cumpărăturile sunt disponibile în aplicația Glowtrail pentru iPhone și Android",
   "store_in_app": "În aplicație",

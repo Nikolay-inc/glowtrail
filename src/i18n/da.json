@@ -832,8 +832,6 @@
   "store_starter": "Startpakke",
   "store_hints": "{n, plural, one {# hint} other {# hints}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Køb kommer snart",
-  "store_soon_sub": "Vi forbereder pakker med hints og mønter samt Ingen reklamer. Hele spillet kan klares uden at købe noget.",
   "store_owned": "Købt",
   "store_app_only": "Køb er tilgængelige i Glowtrail-appen til iPhone og Android",
   "store_in_app": "I appen",

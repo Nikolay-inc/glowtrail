@@ -832,8 +832,6 @@
   "store_starter": "Aloituspaketti",
   "store_hints": "{n, plural, one {# vihje} other {# vihjettä}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Ostokset tulossa pian",
-  "store_soon_sub": "Valmistelemme vihje- ja kolikkopaketteja sekä Ei mainoksia -ostosta. Koko pelin voi pelata ostamatta mitään.",
   "store_owned": "Ostettu",
   "store_app_only": "Ostokset ovat saatavilla Glowtrail-sovelluksessa iPhonelle ja Androidille",
   "store_in_app": "Sovelluksessa",

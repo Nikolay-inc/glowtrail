@@ -252,6 +252,9 @@ const CLASH_VIEWS = [
  */
 const CLASH_SIZES = args.includes('--full') ? ['360x780', '390x844', '430x932', '412x915'] : ['360x780'];
 
+/** Что должно быть на экране при товарах в сторе (store-ready-*): вкладка, цены, «Восстановить покупки», «Докупить». */
+const MONEY_READY: Record<string, string[]> = { shop: ['tab:purchases', 'money:*', 'restore'], profile: ['restore'], 'not-enough': ['money:buy_more'] };
+
 async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split(','), size = flag('size') ?? '375x667') {
   const [vw, vh] = size.split('x').map(Number);
   // Порт можно сменить (I18N_PORT), если 5199 занят параллельной проверкой.
@@ -332,6 +335,14 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     found.push(...(v as typeof found));
     const el = await pg.evaluate(() => (window as unknown as { __audit: { ellipsis: () => { text: string; key?: string }[] } }).__audit.ellipsis());
     for (const e of el) warn.push(`${name}: многоточие ${e.key ?? ''} «${e.text.slice(0, 60)}»`);
+    // Покупки по состоянию стора (store-<empty|loading|ready>-<экран>): нет товаров — нет покупок в интерфейсе.
+    const sm = /^store-(empty|loading|ready)-(.+)$/.exec(name);
+    if (sm) {
+      const money: string[] = await pg.evaluate(() => (window as unknown as { __audit: { money: () => string[] } }).__audit.money());
+      const need = MONEY_READY[sm[2]] ?? [];
+      if (sm[1] !== 'ready' && money.length) errors.push(`покупки при пустом сторе: ${name} · ${[...new Set(money)].join(', ')}`);
+      if (sm[1] === 'ready') for (const n of need) if (!money.some((m) => (n.endsWith('*') ? m.startsWith(n.slice(0, -1)) : m === n))) errors.push(`нет покупок при товарах в сторе: ${name} · ${n}`);
+    }
     const miss: string[] = await pg.evaluate(() => (window as unknown as { __audit: { missing: () => string[] } }).__audit.missing());
     for (const k of miss) errors.push(`нет перевода (показан ключ): ${name} · ${k}`);
     await pg.screenshot({ path: `${out}/${name}.png` });

@@ -832,8 +832,6 @@
   "store_starter": "Začetni paket",
   "store_hints": "{n, plural, one {# namig} two {# namiga} few {# namigi} other {# namigov}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Nakupi bodo kmalu",
-  "store_soon_sub": "Pripravljamo pakete namigov in kovancev ter »Brez oglasov«. Vso igro lahko odigraš brez nakupov.",
   "store_owned": "Kupljeno",
   "store_app_only": "Nakupi so na voljo v aplikaciji Glowtrail za iPhone in Android",
   "store_in_app": "V aplikaciji",

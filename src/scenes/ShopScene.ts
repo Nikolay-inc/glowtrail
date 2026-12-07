@@ -4,6 +4,7 @@
 // Глаголы по типу вещи — отдельные ключи: одежда и части образа «Надеть» / «Надето», фонарь, дорога, арка,
 // посох, питомец, след — «Выбрать» / «Выбрано». «Особые» вещи — «скоро».
 // Вкладка «Покупки» (Р4) — src/ui/storeUi.ts: стартовый набор, «Без рекламы», подсказки, монеты, восстановление.
+// Товаров в сторе нет или список ещё грузится (purchasesShown) — вкладки нет, остальные делят ширину без пустого места.
 
 import Phaser from 'phaser';
 import { sfx } from '../audio';
@@ -18,6 +19,7 @@ import { addTabBar, addWallet, buttonRichLabel, toast } from '../ui/meta';
 import { Modal } from '../ui/Modal';
 import { showNotEnough } from '../ui/notEnough';
 import { drawPurchases } from '../ui/storeUi';
+import { purchasesShown } from '../monetization/index';
 import { currentLook } from '../ui/skins';
 import { uiText } from '../ui/UIText';
 import { logEvent } from '../storage';
@@ -38,6 +40,9 @@ const TABS: { tab: ShopTab; key: 'wardrobe' | 'shop_lamps' | 'shop_roads' | 'sho
   { tab: 'arch', key: 'shop_arches' },
   { tab: 'purchases', key: 'shop_purchases' },
 ];
+
+/** Вкладки магазина сейчас: «Покупки» — только когда в сторе есть товары (или в вебе — «доступно в приложении»). */
+export const shopTabs = (withPurchases = purchasesShown()) => TABS.filter((k) => k.tab !== 'purchases' || withPurchases);
 
 const PART_TABS: PartTab[] = [...PART_SLOTS, 'sets'];
 
@@ -85,9 +90,11 @@ export class ShopScene extends Phaser.Scene {
     text(this, W / 2, topY, t('tab_shop'), 64, C.text, true, { w: W - 120 });
     addWallet(this, W / 2, topY + 95);
 
-    // Вкладки магазина
-    const tw = (W - 80) / TABS.length;
-    TABS.forEach((k, i) => this.chip(40 + tw * (i + 0.5), topY + 200, tw - 12, 84, t(k.key), k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, 28, `tab:${k.tab}`));
+    // Вкладки магазина (без «Покупок», пока товаров нет; открыли её раньше — гардероб).
+    const tabs = shopTabs();
+    if (!tabs.some((k) => k.tab === this.tab)) this.tab = 'wardrobe';
+    const tw = (W - 80) / tabs.length;
+    tabs.forEach((k, i) => this.chip(40 + tw * (i + 0.5), topY + 200, tw - 12, 84, t(k.key), k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, 28, `tab:${k.tab}`));
 
     let gridTop = topY + 290;
     if (this.tab === 'purchases') drawPurchases(this, { top: gridTop, bottom: rowY - 70 }, () => this.go({}));

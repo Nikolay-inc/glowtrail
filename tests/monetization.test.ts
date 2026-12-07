@@ -474,16 +474,21 @@ describe('стор без товаров (в App Store Connect товаров е
     return { store, calls: () => calls };
   };
 
-  it('«скоро появятся»: без стартового набора и «Докупить», покупка не идёт в стор, одно store_unavailable за сессию', async () => {
+  it('нет товаров: покупок в интерфейсе нет (ни витрины, ни набора, ни «Докупить», ни восстановления), стор не трогаем', async () => {
     const { store, calls } = emptyStore();
     M.setMonetization({ ads: noAds, store, now: () => now });
     expect(M.storeStatus()).toBe('loading');
+    // Пока список грузится — тоже ничего (без мигания «…»).
+    expect(M.purchasesShown()).toBe(false);
+    expect(M.restoreShown()).toBe(false);
     await M.startStore(null);
     await M.loadProducts();
     await M.loadProducts();
     expect(calls()).toBeGreaterThanOrEqual(2);
     expect(M.storeStatus()).toBe('empty');
     expect(M.storeSupported()).toBe(true);
+    expect(M.purchasesShown()).toBe(false);
+    expect(M.restoreShown()).toBe(false);
     expect(M.buyCoinsOffered()).toBe(false);
     expect(M.starterAvailable()).toBe(false);
     expect(M.starterOfferAfterWin(25)).toBe(false);
@@ -499,6 +504,8 @@ describe('стор без товаров (в App Store Connect товаров е
     M.setMonetization({ store: testStore({ storage: { get: () => null, set: () => undefined } }) });
     await M.loadProducts();
     expect(M.storeStatus()).toBe('ready');
+    expect(M.purchasesShown()).toBe(true);
+    expect(M.restoreShown()).toBe(true);
     expect(M.buyCoinsOffered()).toBe(true);
     expect(M.starterAvailable()).toBe(true);
   });
@@ -507,6 +514,9 @@ describe('стор без товаров (в App Store Connect товаров е
     M.setMonetization({ ads: noAds, store: noStore, now: () => now });
     expect(M.storeStatus()).toBe('none');
     expect(M.buyCoinsOffered()).toBe(true);
+    // Витрина «доступно в приложении» остаётся, восстанавливать в вебе нечего.
+    expect(M.purchasesShown()).toBe(true);
+    expect(M.restoreShown()).toBe(false);
   });
 });
 

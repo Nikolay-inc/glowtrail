@@ -832,8 +832,6 @@
   "store_starter": "Pacchetto iniziale",
   "store_hints": "{n, plural, one {# suggerimento} other {# suggerimenti}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Acquisti in arrivo",
-  "store_soon_sub": "Stiamo preparando pacchetti di suggerimenti e monete e «Senza pubblicità». Il gioco si completa tutto anche senza acquisti.",
   "store_owned": "Acquistato",
   "store_app_only": "Gli acquisti sono disponibili nell'app Glowtrail per iPhone e Android",
   "store_in_app": "Nell'app",

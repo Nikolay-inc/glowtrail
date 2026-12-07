@@ -16,7 +16,7 @@ VITE_ADMOB_ANDROID_REWARDED=ca-app-pub-3850971552291763/1318382600
 VITE_ADMOB_ANDROID_INTERSTITIAL=ca-app-pub-3850971552291763/3056125200
 
 # RevenueCat iOS — боевой публичный ключ SDK (не секрет: вшивается в приложение). Пока в App Store Connect нет товаров,
-# RevenueCat отдаёт пустой список — магазин пишет «Покупки скоро появятся» (см. docs/release-checklist.md).
+# RevenueCat отдаёт пустой список — покупки в игре скрыты (см. docs/release-checklist.md).
 # Ключ Test Store (test_…) — только в VITE_REVENUECAT_IOS_TEST_KEY и при VITE_RC_TEST_STORE=1, не для App Store.
 VITE_REVENUECAT_IOS_KEY=appl_knTcAljhsqpbpqEqBbYdFumyWHW
 

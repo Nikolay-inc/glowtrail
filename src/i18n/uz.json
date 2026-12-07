@@ -832,8 +832,6 @@
   "store_starter": "Boshlangʻich toʻplam",
   "store_hints": "{n, plural, one {# maslahat} other {# maslahat}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Xaridlar tez orada",
-  "store_soon_sub": "Maslahat va tanga toʻplamlarini hamda «Reklamasiz»ni tayyorlayapmiz. Oʻyinni xaridsiz ham toʻliq oʻtish mumkin.",
   "store_owned": "Sotib olingan",
   "store_app_only": "Xaridlar iPhone va Android uchun Glowtrail ilovasida mavjud",
   "store_in_app": "Ilovada",

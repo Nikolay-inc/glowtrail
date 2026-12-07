@@ -206,8 +206,8 @@ let unavailableLogged = false;
 
 /**
  * Товары с ценами из стора (кэш до перезапуска). Пусто — стор не ответил или товаров в нём ещё нет (пока в App Store
- * Connect не созданы товары, RevenueCat отдаёт пустой список): витрина пишет «Покупки скоро появятся», стартовый
- * набор и «Докупить» не предлагаются, в аналитику — одно событие store_unavailable за сессию, без ошибок.
+ * Connect не созданы товары, RevenueCat отдаёт пустой список): покупок в интерфейсе нет вовсе (purchasesShown),
+ * в аналитику — одно событие store_unavailable за сессию, без ошибок.
  */
 export function loadProducts(): Promise<StoreProduct[]> {
   if (!store.supported) return Promise.resolve([]);
@@ -230,7 +230,7 @@ export const cachedProducts = () => productCache;
 
 /**
  * Состояние покупок: none — платформа без покупок (веб), loading — список товаров ещё не пришёл, empty — товаров нет
- * (скоро появятся), ready — есть хотя бы один товар.
+ * (ещё не созданы в сторе или нет ключа RevenueCat), ready — есть хотя бы один товар.
  */
 export type StoreStatus = 'none' | 'loading' | 'empty' | 'ready';
 export function storeStatus(): StoreStatus {
@@ -238,6 +238,19 @@ export function storeStatus(): StoreStatus {
   if (productCache.length) return 'ready';
   return productsLoaded ? 'empty' : 'loading';
 }
+/**
+ * Покупки видны в интерфейсе. В приложении — только когда из стора пришёл хотя бы один товар (ready): пока список
+ * грузится или пуст (товаров ещё нет в App Store Connect), нет ни вкладки «Покупки», ни цен, ни «Без рекламы+»,
+ * стартового набора, «Докупить» и «Восстановить покупки» — заглушка «скоро появятся» грозит отказом Apple
+ * (Guideline 2.1). Правило общее для iOS и Android. В вебе (none) витрина остаётся — «доступно в приложении».
+ * Товары пришли позже — витрина появится при следующем открытии магазина (экран не перерисовывается сам).
+ */
+export const purchasesShown = () => {
+  const s = storeStatus();
+  return s === 'none' || s === 'ready';
+};
+/** «Восстановить покупки» (магазин, профиль): только в приложении и только когда в сторе есть товары. */
+export const restoreShown = () => storeStatus() === 'ready';
 /** Товар можно купить: стор ответил и в нём есть этот товар. */
 export const productForSale = (key: ProductKey, list: StoreProduct[] = productCache) => list.some((p) => p.key === key);
 /**

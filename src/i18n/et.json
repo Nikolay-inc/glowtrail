@@ -832,8 +832,6 @@
   "store_starter": "Algpakett",
   "store_hints": "{n, plural, one {# vihje} other {# vihjet}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Ostud tulevad peagi",
-  "store_soon_sub": "Valmistame ette vihje- ja mündipakette ning „Reklaamivaba“. Kogu mängu saab läbi ka ilma ostudeta.",
   "store_owned": "Ostetud",
   "store_app_only": "Ostud on saadaval Glowtraili rakenduses iPhone'ile ja Androidile",
   "store_in_app": "Rakenduses",

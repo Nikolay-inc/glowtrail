@@ -66,7 +66,7 @@ ok(/<key>NSUserTrackingUsageDescription<\/key>/.test(plist) && IOS_LANGS.every((
 ok((plist.match(/\.skadnetwork<\/string>/g) ?? []).length >= 50, 'SKAdNetworkItems (AdMob)');
 ok(existsSync('ios/App/Glowtrail.storekit'), 'StoreKit-файл Glowtrail.storekit');
 const admobApp = /<key>GADApplicationIdentifier<\/key>\s*<string>([^<]+)<\/string>/.exec(plist)?.[1] ?? '';
-ok(!!admobApp && !admobApp.startsWith('ca-app-pub-3940256099942544'), 'боевой ID приложения AdMob (GADApplicationIdentifier; сейчас тестовый Google)');
+ok(!!admobApp && !admobApp.startsWith('ca-app-pub-3940256099942544'), `боевой ID приложения AdMob (GADApplicationIdentifier ${admobApp || '—'})`);
 ok(/^VITE_ADMOB_TEST=0/m.test(appEnv) && /^VITE_ADMOB_IOS_REWARDED=ca-app-pub-.+/m.test(appEnv) && /^VITE_ADMOB_IOS_INTERSTITIAL=ca-app-pub-.+/m.test(appEnv), 'боевые блоки AdMob (VITE_ADMOB_TEST=0, VITE_ADMOB_IOS_* в .env.app)');
 // RevenueCat: боевой appl_…; в сборке для App Store — без ключа Test Store (test_…) в окружении и в бандле.
 const assets = 'ios/App/App/public/assets';

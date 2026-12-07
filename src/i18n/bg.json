@@ -832,8 +832,6 @@
   "store_starter": "Стартов пакет",
   "store_hints": "{n, plural, one {# подсказка} other {# подсказки}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Покупките идват скоро",
-  "store_soon_sub": "Подготвяме пакети с подсказки и монети и „Без реклами“. Цялата игра може да се мине и без покупки.",
   "store_owned": "Купено",
   "store_app_only": "Покупките са налични в приложението Glowtrail за iPhone и Android",
   "store_in_app": "В приложението",

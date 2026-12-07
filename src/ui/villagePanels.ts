@@ -519,7 +519,7 @@ function pickDecor(host: VillageHost, slot: number, v: number) {
     m.rich(light ? t('not_enough_light', { n: price.amount - wallet().light }) : t('not_enough_coins', { n: price.amount - coins(e) }), 50, '#ff9a8a');
     addEarnHints(host, m, price.currency);
     // Монеты можно докупить (покупка в приложении, если наборы монет есть в сторе; в веб-версии окно скажет «в приложении»).
-    if (!light && buyCoinsOffered()) m.buttons([new Button(host, 0, 0, { w: 380, h: 100, icon: 'bag', label: t('buy_more'), fontSize: 34, primary: true, onClick: () => (host.closeModal(), showBuyCoins(host)) })]);
+    if (!light && buyCoinsOffered()) m.buttons([new Button(host, 0, 0, { w: 380, h: 100, icon: 'bag', label: t('buy_more'), fontSize: 34, primary: true, onClick: () => (host.closeModal(), showBuyCoins(host)) }).setName('money:buy_more')]);
     m.open();
     return;
   }

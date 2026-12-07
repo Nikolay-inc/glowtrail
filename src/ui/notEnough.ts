@@ -99,7 +99,7 @@ export function showNotEnough(scene: Phaser.Scene, kind: 'light' | 'coins', need
           m.close(true);
           showBuyCoins(scene);
         },
-      }),
+      }).setName('money:buy_more'),
     ]);
   }
   m.open();

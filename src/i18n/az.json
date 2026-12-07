@@ -832,8 +832,6 @@
   "store_starter": "Başlanğıc dəsti",
   "store_hints": "{n, plural, one {# ipucu} other {# ipucu}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Alışlar tezliklə",
-  "store_soon_sub": "İpucu və sikkə dəstləri, həmçinin «Reklamsız+» hazırlanır. Oyunu heç nə almadan tam keçmək olar.",
   "store_owned": "Alınıb",
   "store_app_only": "Alışlar iPhone və Android üçün Glowtrail tətbiqindədir",
   "store_in_app": "Tətbiqdə",

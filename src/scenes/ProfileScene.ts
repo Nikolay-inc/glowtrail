@@ -15,9 +15,9 @@ import { loadFontsFor } from '../ui/fonts';
 import { getEconomy } from '../meta';
 import { logEvent } from '../storage';
 import { analyticsOn, setAnalyticsChoice } from '../analytics/index';
-import { privacyOptionsAvailable, showPrivacyOptions, storeSupported } from '../monetization/index';
+import { privacyOptionsAvailable, restoreShown, showPrivacyOptions } from '../monetization/index';
 import { applyConsentAnalytics } from './ConsentScene';
-import { restoreWithToast } from '../ui/storeUi';
+import { restoreButton } from '../ui/storeUi';
 import { SaveService } from '../save/SaveService';
 import { Modal } from '../ui/Modal';
 import { uiText } from '../ui/UIText';
@@ -185,7 +185,8 @@ export class ProfileScene extends Phaser.Scene {
         logEvent({ ev: 'settings_change', item: 'confirm_buys', value: confirmMode() === 'expensive' ? 'expensive' : 'all' });
       },
     });
-    if (storeSupported()) new Button(this, W / 2, midY, { w: 640, h: 88, icon: 'restart', label: t('restore_purchases'), fontSize: 30, onClick: () => void restoreWithToast(this) });
+    // «Восстановить покупки» — только когда в сторе есть товары (иначе покупок в игре не видно вовсе); вместо неё — статистика.
+    if (restoreShown()) restoreButton(this, W / 2, midY, { w: 640, h: 88, fontSize: 30 });
     else {
       const statsBtn: Button = new Button(this, W / 2, midY, {
         w: 640,

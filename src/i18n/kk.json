@@ -832,8 +832,6 @@
   "store_starter": "Бастапқы жиынтық",
   "store_hints": "{n, plural, one {# кеңес} other {# кеңес}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Сатып алу жақында",
-  "store_soon_sub": "Кеңес пен тиын жиынтықтарын және «Жарнамасыз» дайындап жатырмыз. Ойынды сатып алусыз толық өтуге болады.",
   "store_owned": "Сатып алынды",
   "store_app_only": "Сатып алу iPhone мен Android-қа арналған Glowtrail қосымшасында қолжетімді",
   "store_in_app": "Қосымшада",

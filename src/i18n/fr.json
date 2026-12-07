@@ -832,8 +832,6 @@
   "store_starter": "Pack de départ",
   "store_hints": "{n, plural, one {# indice} other {# indices}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Achats bientôt disponibles",
-  "store_soon_sub": "Nous préparons des packs d'indices et de pièces, ainsi que Sans pub. Tout le jeu peut se terminer sans rien acheter.",
   "store_owned": "Acheté",
   "store_app_only": "Les achats sont disponibles dans l'appli Glowtrail pour iPhone et Android",
   "store_in_app": "Dans l'appli",

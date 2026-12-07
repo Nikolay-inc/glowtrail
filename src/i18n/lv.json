@@ -832,8 +832,6 @@
   "store_starter": "Sākuma komplekts",
   "store_hints": "{n, plural, zero {# padomu} one {# padoms} other {# padomi}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Pirkumi drīzumā",
-  "store_soon_sub": "Gatavojam padomu un monētu komplektus un “Bez reklāmām”. Visu spēli var iziet arī bez pirkumiem.",
   "store_owned": "Nopirkts",
   "store_app_only": "Pirkumi pieejami Glowtrail lietotnē iPhone un Android ierīcēm",
   "store_in_app": "Lietotnē",

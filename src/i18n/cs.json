@@ -832,8 +832,6 @@
   "store_starter": "Startovní balíček",
   "store_hints": "{n, plural, one {# nápověda} few {# nápovědy} other {# nápověd}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Nákupy už brzy",
-  "store_soon_sub": "Připravujeme balíčky nápověd a mincí a „Bez reklam“. Celou hru zahraješ i bez nákupů.",
   "store_owned": "Zakoupeno",
   "store_app_only": "Nákupy jsou dostupné v aplikaci Glowtrail pro iPhone a Android",
   "store_in_app": "V aplikaci",

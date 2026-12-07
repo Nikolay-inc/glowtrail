@@ -832,8 +832,6 @@
   "store_starter": "Başlangıç paketi",
   "store_hints": "{n, plural, one {# ipucu} other {# ipucu}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Satın alımlar yakında",
-  "store_soon_sub": "İpucu ve altın paketlerini ve Reklamsız seçeneğini hazırlıyoruz. Oyunun tamamı hiçbir şey almadan oynanabilir.",
   "store_owned": "Alındı",
   "store_app_only": "Satın alımlar iPhone ve Android için Glowtrail uygulamasında",
   "store_in_app": "Uygulamada",

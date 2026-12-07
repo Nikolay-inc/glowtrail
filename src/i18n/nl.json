@@ -832,8 +832,6 @@
   "store_starter": "Startpakket",
   "store_hints": "{n, plural, one {# hint} other {# hints}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Aankopen komen binnenkort",
-  "store_soon_sub": "We maken pakketten met hints en munten en Reclamevrij klaar. Je kunt het hele spel uitspelen zonder iets te kopen.",
   "store_owned": "Gekocht",
   "store_app_only": "Aankopen zijn mogelijk in de Glowtrail-app voor iPhone en Android",
   "store_in_app": "In de app",

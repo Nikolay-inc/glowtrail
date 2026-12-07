@@ -1,5 +1,5 @@
 // RevenueCat в приложении при пустом списке товаров (в App Store Connect товаров ещё нет): настройка после первого
-// кадра в try/catch, пустые товары → витрина «скоро появятся», восстановление не падает, вход/выход аккаунта.
+// кадра в try/catch, пустые товары → покупки скрыты (purchasesShown/restoreShown), восстановление не падает, вход/выход.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,7 +33,7 @@ describe('RevenueCat: боевой ключ, товаров ещё нет', () =
     for (const f of Object.values(rc)) f.mockClear();
   });
 
-  it('пустые товары: «скоро появятся», одно store_unavailable, восстановление — «покупок нет», без исключений', async () => {
+  it('пустые товары: покупки скрыты, одно store_unavailable, восстановление — «покупок нет», без исключений', async () => {
     const store = createStore();
     expect(store.kind).toBe('revenuecat');
     M.setMonetization({ store });
@@ -42,6 +42,8 @@ describe('RevenueCat: боевой ключ, товаров ещё нет', () =
     await M.loadProducts();
     await M.loadProducts();
     expect(M.storeStatus()).toBe('empty');
+    expect(M.purchasesShown()).toBe(false);
+    expect(M.restoreShown()).toBe(false);
     expect(M.buyCoinsOffered()).toBe(false);
     expect(await M.buy('noads')).toBe('unavailable');
     // App Store sync не удался (нет Apple ID) — берём, что знает RevenueCat: покупок нет.
@@ -72,6 +74,8 @@ describe('RevenueCat: боевой ключ, товаров ещё нет', () =
     await M.startStore(null);
     await M.loadProducts();
     expect(M.storeStatus()).toBe('ready');
+    expect(M.purchasesShown()).toBe(true);
+    expect(M.restoreShown()).toBe(true);
     expect(M.productForSale('coins_s')).toBe(true);
     expect(M.productForSale('starter')).toBe(false);
     expect(M.starterAvailable()).toBe(false);

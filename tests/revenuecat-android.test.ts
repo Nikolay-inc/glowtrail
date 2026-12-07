@@ -1,5 +1,5 @@
 // RevenueCat на Android: ключ goog_… (не appl_…), те же 6 товаров и право no_ads, пустой список товаров в первые сутки
-// после настройки → «скоро появятся» без падений, расходуемые начисляются один раз на transaction id и покупаются снова.
+// после настройки → покупки скрыты, без падений, расходуемые начисляются один раз на transaction id и покупаются снова.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,7 +36,7 @@ describe('RevenueCat Android', () => {
     for (const f of Object.values(rc)) f.mockClear();
   });
 
-  it('ключ goog_…; товаров ещё нет — «скоро появятся», покупка не идёт в стор, восстановление — «покупок нет»', async () => {
+  it('ключ goog_…; товаров ещё нет — покупки скрыты, покупка не идёт в стор, восстановление — «покупок нет»', async () => {
     const store = createStore();
     expect(store.kind).toBe('revenuecat');
     expect(keyFor).toHaveBeenCalledWith('android');

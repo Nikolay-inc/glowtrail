@@ -1,14 +1,16 @@
 // Покупки в интерфейсе (Р4): витрина «Покупки» в магазине, окно стартового набора, «Докупить» монеты,
 // «Восстановить покупки». Цены — только из стора (RevenueCat), уже в валюте игрока; пока стор не ответил — «…».
-// Товаров в сторе нет (ещё не созданы в App Store Connect) — «Покупки скоро появятся» без цен и кнопок покупки,
-// стартовый набор и «Докупить» не предлагаются (monetization/index: storeStatus, productForSale, buyCoinsOffered).
+// Товаров в сторе нет (ещё не созданы в App Store Connect) или список ещё грузится — покупок в интерфейсе нет вовсе:
+// ни вкладки, ни стартового набора, ни «Докупить», ни «Восстановить покупки» (monetization/index: purchasesShown,
+// restoreShown, productForSale, buyCoinsOffered). Элементы с реальной ценой — с именем `money:<товар>`, кнопка
+// восстановления — `restore` (по ним проверка i18n-check убеждается, что при пустом сторе их нет).
 // В веб-версии покупок нет: витрина показывает товары с пометкой «доступно в приложении».
 
 import Phaser from 'phaser';
 import { sfx } from '../audio';
 import { PRODUCT_GRANTS, STARTER_ITEM, type ProductKey } from '../core/shop';
 import { fmt, t, tk } from '../i18n';
-import { buy, cachedProducts, loadProducts, logStoreView, noAdsOwned, productForSale, restorePurchases, starterAvailable, storeStatus, storeSupported, type BuyResult } from '../monetization/index';
+import { buy, cachedProducts, loadProducts, logStoreView, noAdsOwned, productForSale, purchasesShown, restorePurchases, restoreShown, starterAvailable, storeSupported, type BuyResult } from '../monetization/index';
 import { Button, drawIcon, type IconName } from './draw';
 import { itemIcon } from './itemPreview';
 import { drawCoin, richText, toast } from './meta';
@@ -40,12 +42,16 @@ export async function purchase(scene: Phaser.Scene, key: ProductKey, onDone?: ()
   if (r === 'ok') {
     sfx.win();
     toastThen(scene, t('purchase_done', { name: productLabel(key) }), onDone);
-  } else if (r === 'failed') {
+  } else if (r === 'failed' || r === 'unavailable') {
     sfx.invalid();
     toast(scene, t('purchase_failed'));
   } else if (r === 'unsupported') toast(scene, t('store_app_only'));
-  else if (r === 'unavailable') toast(scene, t('store_soon'));
   return r;
+}
+
+/** Кнопка «Восстановить покупки» (магазин, профиль) — только если restoreShown(); имя `restore` — для проверок. */
+export function restoreButton(scene: Phaser.Scene, x: number, y: number, o: { w: number; h: number; fontSize: number; onDone?: () => void }) {
+  return new Button(scene, x, y, { w: o.w, h: o.h, icon: 'restart', label: t('restore_purchases'), fontSize: o.fontSize, onClick: () => void restoreWithToast(scene, o.onDone) }).setName('restore');
 }
 
 /** «Восстановить покупки» с сообщением. */
@@ -77,7 +83,7 @@ function toastThen(scene: Phaser.Scene, msg: string, onDone?: () => void) {
 
 /** Кнопка «Купить за <цена>»; цена догружается из стора, если её ещё нет. */
 function priceButton(scene: Phaser.Scene, key: ProductKey, o: { w: number; h: number; fontSize: number; primary?: boolean; onClick: () => void }) {
-  const btn = new Button(scene, 0, 0, { w: o.w, h: o.h, label: storeSupported() ? priceOf(key) : t('store_in_app'), fontSize: o.fontSize, primary: o.primary ?? true, onClick: o.onClick });
+  const btn = new Button(scene, 0, 0, { w: o.w, h: o.h, label: storeSupported() ? priceOf(key) : t('store_in_app'), fontSize: o.fontSize, primary: o.primary ?? true, onClick: o.onClick }).setName(`money:${key}`);
   if (!storeSupported()) btn.setEnabled(false);
   else if (priceOf(key) === '…') void loadProducts().then(() => btn.scene && btn.setLabel(priceOf(key)));
   return btn;
@@ -196,20 +202,21 @@ function iconAt(scene: Phaser.Scene, key: ProductKey, x: number, y: number, size
   return g;
 }
 
-/** Витрина: сундук за ролик, стартовый набор (если доступен), «Без рекламы+», подсказки и монеты, «Восстановить покупки». */
+/**
+ * Витрина: сундук за ролик, стартовый набор (если доступен), «Без рекламы+», подсказки и монеты, «Восстановить покупки».
+ * Вкладку показывают только при purchasesShown() (ShopScene); здесь — страховка: без товаров не рисуем ничего.
+ */
 export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: number }, refresh: () => void) {
+  if (!purchasesShown()) return;
   const L = 60;
   const R = W - 60;
   const cw = R - L;
   let y = area.top + 10;
   const app = storeSupported();
-  const status = storeStatus();
-  // Первая карточка — «Бесплатно · ролик»: сундук дня (тот же лимит, что на карте); есть и без товаров в сторе.
+  // Первая карточка — «Бесплатно · ролик»: сундук дня (тот же лимит, что на карте).
   const chestH = drawChestCard(scene, L, R, y, (x, cy, w, h, accent) => card(scene, x, cy, w, h, accent), refresh);
   if (chestH) y += chestH + 26;
-  // Просмотр витрины — когда видно, что в ней (список товаров пришёл); «…» и перерисовка после загрузки — не считаем.
-  if (status !== 'loading') logStoreView('shop');
-  if (status === 'loading' || status === 'empty') return drawStoreSoon(scene, { top: y - 10, bottom: area.bottom }, status, refresh);
+  logStoreView('shop');
   // Есть ли товар: в приложении — только пришедшие из стора; в веб-версии витрина показывает все («в приложении»).
   const has = (key: ProductKey) => !app || productForSale(key);
   if (!app) {
@@ -265,32 +272,7 @@ export function drawPurchases(scene: Phaser.Scene, area: { top: number; bottom: 
     });
     y += h + 26;
   }
-  // Восстановить покупки (обязательно для App Store).
-  if (app) new Button(scene, W / 2, Math.min(y + 50, area.bottom - 50), { w: 520, h: 96, icon: 'restart', label: t('restore_purchases'), fontSize: 32, onClick: () => void restoreWithToast(scene, refresh) });
+  // Восстановить покупки (обязательно для App Store, когда покупки есть).
+  if (restoreShown()) restoreButton(scene, W / 2, Math.min(y + 50, area.bottom - 50), { w: 520, h: 96, fontSize: 32, onDone: refresh });
 }
 
-/**
- * Товаров в сторе нет (или список ещё грузится): «Покупки скоро появятся» без цен и кнопок покупки,
- * «Восстановить покупки» остаётся. Список запрашивается снова; пришли товары — витрина перерисовывается.
- */
-function drawStoreSoon(scene: Phaser.Scene, area: { top: number; bottom: number }, status: 'loading' | 'empty', refresh: () => void) {
-  const L = 60;
-  const R = W - 60;
-  const cw = R - L;
-  const y = area.top + 10;
-  const h = 300;
-  card(scene, W / 2, y + h / 2, cw, h);
-  const ig = scene.add.graphics().setPosition(W / 2, y + 80);
-  drawIcon(ig, 'bag', 90, C.icon);
-  if (status === 'loading') uiText(scene, W / 2, y + 190, '…', { w: cw - 80, size: 48 });
-  else {
-    uiText(scene, W / 2, y + 160, t('store_soon'), { w: cw - 80, size: 42, color: '#ffd36b' });
-    uiText(scene, W / 2, y + 200, t('store_soon_sub'), { w: cw - 80, h: 80, lines: 2, size: 26, color: C.textDim, bold: false, originY: 0 });
-  }
-  new Button(scene, W / 2, Math.min(y + h + 90, area.bottom - 50), { w: 520, h: 96, icon: 'restart', label: t('restore_purchases'), fontSize: 32, onClick: () => void restoreWithToast(scene, refresh) });
-  // Метка жизни экрана: при перезапуске сцены или уходе с неё объект уничтожается — тогда не перерисовываем.
-  const alive = scene.add.zone(0, 0, 1, 1);
-  void loadProducts().then(() => {
-    if (alive.active && storeStatus() !== status) refresh();
-  });
-}

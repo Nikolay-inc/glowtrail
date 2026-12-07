@@ -832,8 +832,6 @@
   "store_starter": "Pradinis rinkinys",
   "store_hints": "{n, plural, one {# užuomina} few {# užuominos} other {# užuominų}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Pirkiniai netrukus",
-  "store_soon_sub": "Ruošiame užuominų ir monetų rinkinius bei „Be reklamų+“. Visą žaidimą galima įveikti nieko neperkant.",
   "store_owned": "Nupirkta",
   "store_app_only": "Pirkiniai galimi Glowtrail programėlėje, skirtoje iPhone ir Android",
   "store_in_app": "Programėlėje",

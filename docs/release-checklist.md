@@ -24,9 +24,11 @@
 - **Ключ iOS — боевой публичный `appl_…`** (`VITE_REVENUECAT_IOS_KEY` в `.env.app`, не секрет). Ключ Test Store
   (`test_…`) — только в `VITE_REVENUECAT_IOS_TEST_KEY` и при `VITE_RC_TEST_STORE=1`, в тестовом режиме; в сборке для
   App Store (`VITE_ADMOB_TEST=0`) его быть не должно — `npm run ios:check` падает.
-- Пока товаров в App Store Connect нет (ждём Paid Apps Agreement), RevenueCat отдаёт пустой список: «Покупки» в
-  магазине — «Покупки скоро появятся», стартового набора и «Докупить» нет, «Восстановить покупки» — «покупок нет»,
-  в аналитике одно `store_unavailable` за сессию. Так и должно быть.
+- Пока товаров в App Store Connect нет (ждём Paid Apps Agreement), RevenueCat отдаёт пустой список: покупок в
+  интерфейсе нет вовсе — ни вкладки «Покупки», ни стартового набора, «Без рекламы+», «Докупить», ни «Восстановить
+  покупки» в профиле (заглушка «скоро появятся» — риск отказа по Guideline 2.1); ролики за награды работают; в
+  аналитике одно `store_unavailable` за сессию. Так и должно быть. Без ключа `appl_…` в сборке для App Store
+  RevenueCat не инициализируется вовсе (`offStore`), покупки скрыты так же.
 - **Перед релизом: товары созданы в App Store Connect и привязаны в RevenueCat (entitlement `no_ads` ← `noads`,
   `starter`; offering `default` ← все 6).** ID товаров — как в `ios/App/Glowtrail.storekit` и в коде
   (`productId` в `src/monetization/config.ts`):
@@ -88,7 +90,7 @@
   аккаунт Google Cloud для проверки покупок, entitlement `no_ads` ← `noads`, `starter`; offering `default`. Тип
   товаров Play в RevenueCat: `noads`, `starter` — Non-consumable (иначе покупка «потребляется» и после переустановки
   не восстанавливается), `hints_*`, `coins_*` — Consumable. Первые сутки после настройки RevenueCat может отдавать
-  пустой список — магазин пишет «Покупки скоро появятся», это не ошибка.
+  пустой список — покупки в игре скрыты, это не ошибка.
 - AdMob: приложение Android → ID приложения в `ADMOB_ANDROID_APP_ID`, блоки rewarded и interstitial — в
   `VITE_ADMOB_ANDROID_*`; app-ads.txt на сайте разработчика; форма UMP (GDPR) для Android в Privacy & messaging.
 - Firebase: приложение Android с пакетом `com.severgames.glowtrail` → `google-services.json` в `android/app`.

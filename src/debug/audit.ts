@@ -318,15 +318,36 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     await start('Shop', { tab: 'purchases' });
     fakeStore();
   };
-  // Товаров в сторе ещё нет (не созданы в App Store Connect): «Покупки скоро появятся».
-  v['shop-purchases-soon'] = async () => {
-    setMonetization({ store: { ...testStore({ confirm: async () => false }), products: async () => [] } });
-    await loadProducts();
-    await start('Shop', { tab: 'purchases' });
-    // Витрина ещё раз спрашивает товары — даём ответу прийти (пусто, без перерисовки), потом тестовый магазин обратно.
-    await sleep(300);
-    await fakeStore();
+  // Покупки при пустом сторе (товары ещё не созданы в App Store Connect), пока список грузится и при товарах в сторе:
+  // магазин (открываем сразу вкладку «Покупки»), профиль и «Не хватает монет». i18n-check (moneyViews) проверяет
+  // по именам объектов: при empty/loading нет ни вкладки «Покупки», ни элементов с реальной ценой (money:*), ни
+  // «Восстановить покупки» (restore); при ready — всё на месте.
+  const storeModes = {
+    empty: () => ({ ...testStore({ confirm: async () => false }), products: async () => [] }),
+    loading: () => ({ ...testStore({ confirm: async () => false }), products: () => new Promise<never>(() => undefined) }),
+    ready: () => testStore({ confirm: async () => false }),
   };
+  const storeScreens: Record<string, () => Promise<void>> = {
+    shop: async () => void (await start('Shop', { tab: 'purchases' })),
+    profile: async () => void (await start('Profile')),
+    'not-enough': async () => {
+      const s = await start('Workshop');
+      showNotEnough(s, 'coins', 120);
+      await sleep(500);
+    },
+  };
+  for (const [mode, make] of Object.entries(storeModes))
+    for (const [screen, open] of Object.entries(storeScreens)) {
+      if (mode === 'loading' && screen !== 'shop') continue;
+      v[`store-${mode}-${screen}`] = async () => {
+        setMonetization({ store: make() });
+        if (mode !== 'loading') await loadProducts();
+        else void loadProducts();
+        await open();
+        // Экран уже нарисован — тестовый магазин обратно для следующих экранов (этот сам не перерисовывается).
+        await fakeStore();
+      };
+    }
   v['shop-purchases-owned'] = async () => {
     SaveService.update((d) => void (d.economy.shop.noAds = true));
     await start('Shop', { tab: 'purchases' });
@@ -1098,6 +1119,19 @@ export function install(game: Phaser.Game) {
       m?.close(true);
       m?.root.destroy();
       return !!m;
+    },
+    /**
+     * Покупки на экране (проверка «нет товаров — нет покупок»): имена объектов активных сцен — вкладка «Покупки»
+     * (`tab:purchases`), элементы с реальной ценой и «Докупить» (`money:*`), «Восстановить покупки» (`restore`).
+     */
+    money: () => {
+      const out: string[] = [];
+      const visit = (o: Phaser.GameObjects.GameObject) => {
+        if (o.name === 'tab:purchases' || o.name === 'restore' || o.name.startsWith('money:')) out.push(o.name);
+        if (o instanceof Phaser.GameObjects.Container) o.list.forEach(visit);
+      };
+      for (const sc of game.scene.getScenes(true)) sc.children.list.forEach(visit);
+      return out;
     },
     /** Ключи без перевода, показанные с прошлого вызова. */
     missing: () => {

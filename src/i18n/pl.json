@@ -832,8 +832,6 @@
   "store_starter": "Pakiet startowy",
   "store_hints": "{n, plural, one {# podpowiedź} few {# podpowiedzi} many {# podpowiedzi} other {# podpowiedzi}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Zakupy już wkrótce",
-  "store_soon_sub": "Przygotowujemy pakiety podpowiedzi i monet oraz „Bez reklam”. Całą grę przejdziesz także bez zakupów.",
   "store_owned": "Kupiono",
   "store_app_only": "Zakupy są dostępne w aplikacji Glowtrail na iPhone'a i Androida",
   "store_in_app": "W aplikacji",

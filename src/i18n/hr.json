@@ -832,8 +832,6 @@
   "store_starter": "Početni paket",
   "store_hints": "{n, plural, one {# savjet} few {# savjeta} other {# savjeta}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Kupnje stižu uskoro",
-  "store_soon_sub": "Pripremamo pakete savjeta i novčića te „Bez reklama“. Cijelu igru možeš proći i bez kupnje.",
   "store_owned": "Kupljeno",
   "store_app_only": "Kupnje su dostupne u aplikaciji Glowtrail za iPhone i Android",
   "store_in_app": "U aplikaciji",

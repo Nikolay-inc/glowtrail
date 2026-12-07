@@ -832,8 +832,6 @@
   "store_starter": "Стартавы набор",
   "store_hints": "{n, plural, one {# падказка} few {# падказкі} many {# падказак} other {# падказкі}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Пакупкі хутка з’явяцца",
-  "store_soon_sub": "Мы рыхтуем наборы падказак і манет і «Без рэкламы». Гульню можна цалкам прайсці і без пакупак.",
   "store_owned": "Куплена",
   "store_app_only": "Пакупкі даступныя ў праграме Glowtrail для iPhone і Android",
   "store_in_app": "У праграме",

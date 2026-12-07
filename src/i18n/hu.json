@@ -832,8 +832,6 @@
   "store_starter": "Kezdőcsomag",
   "store_hints": "{n, plural, one {# tipp} other {# tipp}}",
   "store_coins": "{n} {coin}",
-  "store_soon": "Hamarosan vásárolhatsz",
-  "store_soon_sub": "Tipp- és érmecsomagokat, valamint Reklámmentes opciót készítünk. A játék vásárlás nélkül is végigjátszható.",
   "store_owned": "Megvéve",
   "store_app_only": "Vásárolni a Glowtrail iPhone- és Android-alkalmazásban lehet",
   "store_in_app": "Az appban",
