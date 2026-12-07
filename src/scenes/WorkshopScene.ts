@@ -39,7 +39,7 @@ export class WorkshopScene extends Phaser.Scene {
     addBackground(this, { evening: true });
     this.cameras.main.fadeIn(200, 11, 15, 39);
     const { topY, rowY } = edgeRows(bounds);
-    new Button(this, 90, topY, { w: 130, h: 130, icon: 'back', onClick: () => this.go('Village') });
+    new Button(this, 90, topY, { w: 130, h: 130, icon: 'back', onClick: () => this.go('Village') }).setName('back');
     text(this, W / 2, topY, t('village_workshop'), 64, C.text, true, { w: W - 340 });
     const wallet = addWallet(this, W / 2, topY + 100);
     const e = getEconomy();

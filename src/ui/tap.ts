@@ -4,8 +4,11 @@
 // - палец почти не сдвинулся (gestureOf → 'tap') и касание короткое (TAP_MAX_MS);
 // - список, в котором лежит элемент (контейнер с data 'scroll'), за это время не прокрутился;
 // - не отменено: touchcancel (так Android забирает касание под системный жест «назад»), «Назад» между down и up;
-// - касание началось не в зоне системных жестов у левого и правого края (Android; ширина — из MainActivity,
-//   иначе 24 dp).
+// - только для касаний по большой площади, которые разбирают сами сцены (деревня: постройки, подписи, украшения,
+//   знаки улиц — tapTarget с { edgeGuard: true }; карта мира — manualPress/manualTap): касание началось не в зоне
+//   системных жестов у левого и правого края (Android; ширина — из MainActivity, иначе 24 dp). Кнопки (Button) и
+//   обычные tapTarget так не глушатся: свайп «назад» и так отсекают сдвиг пальца (gestureOf), touchcancel
+//   (wasCanceled) и noteBack — иначе у «Назад» в углу и крайних вкладок не срабатывала часть площади.
 // Ещё: часть списка, спрятанная маской, касаний не ловит (в Phaser маска ввод не обрезает) — у контейнера
 // списка data 'clip' (видимый прямоугольник в координатах мира), clipInput проверяет точку касания.
 // Чистые правила — tapAllowed (тест tests/tap.test.ts).
@@ -116,10 +119,10 @@ export function clipInput(obj: Phaser.GameObjects.GameObject) {
 
 const PRESS = 'glowPress';
 
-/** Запомнить начало касания на объекте. */
-export function pressDown(obj: Phaser.GameObjects.GameObject, p: Phaser.Input.Pointer) {
+/** Запомнить начало касания на объекте; edgeGuard — касание из зоны жеста у края не считать нажатием. */
+export function pressDown(obj: Phaser.GameObjects.GameObject, p: Phaser.Input.Pointer, edgeGuard = false) {
   const list = listOf(obj);
-  const press: Press = { x: p.worldX, y: p.worldY, t: now(), id: p.id, downTime: p.downTime, listY: list?.y, edge: startsInGestureZone(p) };
+  const press: Press = { x: p.worldX, y: p.worldY, t: now(), id: p.id, downTime: p.downTime, listY: list?.y, edge: edgeGuard && startsInGestureZone(p) };
   obj.setData(PRESS, press);
 }
 
@@ -142,11 +145,12 @@ export function manualTap(press: Press | null | undefined, p: Phaser.Input.Point
 /**
  * Нажимаемый элемент (в том числе в прокручиваемом списке): onTap — только на настоящий тап по правилам выше.
  * Объект становится интерактивным (если ещё не был), касания вне видимой области списка не ловит.
+ * edgeGuard — касание, начатое в зоне системного жеста у края, не нажатие (только большие площади карты деревни).
  */
-export function tapTarget<T extends Phaser.GameObjects.GameObject>(obj: T, onTap: (p: Phaser.Input.Pointer) => void, opts: { cursor?: boolean } = {}): T {
+export function tapTarget<T extends Phaser.GameObjects.GameObject>(obj: T, onTap: (p: Phaser.Input.Pointer) => void, opts: { cursor?: boolean; edgeGuard?: boolean } = {}): T {
   if (!obj.input) obj.setInteractive({ useHandCursor: opts.cursor !== false });
   clipInput(obj);
-  obj.on('pointerdown', (p: Phaser.Input.Pointer) => pressDown(obj, p));
+  obj.on('pointerdown', (p: Phaser.Input.Pointer) => pressDown(obj, p, !!opts.edgeGuard));
   obj.on('pointerup', (p: Phaser.Input.Pointer) => {
     if (pressUp(obj, p)) onTap(p);
   });

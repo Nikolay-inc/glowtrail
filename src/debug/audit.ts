@@ -1087,8 +1087,44 @@ export function install(game: Phaser.Game) {
       })()) as Phaser.Scene & { scrollTo: (k: number) => void };
       s.scrollTo(k);
       await sleep(100);
-      return probeOf(game, s);
+      // Вкладки рисуются в create; на медленной машине проба могла прийти раньше (tap-check однажды упал на
+      // pr.tabs['part:hat'] = undefined) — ждём, пока есть вкладки магазина (и гардероба на его вкладке), до 3 с.
+      let pr = probeOf(game, s);
+      for (let n = 0; n < 30 && !(Object.keys(pr.tabs).some((t) => t.startsWith('tab:')) && (tab !== 'wardrobe' || Object.keys(pr.tabs).some((t) => t.startsWith('part:')))); n++) {
+        await sleep(100);
+        pr = probeOf(game, s);
+      }
+      return pr;
     },
+    /**
+     * Кнопка «Назад» в левом верхнем углу (мастерская): экранный прямоугольник (CSS px) — tap-check жмёт в 10 px от
+     * левого края экрана, в зоне системного жеста, и ждёт возврата в деревню (`activeScene`).
+     */
+    backProbe: async () => {
+      await booted;
+      for (const sc of game.scene.getScenes(true)) if (sc.scene.key !== 'Workshop') sc.scene.stop();
+      game.scene.start('Workshop');
+      let s = game.scene.getScene('Workshop') as Phaser.Scene;
+      for (let n = 0; n < 60 && !(s?.sys.isActive() && s.cameras?.main && s.children.list.length); n++) {
+        await sleep(100);
+        s = game.scene.getScene('Workshop') as Phaser.Scene;
+      }
+      await sleep(300);
+      const btn = s.children.list.find((o) => o.name === 'back') as Phaser.GameObjects.Container | undefined;
+      if (!btn) return null;
+      const cam = s.cameras.main;
+      const r = game.canvas.getBoundingClientRect();
+      const k = r.width / game.scale.width;
+      // Центр — по матрице (getBounds у кнопки до первого кадра пустой), размер — setSize кнопки.
+      const m = btn.getWorldTransformMatrix();
+      const cx = r.left + (m.tx - cam.worldView.x) * cam.zoom * k;
+      const cy = r.top + (m.ty - cam.worldView.y) * cam.zoom * k;
+      const hw = (btn.width / 2) * cam.zoom * k;
+      const hh = (btn.height / 2) * cam.zoom * k;
+      return { left: cx - hw, top: cy - hh, right: cx + hw, bottom: cy + hh };
+    },
+    /** Какие сцены сейчас активны (без служебных). */
+    activeScene: () => game.scene.getScenes(true).map((sc) => sc.scene.key),
     /** Текущее состояние магазина без перезапуска (после касаний). */
     shopState: () => {
       const s = game.scene.getScene('Shop') as Phaser.Scene;

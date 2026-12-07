@@ -4,7 +4,10 @@
 //     purchase_confirm_shown;
 //  2) список прокручен до упора вверх и вниз — каждая вкладка магазина и каждая вкладка гардероба переключается;
 //  3) настоящий тап по цене открывает окно подтверждения (покупки нет, пока не нажали «Купить»);
-//  4) тап у самого края экрана (зона системного жеста «назад», 24 dp) — не нажатие.
+//  4) зона системного жеста «назад» у края глушит только касания по большой площади: в деревне тап по постройке,
+//     попавшей в зону жеста (ширина зоны — как у повышенной чувствительности жеста, window.__glowGestureInsets),
+//     окно не открывает, а вне зоны — открывает; кнопка «Назад» в мастерской от тапа в 10 px от левого края
+//     (внутри зоны 24 dp) срабатывает.
 // Ширины: 360x780, 390x844 и moto g06 (412x915, DPR 2,625). Порт — TAP_PORT (по умолчанию 5197).
 
 import { spawn } from 'node:child_process';
@@ -162,14 +165,31 @@ async function main() {
         }
       }
 
-      // 4) Тап у самого края (зона жеста «назад»): вкладка «Шапка» не должна переключиться.
+      // 4а) Деревня: постройка у края в зоне жеста — касание не открывает окно; вне зоны — открывает.
       {
-        const pr = await audit<Probe>(page, 'shopProbe', 'wardrobe', 'outfit', 0);
-        const p = pr.tabs['part:hat'];
-        await tap(cdp, { x: 18, y: p.y });
-        await sleep(400);
-        const st = await audit<Probe>(page, 'shopState');
-        if (st.part === 'hat') fail('тап у края экрана (зона системного жеста) засчитан как нажатие');
+        const pts = await audit<Record<string, Pt | null>>(page, 'tapTargets', 'bakery', 'valley');
+        const p = pts.art;
+        if (!p) fail('деревня: нет рисунка пекарни для касания у края');
+        else {
+          await page.evaluate((w) => ((window as unknown as { __glowGestureInsets?: object }).__glowGestureInsets = { left: w, right: 0 }), Math.ceil(p.x) + 4);
+          await tap(cdp, p);
+          if (await audit<boolean>(page, 'modalOpen')) fail('деревня: касание постройки в зоне жеста у края открыло окно');
+          await page.evaluate(() => delete (window as unknown as { __glowGestureInsets?: object }).__glowGestureInsets);
+          await tap(cdp, p);
+          if (!(await audit<boolean>(page, 'modalOpen'))) fail('деревня: касание постройки вне зоны жеста не открыло окно');
+        }
+      }
+      // 4б) Кнопка «Назад» в левом верхнем углу: тап в 10 px от края (зона жеста 24 dp) — нажатие.
+      {
+        const b = await audit<{ left: number; top: number; right: number; bottom: number } | null>(page, 'backProbe');
+        if (!b) fail('мастерская: нет кнопки «Назад»');
+        else if (b.left > 10 || b.right < 10) fail(`мастерская: кнопка «Назад» не доходит до 10 px от края (${Math.round(b.left)}–${Math.round(b.right)} px)`);
+        else {
+          await tap(cdp, { x: 10, y: (b.top + b.bottom) / 2 });
+          await sleep(500);
+          const sc = await audit<string[]>(page, 'activeScene');
+          if (!sc.includes('Village')) fail(`тап по «Назад» в 10 px от края не сработал (сцены: ${sc.join(', ')})`);
+        }
       }
       process.stdout.write(`  ${size}: проверено\n`);
       await ctx.close();

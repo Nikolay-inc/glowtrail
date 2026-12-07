@@ -774,7 +774,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Касание постройки: по рисунку и по подписи (у подписи — своя зона в слое подписей, поверх соседей).
     const artW = Math.max(200, (b.width ?? 220) * sp.s);
     const artH = b.height * sp.s;
-    const zone = tapTarget(this.add.zone(0, -artH / 2, artW, artH + 20), () => this.tapBuilding(i, open));
+    const zone = tapTarget(this.add.zone(0, -artH / 2, artW, artH + 20), () => this.tapBuilding(i, open), { edgeGuard: true });
     c.add(zone);
     // Рисунок (с лопастями; без жителей-силуэтов у входа) — для проверки перекрытий.
     const rr = (b.rotorR ?? 0) * sp.s;
@@ -783,7 +783,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     // Мост — часть тропинки: знак улицы на нём допустим (road).
     this.boxes.push({ kind: 'art', owner: i, id, x: sp.x - halfW, y: sp.y + top, w: halfW * 2, h: -top + 8, road: this.isBridge(i) });
     const addZone = (lb: Box) => {
-      const lz = tapTarget(this.add.zone(lb.x + lb.w / 2 - lab.x, lb.y + lb.h / 2 - sp.y, lb.w + 24, lb.h + 16), () => this.tapBuilding(i, open));
+      const lz = tapTarget(this.add.zone(lb.x + lb.w / 2 - lab.x, lb.y + lb.h / 2 - sp.y, lb.w + 24, lb.h + 16), () => this.tapBuilding(i, open), { edgeGuard: true });
       lab.add(lz);
     };
     if (labelBox) {
@@ -884,7 +884,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     c.setAlpha(mine ? 1 : this.plot === null ? 0.6 : 0.3);
     if (mine) this.tweens.add({ targets: c, scale: 1.12, duration: 600 + (slot % 4) * 70, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     // Зона касания крупнее кружка (палец).
-    const z = tapTarget(this.add.zone(0, 0, 76, 76), () => !this.modal && P.showDecor(this, slot));
+    const z = tapTarget(this.add.zone(0, 0, 76, 76), () => !this.modal && P.showDecor(this, slot), { edgeGuard: true });
     c.add(z);
     this.labels.add(c);
     const R = 25;
@@ -911,7 +911,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
       g.fillRoundedRect((k - 1) * 22 - 8, -24, 16, 12, 4);
     }
     c.add(g);
-    const z = tapTarget(this.add.zone(0, -14, 100, 76), () => !this.modal && P.showStreet(this, i));
+    const z = tapTarget(this.add.zone(0, -14, 100, 76), () => !this.modal && P.showStreet(this, i), { edgeGuard: true });
     c.add(z);
     this.labels.add(c);
     this.boxes.push({ kind: 'street', owner: i, id: `street ${i + 1}`, x: p.x - 42, y: p.y - 38, w: 84, h: 60 });
