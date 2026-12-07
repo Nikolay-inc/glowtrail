@@ -252,6 +252,12 @@ const CLASH_VIEWS = [
  */
 const CLASH_SIZES = args.includes('--full') ? ['360x780', '390x844', '430x932', '412x915'] : ['360x780'];
 
+/**
+ * Особые проходы для --only (не экраны аудита): village-tap — Playwright жмёт на рисунок и подпись построек деревни
+ * и ждёт окно постройки.
+ */
+const PASSES = ['village-tap'];
+
 /** Что должно быть на экране при товарах в сторе (store-ready-*): вкладка, цены, «Восстановить покупки», «Докупить». */
 const MONEY_READY: Record<string, string[]> = { shop: ['tab:purchases', 'money:*', 'restore'], profile: ['restore'], 'not-enough': ['money:buy_more'] };
 
@@ -322,6 +328,10 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
   };
   const page = await openPage();
   const names: string[] = await page.evaluate(() => (window as unknown as { __audit: { views: string[] } }).__audit.views);
+  // --only с именем, которого нет ни среди экранов аудита, ни среди особых проходов, — ошибка (раньше проход молча
+  // ничего не проверял: «Экранов: 0»).
+  const unknown = (only ?? []).filter((n) => !names.includes(n) && !PASSES.includes(n));
+  if (unknown.length) errors.push(`--only: нет экрана ${unknown.join(', ')} (${lang} ${size}; экраны — __audit.views в src/debug/audit.ts, проходы — ${PASSES.join(', ')})`);
   const todo = names.filter((n) => !only || only.includes(n));
   // Экраны проверяются в нескольких вкладках параллельно (I18N_WORKERS, по умолчанию 3): на медленной машине CI
   // один проход по всем экранам шёл почти 10 минут. Каждый экран открывается с нуля, порядок не важен.
@@ -367,6 +377,7 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
   );
   // Касания: тап по рисунку и по подписи постройки открывает окно (на телефоне камера уменьшает раскладку —
   // экранные и мировые координаты касания различаются; раньше тап принимался за свайп).
+  let taps = 0;
   if (!only || only.includes('village-tap')) {
     type A = { tapTargets: (id: string, d?: string) => Promise<Record<string, { x: number; y: number } | null>>; modalOpen: () => boolean };
     for (const [id, d] of [['mill', 'valley'], ['well', 'valley'], ['lighthouse', 'valley'], ['observatory', 'forest'], ['bell-tower', 'mountain']] as const) {
@@ -378,12 +389,14 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
           continue;
         }
         await page.mouse.click(p.x, p.y);
+        taps++;
         await page.waitForTimeout(250);
         const open = await page.evaluate(() => (window as unknown as { __audit: A }).__audit.modalOpen());
         if (!open) errors.push(`касание: тап по ${where === 'art' ? 'рисунку' : 'подписи'} «${id}» не открыл окно постройки (${vw}x${vh})`);
       }
     }
-    process.stdout.write('  village-tap: проверено\n');
+    process.stdout.write(`  village-tap: проверено касаний — ${taps}\n`);
+    if (!taps) errors.push(`касание: проход village-tap ничего не проверил (${vw}x${vh})`);
   }
   await browser.close();
   stopVite();
@@ -398,7 +411,7 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     const what: Record<string, string> = { icon: 'текст на значке', covered: 'текст на кнопке', center: 'значок не по центру подложки', font: 'шрифт мельче 13 pt' };
     errors.push(f.reason === 'overlap' ? `перекрытие на карте деревни: ${f.view} · ${f.key} (${f.text})` : f.reason === 'rawid' ? `id вместо названия: ${f.view} · ${f.key} «${f.text}»` : `${what[f.reason] ?? 'вёрстка'}: ${f.view} (${lang} ${size}) · ${f.key} · ${f.reason} +${f.over}px «${f.text}»`);
   }
-  console.log(`Экранов: ${names.filter((n) => !only || only.includes(n)).length}, скриншоты — ${out}/`);
+  console.log(`Экранов: ${todo.length}${taps ? `, касаний: ${taps}` : ''}, скриншоты — ${out}/`);
 }
 
 /**

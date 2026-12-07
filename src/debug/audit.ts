@@ -66,7 +66,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Карточка цели перед уровнем — убрать (окно победы и проигрыша в игре открываются уже после «Старт»). */
 const dropGoalCard = async (s: unknown) => {
   const g = s as { goalCard?: Phaser.GameObjects.Container };
-  for (let n = 0; n < 40 && !g.goalCard; n++) await sleep(100);
+  for (let n = 0; n < 100 && !g.goalCard; n++) await sleep(100);
   g.goalCard?.destroy();
   g.goalCard = undefined;
 };
@@ -643,7 +643,9 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
       await sleep(100);
       s = game.scene.getScene('Game') as unknown as typeof s;
     }
-    for (let n = 0; n < 40 && !s.goalCard; n++) await sleep(100);
+    // Карточка цели на медленной машине появляется не сразу (в прогоне i18n-check она однажды осталась на экране, и
+    // номер костра «1» на поле попал «под» её кнопку «Старт») — ждём до 10 с и убираем.
+    for (let n = 0; n < 100 && !s.goalCard; n++) await sleep(100);
     s.goalCard?.destroy();
     s.goalCard = undefined;
     if (prep) {

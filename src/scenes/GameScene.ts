@@ -541,7 +541,9 @@ export class GameScene extends Phaser.Scene {
     const BTN = 130;
     const ph = PAD + rowH.reduce((a, b) => a + b, 0) + ROW_GAP * (rows.length - 1) + 50 + BTN + 44;
 
-    const c = this.add.container(W / 2, H / 2 - 40).setDepth(35);
+    // data 'panel' — как у окон (Modal): проверка вёрстки (?audit=1) смотрит только содержимое карточки, а поле под
+    // затемнением не сравнивает с её кнопкой «Старт».
+    const c = this.add.container(W / 2, H / 2 - 40).setDepth(35).setData('panel', { w: pw, h: ph });
     // Затемнение и окно: до «Старт» по полю не нажать.
     const dim = this.add.rectangle(0, 0, W * 4, H * 4, 0x04061a, 0.55).setInteractive();
     const g = this.add.graphics();
