@@ -21,7 +21,7 @@ import { showNotEnough } from '../ui/notEnough';
 import { drawPurchases } from '../ui/storeUi';
 import { purchasesShown } from '../monetization/index';
 import { currentLook } from '../ui/skins';
-import { uiText } from '../ui/UIText';
+import { measure, uiText } from '../ui/UIText';
 import { logEvent } from '../storage';
 import { tapTarget } from '../ui/tap';
 import { scrollList, type ScrollList } from '../ui/scrollList';
@@ -45,6 +45,15 @@ const TABS: { tab: ShopTab; key: 'wardrobe' | 'shop_lamps' | 'shop_roads' | 'sho
 export const shopTabs = (withPurchases = purchasesShown()) => TABS.filter((k) => k.tab !== 'purchases' || withPurchases);
 
 const PART_TABS: PartTab[] = [...PART_SLOTS, 'sets'];
+/** Значок вкладки раздела гардероба — вещь этого раздела (наборы — значок гардероба). */
+const PART_ICON: Record<PartSlot, string> = { hat: 'hat-cap', face: 'face-smile', outfit: 'outfit-cloak', staff: 'staff-round', accessory: 'acc-scarf', pet: 'pet-firefly', trail: 'trail-sparks' };
+/**
+ * Подписи вкладок — одной строкой, без переноса слова: кегль от TAB_SIZE вниз до порога 13 pt (TYPE.caption).
+ * Не влезает и так — верхние вкладки берут короткий вариант (tab_short.*), вкладки гардероба — только значки
+ * (подпись выбранной — заголовком над сеткой).
+ */
+const TAB_SIZE = 42;
+const tabFits = (label: string, w: number) => measure(label, TYPE.caption) <= w;
 
 /** Слои: список под шапкой (вкладки, Lumo, образы — выше и по рисунку, и по касаниям). */
 const LIST_DEPTH = 1;
@@ -90,11 +99,17 @@ export class ShopScene extends Phaser.Scene {
     text(this, W / 2, topY, t('tab_shop'), 64, C.text, true, { w: W - 120 });
     addWallet(this, W / 2, topY + 95);
 
-    // Вкладки магазина (без «Покупок», пока товаров нет; открыли её раньше — гардероб).
+    // Вкладки магазина (без «Покупок», пока товаров нет; открыли её раньше — гардероб). Подпись — одной строкой
+    // не мельче 13 pt; длинная — короткий вариант tab_short.*.
     const tabs = shopTabs();
     if (!tabs.some((k) => k.tab === this.tab)) this.tab = 'wardrobe';
-    const tw = (W - 80) / tabs.length;
-    tabs.forEach((k, i) => this.chip(40 + tw * (i + 0.5), topY + 200, tw - 12, 84, t(k.key), k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, 28, `tab:${k.tab}`));
+    const tw = (W - 40) / tabs.length;
+    tabs.forEach((k, i) => {
+      const cw = tw - 8;
+      const full = t(k.key);
+      const label = tabFits(full, cw - 8) ? full : tk(`tab_short.${k.tab}`);
+      this.chip(20 + tw * (i + 0.5), topY + 200, cw, 84, label, k.tab === this.tab, () => this.go({ tab: k.tab }), undefined, TAB_SIZE, `tab:${k.tab}`);
+    });
 
     let gridTop = topY + 290;
     if (this.tab === 'purchases') drawPurchases(this, { top: gridTop, bottom: rowY - 70 }, () => this.go({}));
@@ -124,11 +139,13 @@ export class ShopScene extends Phaser.Scene {
       g.strokeRoundedRect(-w / 2, -h / 2, w, h, h * 0.32);
     }
     c.add(g);
+    // Подпись — одной строкой, кегль не мельче 13 pt (длинные подписи вызывающий заменяет коротким вариантом).
+    const one = { lines: 1, minScale: Math.min(1, TYPE.caption / size), color: on ? '#2a1a05' : C.text };
     if (icon) {
       const ig = this.add.graphics().setPosition(0, -h * 0.16);
       drawIcon(ig, icon, h * 0.42, on ? 0x2a1a05 : C.icon);
-      c.add([ig, uiText(this, 0, h * 0.27, label, { w: w - 10, size: 28, color: on ? '#2a1a05' : C.text })]);
-    } else c.add(uiText(this, 0, 0, label, { w: w - 12, lines: 2, h: h - 8, size, color: on ? '#2a1a05' : C.text }));
+      c.add([ig, uiText(this, 0, h * 0.27, label, { w: w - 8, size, ...one })]);
+    } else c.add(uiText(this, 0, 0, label, { w: w - 8, size, ...one }));
     // Шапка над списком: и рисуется, и ловит касания поверх него (HEAD_DEPTH).
     c.setSize(w, h).setDepth(HEAD_DEPTH);
     tapTarget(c, () => {
@@ -198,11 +215,46 @@ export class ShopScene extends Phaser.Scene {
       tapTarget(this.add.zone(sx, sy, 260, 120).setDepth(HEAD_DEPTH), () => this.lookSlot(i));
     }
 
-    // Вкладки частей образа (иконки и подписи)
+    // Вкладки частей образа: значок раздела и подпись одной строкой не мельче 13 pt; если хоть одна не влезает —
+    // во всём ряду только значки, а подпись выбранной вкладки — заголовком над сеткой (перенос слова запрещён).
     const py = y0 + 540;
     const pw = (W - 60) / PART_TABS.length;
-    this.partChips = PART_TABS.map((p, i) => this.chip(30 + pw * (i + 0.5), py, pw - 8, 100, t(`part_${p}` as 'part_hat'), p === this.part, () => this.go({ part: p }), undefined, 34, `part:${p}`));
-    return py + 80;
+    const partLabel = (p: PartTab) => t(`part_${p}` as 'part_hat');
+    const withLabels = PART_TABS.every((p) => tabFits(partLabel(p), pw - 16));
+    this.partChips = PART_TABS.map((p, i) => this.partChip(30 + pw * (i + 0.5), py, pw - 8, 100, p, withLabels ? partLabel(p) : null));
+    if (withLabels) return py + 80;
+    const head = uiText(this, W / 2, py + 92, partLabel(this.part), { w: W - 120, size: TYPE.caption + 4, minScale: TYPE.caption / (TYPE.caption + 4), color: C.textDim });
+    this.partChips.push(this.add.container(0, 0, [head]).setDepth(HEAD_DEPTH));
+    return py + 130;
+  }
+
+  /** Вкладка раздела гардероба: значок (вещь раздела) и, если влезает, подпись одной строкой. */
+  private partChip(x: number, y: number, w: number, h: number, p: PartTab, label: string | null) {
+    const on = p === this.part;
+    const c = this.add.container(x, y).setName(`part:${p}`);
+    const g = this.add.graphics();
+    g.fillStyle(on ? C.primary : C.button, 1);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, h * 0.32);
+    if (!on) {
+      g.lineStyle(3, C.buttonEdge, 1);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, h * 0.32);
+    }
+    c.add(g);
+    const iy = label ? -h * 0.14 : 0;
+    const isz = label ? h * 0.5 : h * 0.66;
+    if (p === 'sets') {
+      const ig = this.add.graphics().setPosition(0, iy);
+      drawIcon(ig, 'wardrobe', isz * 0.8, on ? 0x2a1a05 : C.icon);
+      c.add(ig);
+    } else c.add(itemIcon(this, PART_ICON[p], isz).setPosition(0, iy));
+    if (label) c.add(uiText(this, 0, h * 0.3, label, { w: w - 8, size: TYPE.caption, lines: 1, color: on ? '#2a1a05' : C.text }));
+    c.setSize(w, h).setDepth(HEAD_DEPTH);
+    tapTarget(c, () => {
+      if (on) return;
+      sfx.tap();
+      this.go({ part: p });
+    });
+    return c;
   }
 
   private drawSwatches(look: Look, fx: number, y: number) {

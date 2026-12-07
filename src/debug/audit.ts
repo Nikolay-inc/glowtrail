@@ -4,9 +4,9 @@
 
 import Phaser from 'phaser';
 import { itemCost, nextVillageObject, VILLAGE, villageById } from '../core/economy';
-import { getLocale, keyOfText, missingKeys, t } from '../i18n';
+import { getLocale, keyOfText, missingKeys, t, tk } from '../i18n';
 import { SETS, WARDROBE } from '../core/wardrobe';
-import { ALL_DECOR_TYPES, BUILDINGS, decorVariants, DISTRICTS } from '../core/villageData';
+import { ALL_DECOR_TYPES, BUILDINGS, DECOR_SLOTS, decorType, decorVariants, DISTRICTS, type DistrictId } from '../core/villageData';
 import { LEVELS, worldById } from '../levels/index';
 import { applyAction, canPlace, lossReason, previewTile, signalsLit, type GameState } from '../core/game';
 import { solutionOf } from '../core/solver';
@@ -18,8 +18,6 @@ import { showNameDialog } from '../ui/NameDialog';
 import { showExitDialog } from '../ui/exitDialog';
 import { showNotEnough } from '../ui/notEnough';
 import { showBloomGift } from '../ui/bloomGift';
-import { confirmBuy } from '../ui/confirmBuy';
-import { itemIcon } from '../ui/itemPreview';
 import { showConsent } from '../scenes/ConsentScene';
 import { fakeAds } from '../monetization/ads';
 import { loadProducts, setMonetization } from '../monetization/index';
@@ -35,7 +33,8 @@ import { showTrailPanel } from '../ui/trailPanel';
 import { showHikePanel } from '../ui/hikePanel';
 import { showChestAd } from '../ui/chestAd';
 import { overlap, type Box } from '../ui/gesture';
-import { ellipsisLog, type UIBox } from '../ui/UIText';
+import { ellipsisLog, measure, type UIBox } from '../ui/UIText';
+import { TYPE } from '../ui/typo';
 import { graphicsBox } from '../ui/graphicsBox';
 
 export interface Violation {
@@ -43,7 +42,7 @@ export interface Violation {
   key: string;
   text: string;
   /** icon — текст на значке; covered — текст на чужой кнопке; center — значок не по центру подложки; font — мельче 13 pt. */
-  reason: 'box' | 'button' | 'panel' | 'screen' | 'rawid' | 'overlap' | 'icon' | 'covered' | 'center' | 'font';
+  reason: 'box' | 'button' | 'panel' | 'screen' | 'rawid' | 'overlap' | 'icon' | 'covered' | 'center' | 'font' | 'break';
   over: number;
 }
 
@@ -187,6 +186,12 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     'village-decor': async () => {
       const s = (await start('Village')) as unknown as Any;
       s.showDecor(3);
+      await sleep(500);
+    },
+    // Украшения с самым длинным словом в названиях на текущем языке (обычный экран — один тип, деревья).
+    'village-decor-long': async () => {
+      const s = (await start('Village')) as unknown as Any;
+      s.showDecor(longestDecorSlot('valley'));
       await sleep(500);
     },
     'village-cozy': async () => {
@@ -382,8 +387,9 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   // Вещи за монеты все от 100 — недорогая покупка с галочкой: подсказка в мастерской (30 монет).
   v['buy-confirm'] = async () =>
     withCoins(async () => {
-      const s = await start('Workshop');
-      confirmBuy(s, { id: 'hint', name: t('hint'), cost: { currency: 'coins', amount: 30 }, art: (sc) => ({ obj: itemIcon(sc, 'hat-brim', 150), h: 160 }) }, () => undefined);
+      // То же окно, что в мастерской (со значком подсказки), а не собранное здесь.
+      const s = (await start('Workshop')) as unknown as { confirmHint: () => void };
+      s.confirmHint();
       await sleep(500);
     });
   v['buy-confirm-light'] = confirmItem((w, c) => w.slot === 'hat' && c.currency === 'light', 'hat');
@@ -599,6 +605,12 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     mountainOpen();
     const s = (await start('Village', { district: 'mountain' }, 1000)) as unknown as Any;
     s.showDecor(3);
+    await sleep(500);
+  };
+  v['village-mountain-decor-long'] = async () => {
+    mountainOpen();
+    const s = (await start('Village', { district: 'mountain' }, 1000)) as unknown as Any;
+    s.showDecor(longestDecorSlot('mountain'));
     await sleep(500);
   };
   v['village-mountain-street'] = async () => {
@@ -828,6 +840,18 @@ function shown(o: Phaser.GameObjects.GameObject): boolean {
 }
 
 /** Внутренние id данных (постройки, районы, вещи, наборы, украшения) — в интерфейсе их быть не должно. */
+/** Слот района, где у вариантов самое широкое слово названия (части по мягкому переносу и дефису); при равенстве — где вариантов больше. */
+function longestDecorSlot(d: DistrictId): number {
+  const widest = (slot: number) =>
+    Math.max(...Array.from({ length: decorVariants(slot) }, (_, v) => tk(`decor.${decorType(slot, d)}.${v}`)).flatMap((n) => n.split(/[\s\u00ad]+|(?<=-)/).map((w) => measure(w, TYPE.caption))));
+  let best = 0;
+  for (let slot = 1; slot < DECOR_SLOTS; slot++) {
+    const a = widest(slot), b = widest(best);
+    if (a > b + 0.5 || (Math.abs(a - b) <= 0.5 && decorVariants(slot) > decorVariants(best))) best = slot;
+  }
+  return best;
+}
+
 const RAW_IDS = new Set<string>([...BUILDINGS.map((b) => b.id), ...DISTRICTS, ...WARDROBE.map((w) => w.id), ...SETS.map((s) => s.id), ...ALL_DECOR_TYPES]);
 /** В псевдо-языке все переведённые буквы с акцентами: «голое» слово-id значит, что надпись мимо i18n. */
 const rawIdIn = (s: string) => s.split(/[^a-z0-9-]+/).find((w) => w.length > 2 && RAW_IDS.has(w));
@@ -988,6 +1012,9 @@ export function check(game: Phaser.Game, view: string): Violation[] {
           if (!outside && !scrolled) push('screen', contains(screen, b, 2));
           const raw = getLocale() === 'qps' ? rawIdIn((o instanceof Phaser.GameObjects.Text ? o.text : '') || src) : undefined;
           if (raw) out.push({ view, key, text: src.slice(0, 80), reason: 'rawid', over: 0 });
+          // Слово разорвано не по мягкому переносу и не у дефиса (UIText, крайний случай). В псевдо-языке слова
+          // искусственно длинные — проверяем на настоящих языках.
+          if (ui?.broken && getLocale() !== 'qps') out.push({ view, key, text: (o instanceof Phaser.GameObjects.Text ? o.text : src).replace(/\n/g, '⏎').slice(0, 80), reason: 'break', over: 0 });
           if (ui && parent !== null && o instanceof Phaser.GameObjects.Text) {
             const ox = o.originX;
             const oy = o.originY;
@@ -1122,6 +1149,24 @@ export function install(game: Phaser.Game) {
       const hw = (btn.width / 2) * cam.zoom * k;
       const hh = (btn.height / 2) * cam.zoom * k;
       return { left: cx - hw, top: cy - hh, right: cx + hw, bottom: cy + hh };
+    },
+    /** Надписи активных сцен: текст (как показан), исходник и кегль в CSS px (pt) с учётом масштабов и камеры. */
+    texts: () => {
+      const r = game.canvas.getBoundingClientRect();
+      const css = r.width / game.scale.width;
+      const out: { text: string; src?: string; pt: number; name: string }[] = [];
+      for (const sc of game.scene.getScenes(true)) {
+        const px = sc.cameras.main.zoom * css;
+        const visit = (o: Phaser.GameObjects.GameObject, k: number, name: string) => {
+          if (!shown(o)) return;
+          const n = o.name || name;
+          if (o instanceof Phaser.GameObjects.Text && o.text.trim())
+            out.push({ text: o.text, src: (o.getData('ui') as UIBox | undefined)?.src, pt: Math.round(parseFloat(String(o.style.fontSize)) * Math.abs(o.scaleX) * k * px * 10) / 10, name: n });
+          if (o instanceof Phaser.GameObjects.Container) for (const ch of o.list) visit(ch, k * Math.abs(o.scaleX), n);
+        };
+        for (const o of sc.children.list) visit(o, 1, '');
+      }
+      return out;
     },
     /** Какие сцены сейчас активны (без служебных). */
     activeScene: () => game.scene.getScenes(true).map((sc) => sc.scene.key),

@@ -1,5 +1,6 @@
 import { crumbFromLog, initSentry, setSentryTag, setSentryUser, trackScenes } from './monitoring/sentry';
 import Phaser from 'phaser';
+import { installShyStrip } from './ui/UIText';
 import './assets/fonts.css';
 import { getLocale, isLang, loadLang, setLocale, systemLang, type Locale } from './i18n';
 import { loadFontsFor } from './ui/fonts';
@@ -139,6 +140,7 @@ async function boot() {
   const sw = screen.width || innerWidth;
   const sh = screen.height || innerHeight;
   const k = renderScale(Math.min(sw, sh), Math.max(sw, sh), devicePixelRatio);
+  installShyStrip(Phaser);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',

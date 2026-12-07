@@ -121,6 +121,20 @@ export class Modal {
   /** Ряд кнопок по центру (по фактической ширине, не шире окна). */
   buttons(list: Button[], gap = 30) {
     const c = this.scene.add.container(0, 0, list);
+    const rowW = list.reduce((s, b) => s + b.buttonWidth, 0) + gap * (list.length - 1);
+    if (list.length > 1 && rowW > this.inner) {
+      // В ряд не помещаются (длинные подписи на другом языке) — столбиком, последняя (главная) сверху: уменьшать
+      // ряд целиком нельзя — подписи стали бы мельче 13 pt.
+      const col = [...list].reverse();
+      const ks = col.map((b) => Math.min(1, this.inner / b.buttonWidth));
+      const total = col.reduce((s, b, i) => s + b.height * ks[i], 0) + SPACE.gap * (col.length - 1);
+      let y = -total / 2;
+      col.forEach((b, i) => {
+        b.setScale(ks[i]).setPosition(0, y + (b.height * ks[i]) / 2);
+        y += b.height * ks[i] + SPACE.gap;
+      });
+      return this.add(c, total + 8), c;
+    }
     layoutRow(list, 0, gap, this.inner);
     const h = Math.max(...list.map((b) => b.height * b.scaleY));
     return this.add(c, h + 8), c;

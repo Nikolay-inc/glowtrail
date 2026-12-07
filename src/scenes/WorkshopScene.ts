@@ -98,15 +98,7 @@ export class WorkshopScene extends Phaser.Scene {
     const buyBtn = new Button(this, 360, hy + 85, {
       w: 380,
       h: 96,
-      onClick: () =>
-        confirmBuy(this, { id: 'hint', name: t('hint'), cost: { currency: 'coins', amount: HINT_PRICE }, art: (s) => ({ obj: iconArt(s, 'bulb'), h: 160 }) }, () => {
-          const r = buyHint();
-          if (r.ok) {
-            sfx.star(1);
-            toast(this, t('hint_bought'));
-            this.scene.restart();
-          } else showNotEnough(this, 'coins', HINT_PRICE - coins(getEconomy()));
-        }),
+      onClick: () => this.confirmHint(),
     });
     buttonRichLabel(buyBtn, t('buy_for', { n: HINT_PRICE }), 34, false);
     const adBtn = rewardedButton(this, 770, hy + 85, {
@@ -126,6 +118,18 @@ export class WorkshopScene extends Phaser.Scene {
     layoutRow(adBtn ? [buyBtn, adBtn] : [buyBtn], 570, 24, 880);
     wallet.refresh();
     addTabBar(this, 'Village', rowY + 40, (k) => this.go(k));
+  }
+
+  /** Подсказка за монеты: окно подтверждения со значком подсказки (аудит buy-confirm открывает это же окно). */
+  confirmHint() {
+    confirmBuy(this, { id: 'hint', name: t('hint'), cost: { currency: 'coins', amount: HINT_PRICE }, art: (s) => ({ obj: iconArt(s, 'bulb'), h: 160 }) }, () => {
+      const r = buyHint();
+      if (r.ok) {
+        sfx.star(1);
+        toast(this, t('hint_bought'));
+        this.scene.restart();
+      } else showNotEnough(this, 'coins', HINT_PRICE - coins(getEconomy()));
+    });
   }
 
   /** Улучшение — с окном подтверждения (src/ui/confirmBuy.ts). */

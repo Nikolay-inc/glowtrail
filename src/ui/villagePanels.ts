@@ -23,7 +23,7 @@ import { showBuyCoins } from './storeUi';
 import { questRewardText, questText, residentName } from './questText';
 import { C } from './theme';
 import { SPACE, TYPE } from './typo';
-import { uiText } from './UIText';
+import { fitLines, uiText } from './UIText';
 import { graphicsBox } from './graphicsBox';
 import { decorIcon, drawBuilding, drawResident, streetSample } from './village';
 
@@ -454,16 +454,28 @@ export function showDecor(host: VillageHost, slot: number) {
   const m = newModal(host, 980);
   m.title(tk(`decor.${type}`));
   m.text(t('decor_text'), TYPE.caption, C.textDim, 2);
-  // Сетка вариантов: картинка, название, цена / «Куплено» / «Стоит».
-  const cols = n <= 3 ? n : n === 4 ? 2 : 3;
-  const rowsN = Math.ceil(n / cols);
+  // Сетка вариантов: картинка, название, цена / «Куплено» / «Стоит». Название — 13 pt, до 2 строк, слова рвутся
+  // только по мягкому переносу: не влезают в 3 колонки (длинные составные слова, греческий, грузинский) — 2 колонки,
+  // а при 3 рядах карточки плотнее, чтобы окно поместилось по высоте.
+  const NAME_H = TYPE.caption * 2.9;
   const gap = SPACE.gap;
+  const names = Array.from({ length: n }, (_, v) => tk(`decor.${type}.${v}`));
+  const nameFits = (c: number) =>
+    names.every((s) => {
+      const f = fitLines(s, { w: (m.inner - gap * (c - 1)) / c - 16, lines: 2, h: NAME_H, size: TYPE.caption, minScale: 1 });
+      return !f.ellipsis && !f.broken;
+    });
+  let cols = n <= 3 ? n : n === 4 ? 2 : 3;
+  if (cols === 3 && !nameFits(3)) cols = 2;
+  const rowsN = Math.ceil(n / cols);
   const cw = (m.inner - gap * (cols - 1)) / cols;
   // Высота карточки — по стеку: поле, картинка, отступ, название в 2 строки, отступ, кнопка, поле.
-  const ICON = 140;
-  const NAME_H = TYPE.caption * 2.9;
+  const dense = rowsN > 2;
+  const ICON = dense ? 110 : 140;
+  const pad = dense ? Math.ceil(SPACE.card * 0.67) : SPACE.card;
+  const inGap = dense ? 8 : 12;
   const BTN_H = 84;
-  const ch = SPACE.card + ICON + 12 + NAME_H + 12 + BTN_H + SPACE.card;
+  const ch = pad + ICON + inGap + NAME_H + inGap + BTN_H + pad;
   const grid = host.add.container(0, 0);
   for (let v = 0; v < n; v++) {
     const col = v % cols;
@@ -479,17 +491,17 @@ export function showDecor(host: VillageHost, slot: number) {
     g.lineStyle(isPlaced ? 5 : 3, isPlaced ? 0xffd36b : C.cardEdge, isPlaced ? 1 : 0.7);
     g.strokeRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 26);
     grid.add(g);
-    // Картинка → название → кнопка с ценой, сверху вниз с отступами 16 pt внутри карточки.
-    const top = y - ch / 2 + SPACE.card;
+    // Картинка → название → кнопка с ценой, сверху вниз с отступами внутри карточки.
+    const top = y - ch / 2 + pad;
     grid.add(decorIcon(host, type, v, ICON).setPosition(x, top + ICON / 2));
-    grid.add(uiText(host, x, top + ICON + 12 + NAME_H / 2, tk(`decor.${type}.${v}`), { w: cw - 16, lines: 2, h: NAME_H, size: TYPE.caption, color: C.text, bold: true }));
+    grid.add(uiText(host, x, top + ICON + inGap + NAME_H / 2, names[v], { w: cw - 16, lines: 2, h: NAME_H, size: TYPE.caption, color: C.text, bold: true }));
     let label: string;
     if (isPlaced) label = t('decor_placed');
     else if (owned) label = t('decor_place');
     else label = `${fmt(price.amount)} ${price.currency === 'light' ? '{light}' : '{coin}'}`;
     const ok = canAfford(price);
     const btn = buttonRichLabel(
-      new Button(host, x, y + ch / 2 - SPACE.card - BTN_H / 2, { w: cw - 2 * SPACE.card, h: BTN_H, primary: !isPlaced && (owned || ok), maxW: cw - 2 * SPACE.card, onClick: () => pickDecor(host, slot, v) }),
+      new Button(host, x, y + ch / 2 - pad - BTN_H / 2, { w: cw - 2 * pad, h: BTN_H, primary: !isPlaced && (owned || ok), maxW: cw - 2 * pad, onClick: () => pickDecor(host, slot, v) }),
       label,
       TYPE.caption,
       isPlaced || owned || ok,
@@ -499,8 +511,8 @@ export function showDecor(host: VillageHost, slot: number) {
   }
   m.add(grid, rowsN * ch + (rowsN - 1) * gap, 24);
   const list: Button[] = [];
-  if (placed >= 0) list.push(new Button(host, 0, 0, { w: 300, h: 100, icon: 'trash', label: t('decor_remove'), fontSize: 32, onClick: () => (setDecor(d, slot, -1), host.closeModal(), host.refresh()) }));
-  list.push(new Button(host, 0, 0, { w: 300, h: 100, label: t('rule_ok'), primary: true, onClick: () => host.closeModal() }));
+  if (placed >= 0) list.push(new Button(host, 0, 0, { w: 300, h: 100, icon: 'trash', label: t('decor_remove'), fontSize: TYPE.caption + 3, onClick: () => (setDecor(d, slot, -1), host.closeModal(), host.refresh()) }));
+  list.push(new Button(host, 0, 0, { w: 300, h: 100, label: t('rule_ok'), fontSize: TYPE.caption + 3, primary: true, onClick: () => host.closeModal() }));
   m.buttons(list);
   m.open();
 }

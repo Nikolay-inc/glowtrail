@@ -239,7 +239,7 @@ const CLASH_VIEWS = [
   'map', 'map-modes', 'map-chest-wait', 'daily', 'trail-panel', 'trail-panel-done', 'trail-panel-freeze', 'hike-panel', 'chest-ad', 'chest-ad-wait', 'chest-ad-free',
   'almost-ad-tiles', 'almost-ad-tiles-undo', 'village-light-ad', 'shop-purchases', 'currency', 'bloom-gift', 'win-challenge', 'starter', 'buy-coins',
   'village', 'village-forest', 'village-mountain-open', 'village-restore', 'village-upgrade', 'village-building-lit', 'village-restored', 'village-upgraded',
-  'village-street', 'village-decor', 'village-cozy', 'village-quests', 'village-quests-long', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-street',
+  'village-street', 'village-decor', 'village-decor-long', 'village-cozy', 'village-quests', 'village-quests-long', 'village-bonuses', 'village-mountain-building', 'village-mountain-decor', 'village-mountain-decor-long', 'village-mountain-street',
   'win', 'win-double', 'shop-lamp', 'shop-road', 'shop-arch', 'wardrobe-hat', 'wardrobe-sets', 'wardrobe-try-coins', 'wardrobe-try-source',
   // Раунд 4: окно подтверждения покупки (с галочкой и без), окно набора, статистика на 90 уровней, профиль.
   'buy-confirm', 'buy-confirm-light', 'buy-confirm-expensive', 'buy-confirm-upgrade', 'wardrobe-set-window', 'stats-90', 'profile',
@@ -408,7 +408,7 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     const id = `${f.view}|${f.key}|${f.reason}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    const what: Record<string, string> = { icon: 'текст на значке', covered: 'текст на кнопке', center: 'значок не по центру подложки', font: 'шрифт мельче 13 pt' };
+    const what: Record<string, string> = { icon: 'текст на значке', covered: 'текст на кнопке', center: 'значок не по центру подложки', font: 'шрифт мельче 13 pt', break: 'разрыв слова' };
     errors.push(f.reason === 'overlap' ? `перекрытие на карте деревни: ${f.view} · ${f.key} (${f.text})` : f.reason === 'rawid' ? `id вместо названия: ${f.view} · ${f.key} «${f.text}»` : `${what[f.reason] ?? 'вёрстка'}: ${f.view} (${lang} ${size}) · ${f.key} · ${f.reason} +${f.over}px «${f.text}»`);
   }
   console.log(`Экранов: ${todo.length}${taps ? `, касаний: ${taps}` : ''}, скриншоты — ${out}/`);
