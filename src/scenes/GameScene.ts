@@ -546,6 +546,13 @@ export class GameScene extends Phaser.Scene {
     // data 'panel' — как у окон (Modal): проверка вёрстки (?audit=1) смотрит только содержимое карточки, а поле под
     // затемнением не сравнивает с её кнопкой «Старт».
     const c = this.add.container(W / 2, H / 2 - 40).setDepth(35).setData('panel', { w: pw, h: ph });
+    // Очень много строк (псевдо-язык, все механики сразу) — карточка целиком уменьшается под высоту экрана.
+    // Видимая область — у камеры уровня (stretchLayout меняет её зум и прокрутку).
+    const cam = this.cameras.main;
+    const viewH = cam.height / cam.zoom;
+    const viewY = cam.scrollY + cam.height / 2 - viewH / 2;
+    const k = Math.min(1, (viewH - 100) / ph);
+    if (k < 1) c.setY(viewY + viewH / 2 - 10);
     // Затемнение и окно: до «Старт» по полю не нажать.
     const dim = this.add.rectangle(0, 0, W * 4, H * 4, 0x04061a, 0.55).setInteractive();
     const g = this.add.graphics();
@@ -604,7 +611,7 @@ export class GameScene extends Phaser.Scene {
       this.input.keyboard?.off('keydown-SPACE', start);
       // Время уровня считаем с «Старт» — чтение правил не в счёт.
       this.t0 += Date.now() - shownAt;
-      this.tweens.add({ targets: c, alpha: 0, scale: 0.95, duration: 220, onComplete: () => c.destroy() });
+      this.tweens.add({ targets: c, alpha: 0, scale: 0.95 * k, duration: 220, onComplete: () => c.destroy() });
       this.resetIdle();
       if (onStart) this.time.delayedCall(350, onStart);
     };
@@ -615,9 +622,9 @@ export class GameScene extends Phaser.Scene {
       this.input.keyboard?.off('keydown-ENTER', start);
       this.input.keyboard?.off('keydown-SPACE', start);
     });
-    c.setAlpha(0).setScale(0.85);
+    c.setAlpha(0).setScale(0.85 * k);
     this.goalCard = c;
-    this.tweens.add({ targets: c, alpha: 1, scale: 1, duration: 280, ease: 'Back.out' });
+    this.tweens.add({ targets: c, alpha: 1, scale: k, duration: 280, ease: 'Back.out' });
   }
 
   /** Гаснущий фонарь в карточке цели: фонарь на постаменте и табличка с числом (число рисуется текстом). */

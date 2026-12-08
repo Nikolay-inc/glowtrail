@@ -89,8 +89,14 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
       for (const s of game.scene.getScenes(true)) if (s.scene.key !== key) s.scene.stop();
       game.scene.start(key, data);
       // Сцены вроде Rules добавляются в игру только при первом запуске — берём сцену после start.
-      const scene = game.scene.getScene(key) as Phaser.Scene | null;
-      if (!scene) return null as unknown as Phaser.Scene;
+      // На медленной машине CI сцены изредка не оказывалось сразу после start — ждём до 5 с; нет и тогда —
+      // ошибка со списком сцен игры и активных (раньше возвращался null и падал следующий вызов без подробностей).
+      let scene = game.scene.getScene(key) as Phaser.Scene | null;
+      for (let n = 0; n < 50 && !scene; n++) {
+        await sleep(100);
+        scene = game.scene.getScene(key) as Phaser.Scene | null;
+      }
+      if (!scene) throw new Error(`[audit] no scene ${key}; scenes: ${Object.keys((game.scene as unknown as { keys: object }).keys).join(', ') || '-'}; active: ${game.scene.getScenes(true).map((x) => x.scene.key).join(', ') || '-'}`);
       let created = Date.now();
       const onCreate = () => (created = Date.now());
       scene.sys.events.on(Phaser.Scenes.Events.CREATE, onCreate);
