@@ -28,8 +28,8 @@ function hintRow(scene: Phaser.Scene, m: Modal, label: string, btnLabel: string,
   const btn = new Button(scene, 0, 0, { w: 200, h: 84, icon: icon ?? undefined, label: btnLabel, primary: true, fontSize: TYPE.caption, maxW: 300, onClick });
   btn.setX(m.inner / 2 - 20 - btn.buttonWidth / 2);
   const textW = m.inner - btn.buttonWidth - 70;
-  // До 3 строк: длинное задание жителя не сжимается мельче 13 pt; высота ряда — по тексту.
-  const rt = richText(scene, 0, 0, label, TYPE.caption, C.text, true, textW, false, 3);
+  // До 4 строк: длинное задание жителя не сжимается мельче 13 pt; высота ряда — по тексту.
+  const rt = richText(scene, 0, 0, label, TYPE.caption, C.text, true, textW, false, 4);
   rt.setX(-m.inner / 2 + 30 + (rt.width * rt.scaleX) / 2);
   const h = Math.max(124, rt.height * rt.scaleY + 40);
   rt.setData('ui', { w: textW, h: h - 4, src: label });

@@ -519,13 +519,15 @@ export class GameScene extends Phaser.Scene {
     const GAP = 40;
     const PAD = 64;
     const maxW = W - 60;
-    const labels = rows.map((r) => text(this, 0, 0, r.label, 52).setOrigin(0, 0));
-    const longest = Math.max(...labels.map((l) => l.width));
+    const labels = rows.map((r) => text(this, 0, 0, r.label, 52).setOrigin(0, 0).setAlign('left'));
     const textMax = maxW - PAD * 2 - ICON - GAP;
-    const fit = Math.min(1, textMax / longest);
+    // Длинная строка цели переносится по словам (кегль не уменьшается — не мельче 13 pt на любом языке).
+    for (const l of labels) if (l.width > textMax) l.setWordWrapWidth(textMax);
+    const longest = Math.max(...labels.map((l) => l.width));
+    const fit = 1;
     // Пояснения переносятся по словам; ширина окна — по самой длинной строке, не шире экрана.
     const hasNotes = rows.some((r) => r.note);
-    const textW = hasNotes ? textMax : longest * fit;
+    const textW = hasNotes ? textMax : Math.min(longest, textMax);
     const notes = rows.map((r) =>
       r.note
         ? this.add

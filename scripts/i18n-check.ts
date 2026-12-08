@@ -261,7 +261,9 @@ const PASSES = ['village-tap'];
 /** Что должно быть на экране при товарах в сторе (store-ready-*): вкладка, цены, «Восстановить покупки», «Докупить». */
 const MONEY_READY: Record<string, string[]> = { shop: ['tab:purchases', 'money:*', 'restore'], profile: ['restore'], 'not-enough': ['money:buy_more'] };
 
+let layoutRuns = 0;
 async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split(','), size = flag('size') ?? '375x667') {
+  layoutRuns++;
   const [vw, vh] = size.split('x').map(Number);
   // Порт можно сменить (I18N_PORT), если 5199 занят параллельной проверкой.
   const port = Number(process.env.I18N_PORT) || 5199;
@@ -433,7 +435,13 @@ if (!args.includes('--static')) {
     // Касания — и на высоком экране: там камера сдвигает раскладку, и экранные координаты касания расходятся с мировыми.
     if (!args.includes('--no-qps')) await layout('qps', ['village-tap'], '390x844');
     for (const l of LAYOUT_LANGS) for (const sz of CLASH_SIZES) await layout(l, CLASH_VIEWS, sz);
+  } else if (flag('only') && !flag('lang') && (flag('langs') || args.includes('--all-langs'))) {
+    // --only вместе с --langs/--all-langs: эти экраны на каждом языке и размере (--size или размеры пересечений).
+    const only = flag('only')!.split(',');
+    for (const l of LAYOUT_LANGS) for (const sz of flag('size') ? [flag('size')!] : CLASH_SIZES) await layout(l, only, sz);
   }
+  // Ни одного прохода (например, --only с --no-qps без --langs) — ошибка, а не «всё в порядке».
+  if (!layoutRuns) errors.push('не проверено ни одного экрана: --only с --no-qps — добавь --langs или --lang');
 }
 for (const w of warn) console.log(`⚠ ${w}`);
 if (errors.length) {

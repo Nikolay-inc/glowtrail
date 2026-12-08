@@ -116,6 +116,9 @@ export class ShopScene extends Phaser.Scene {
     }
     const pad = Math.max(4, Math.min(PAD, (ROW - (rowW() - tabs.length * 2 * PAD)) / (tabs.length * 2)));
     const lw = labels.map((l) => measure(l, TYPE.caption) + 2 * pad);
+    // Даже короткие подписи не влезают (псевдо-язык) — вкладки сжимаются пропорционально, подпись — многоточием.
+    const fitK = Math.min(1, (ROW - GAP * (tabs.length - 1)) / lw.reduce((s, w) => s + w, 0));
+    lw.forEach((w, i) => (lw[i] = w * fitK));
     const extra = Math.max(0, (ROW - GAP * (tabs.length - 1) - lw.reduce((s, w) => s + w, 0)) / tabs.length);
     let tx = 20;
     tabs.forEach((k, i) => {
