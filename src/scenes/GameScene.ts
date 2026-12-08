@@ -367,7 +367,7 @@ export class GameScene extends Phaser.Scene {
 
     this.hintRing = this.add.graphics().setDepth(9);
     this.tweens.add({ targets: this.hintRing, alpha: 0.25, duration: 600, yoyo: true, repeat: -1 });
-    this.hand = this.add.text(0, 0, '👆', { fontSize: '120px' }).setOrigin(0.3, 0.05).setDepth(30).setVisible(false);
+    this.hand = this.add.text(0, 0, '👆', { fontSize: '120px' }).setOrigin(0.3, 0.05).setDepth(30).setVisible(false).setData('pointer', true);
 
     this.tips = new TipManager(this);
     for (const card of [...this.cards, this.stashCard, this.stashCard2]) this.bindCard(card);

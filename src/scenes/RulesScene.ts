@@ -148,7 +148,7 @@ export class RulesScene extends Phaser.Scene {
     this.card = new TileCard(this, W / 2, zoneTop + 92, 0);
     this.card.disableInteractive();
     this.card.setScale(0.8);
-    this.finger = this.add.text(W / 2, zoneTop + 92, '👆', { fontSize: '84px' }).setOrigin(0.3, 0.05).setDepth(30).setAlpha(0);
+    this.finger = this.add.text(W / 2, zoneTop + 92, '👆', { fontSize: '84px' }).setOrigin(0.3, 0.05).setDepth(30).setAlpha(0).setData('pointer', true);
     this.fingerY = zoneTop + 92;
     y += TILE_ZONE + GAP;
     body.c.setPosition(W / 2, y + body.h / 2).setDepth(1);

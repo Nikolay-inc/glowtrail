@@ -912,7 +912,8 @@ const interTol = (a: Rect, b: Rect) => Math.min(Math.min(a.x + a.w, b.x + b.w) -
 
 /**
  * Пересечения на экране и в окнах (допуск 2 px экрана): текст на значке (data 'icon') или на чужой кнопке,
- * значок не по центру своей подложки (контейнер с data 'badge'), текст в окне мельче 13 pt.
+ * значок не по центру своей подложки (контейнер с data 'badge'), текст в окне мельче 13 pt. Рука-подсказка (data
+ * 'pointer') — не текст.
  */
 export function layoutClashes(game: Phaser.Game, view: string): Violation[] {
   const out: Violation[] = [];
@@ -927,7 +928,8 @@ export function layoutClashes(game: Phaser.Game, view: string): Violation[] {
     const visit = (o: Phaser.GameObjects.GameObject) => {
       if (!shown(o)) return;
       order.set(o, order.size);
-      if (o instanceof Phaser.GameObjects.Text && o.text.trim()) texts.push({ o, b: boundsOf(o), anc: ancestors(o) });
+      // Рука-подсказка (data 'pointer') — не надпись: она и должна показывать на кнопку или плитку.
+      if (o instanceof Phaser.GameObjects.Text && o.text.trim() && !o.getData('pointer')) texts.push({ o, b: boundsOf(o), anc: ancestors(o) });
       if (o.getData?.('icon')) {
         const b = worldBox(o);
         if (b) icons.push({ o, b, anc: ancestors(o) });
