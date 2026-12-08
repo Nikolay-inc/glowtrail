@@ -78,6 +78,10 @@ const config = (command: string, mode: string, maps: Plugin[]) => ({
     sourcemap: maps.length ? ('hidden' as const) : false,
   },
   // npm run i18n-check: без перезагрузки страницы при правке файлов во время проверки.
+  // Сканер зависимостей — только от входа игры: по умолчанию он обходит все .html проекта (tools/, сборки android/),
+  // падает на чужом коде, и зависимости находятся уже на ходу — Vite перезагружает страницу посреди i18n-check
+  // (в CI на время перезагрузки — две копии Phaser, сцены без ключей, «no scene Menu»).
+  optimizeDeps: { entries: ['index.html'] },
   server: process.env.GLOW_NO_HMR ? { hmr: false, watch: { ignored: ['**/*'] } } : undefined,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
