@@ -16,7 +16,7 @@ import { addBackground, Button, createLumo, drawIcon, layoutRow, text } from '..
 import { addTabBar, addWallet, buttonRichLabel, drawLight, richText } from '../ui/meta';
 import type { Modal } from '../ui/Modal';
 import { currentLook } from '../ui/skins';
-import { uiText } from '../ui/UIText';
+import { ellipsisLog, fitLines, uiText } from '../ui/UIText';
 import { drawBuilding, drawDecor, drawStreet, type BuildingView } from '../ui/village';
 import * as P from '../ui/villagePanels';
 import { BRIDGE_X, drawCrossing, drawRiver, RIVER_HW_BRIDGE, riverShape } from '../ui/villageRiver';
@@ -178,7 +178,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
   /** Раскладка карты района (прямоугольники) — для проверки перекрытий. */
   boxes: LayoutBox[] = [];
   /** Подписи построек, которые можно пересобрать уже (relaxLabels). */
-  private labelRefits: { owner: number; entry: LayoutBox; refit: (w: number, lines: number, dx: number) => void }[] = [];
+  private labelRefits: { owner: number; entry: LayoutBox; refit: (w: number, lines: number, dx: number) => void; cut: () => boolean }[] = [];
 
   constructor() {
     super('Village');
@@ -718,6 +718,8 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
     this.labels.add(lab);
     // Подпись строится функцией: если она наезжает на соседнюю постройку (длинные названия на некоторых языках),
     // relaxLabels пересобирает её уже — в 3 строки.
+    // Название не влезло без многоточия или разрыва слова — такой вариант подписи хуже (relaxLabels).
+    let cut = false;
     const makeLabel = (maxW: number, lines: number, dx = 0): Box | null => {
       for (const o of lab.list) this.tweens.killTweensOf(o);
       lab.removeAll(true);
@@ -725,6 +727,8 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
       if (!open) return null;
       const next = nextInDistrict(e, this.district);
       const isNext = !lit && next?.id === id;
+      const fit = fitLines(buildingName(id), { w: maxW, lines, size: 26, bold: true });
+      cut = fit.ellipsis || !!fit.broken;
       const name = uiText(this, 0, 22, buildingName(id), { w: maxW, lines, size: 26, color: lit ? '#ffd36b' : isNext ? C.text : '#9aa3d6', bold: true, originY: 0 });
       lab.add(name);
       const below = 22 + name.height * name.scaleY + 22;
@@ -793,6 +797,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
       this.labelRefits.push({
         owner: i,
         entry,
+        cut: () => cut,
         refit: (w, lines, dx) => {
           labelBox = makeLabel(w, lines, dx);
           if (!labelBox) return;
@@ -809,7 +814,8 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
    * Длинное название (de, fi, el…) в ширину 250 может лечь на соседнюю постройку, подпись или слот украшения — тогда
    * подпись пересобирается: шире или уже в одну строку (уменьшаясь до 70 %), уже в 2–3 строки или со сдвигом вбок до 90 px.
    * Берётся вариант с наименьшим
-   * «штрафом» (постройка и чужая подпись — 10, слот — 1); при равенстве — обычный (250 в 2 строки).
+   * «штрафом» (постройка и чужая подпись — 10, слот — 1, многоточие или разрыв слова — 0,5); при равенстве — обычный (250 в 2 строки).
+   * Многоточия пробных вариантов в лог не попадают — только у выбранного.
    */
   private relaxLabels() {
     const hit = (a: Box, b: Box) => a.x < b.x + b.w - 2 && b.x < a.x + a.w - 2 && a.y < b.y + b.h - 2 && b.y < a.y + a.h - 2;
@@ -818,13 +824,14 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
         if (o === r.entry || o.owner === r.owner && o.kind !== 'slot') return sum;
         if (!hit(r.entry, o)) return sum;
         return sum + (o.kind === 'art' || o.kind === 'label' ? 10 : o.kind === 'slot' ? 1 : 0);
-      }, 0);
+      }, r.cut() ? 0.5 : 0);
     // Ширина и строки, затем сдвиг вбок (до 90 px — подпись остаётся под своей постройкой).
     const variants: [number, number, number][] = [];
     for (const dx of [0, 30, -30, 60, -60, 90, -90]) for (const [w, l] of [[250, 2], [320, 1], [200, 3], [200, 2], [380, 1], [160, 3], [160, 2], [130, 3], [200, 1], [160, 1], [130, 1]]) variants.push([w, l, dx]);
     for (let pass = 0; pass < 2; pass++)
       for (const r of this.labelRefits) {
         if (!cost(r)) continue;
+        const logged = ellipsisLog.length;
         let best = { v: variants[0], c: Infinity };
         for (const v of variants) {
           r.refit(v[0], v[1], v[2]);
@@ -832,6 +839,7 @@ export class VillageScene extends Phaser.Scene implements P.VillageHost {
           if (c < best.c) best = { v, c };
           if (!c) break;
         }
+        ellipsisLog.length = logged;
         r.refit(best.v[0], best.v[1], best.v[2]);
       }
   }

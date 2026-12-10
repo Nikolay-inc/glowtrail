@@ -200,9 +200,11 @@ export function priceButton(host: Phaser.Scene, m: Modal, o: { label: string; ne
   addEarnHints(host, m, kind);
 }
 
-/** Название и огоньки уровня в одну строку. */
+/** Название и огоньки уровня в одну строку; название не влезает и с уменьшением — в две (не многоточие, kk «Колокольня»). */
 function titleWithPips(host: VillageHost, m: Modal, title: string, level: number) {
-  const tt = uiText(host, 0, 0, title, { w: m.titleW - PIPS_W - SPACE.gap, size: TYPE.title, color: C.text, lines: 1 });
+  const w = m.titleW - PIPS_W - SPACE.gap;
+  const lines = fitLines(title, { w, lines: 1, size: TYPE.title, bold: true }).ellipsis ? 2 : 1;
+  const tt = uiText(host, 0, 0, title, { w, size: TYPE.title, color: C.text, lines });
   m.row([{ obj: tt, w: tt.width * tt.scaleX }, { obj: levelPips(host, level), w: PIPS_W }], Math.max(tt.height, 60), SPACE.gap + 8);
 }
 

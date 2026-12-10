@@ -11,6 +11,7 @@ import { demoLevel, demoPlace, RULE_CARDS, type DemoPhase } from '../rules';
 import { t } from '../strings';
 import { markRulesSeen, restartTutorial, type RuleId } from '../tutorial';
 import { BoardView } from '../ui/BoardView';
+import { fitLines } from '../ui/UIText';
 import { Button, text } from '../ui/draw';
 import { C, FONT, H, W } from '../ui/theme';
 import { PT, SPACE, TYPE } from '../ui/typo';
@@ -115,7 +116,10 @@ export class RulesScene extends Phaser.Scene {
 
     this.add.rectangle(W / 2, H / 2, W * 4, H * 4, 0x04061a, 0.78).setInteractive();
     // Стек сверху вниз: заголовок → мини-поле → зона плитки с пальцем → текст → точки → кнопка (→ ссылка).
-    const title = text(this, W / 2, 0, t(rule.title), TYPE.title, C.text, true, { w: PANEL_W - 2 * 130, lines: 1 });
+    // Заголовок — в одну строку (с уменьшением); не влезает и так — в две, а не с многоточием (pt, el, kk, hy).
+    const titleW = PANEL_W - 2 * 130;
+    const titleLines = fitLines(t(rule.title), { w: titleW, lines: 1, size: TYPE.title, bold: true }).ellipsis ? 2 : 1;
+    const title = text(this, W / 2, 0, t(rule.title), TYPE.title, C.text, true, { w: titleW, lines: titleLines });
     const body = markText(this, t(rule.text), TYPE.body, TEXT_W);
     const last = index >= cards.length - 1;
     const link = this.data0.menuMode && last;
