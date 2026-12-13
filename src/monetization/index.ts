@@ -77,16 +77,16 @@ export const storeSupported = () => store.supported;
 // ---------------------------------------------------------------------------
 // Ролики по выбору игрока
 
-const ctx = (place?: RewardedPlace) => ({ shop: shop(), today: today(), now: clock(), settings: settings(), supported: ads.supported, retryAt, loaded: ads.rewardedLoaded(), place });
+const ctx = (place?: RewardedPlace) => ({ shop: shop(), today: today(), now: clock(), settings: settings(), supported: ads.supported, retryAt, loaded: ads.rewardedLoaded(), loadingSince: ads.rewardedLoadingSince(), place });
 
-/** Что показать на месте ролика: ничего / «Ролик загружается» / «Смотреть» / «Забрать» («Без рекламы+»). */
+/** Что показать на месте ролика: ничего / «Ролик загружается» (первые 5 с) / «Смотреть» / «Забрать» («Без рекламы+»). */
 export function rewardedStateOf(place?: RewardedPlace): RewardedState {
   const st = rewardedState(ctx(place));
   if (st === 'loading') ads.warmRewarded();
   return st;
 }
 
-/** Можно ли сейчас предложить «… за ролик» (кнопка видна: готова, загружается или «Забрать»). */
+/** Можно ли сейчас предложить «… за ролик» (кнопка видна: готова, загружается первые 5 с или «Забрать»). */
 export function rewardedReady(place?: RewardedPlace): boolean {
   return rewardedStateOf(place) !== 'hidden';
 }
@@ -100,12 +100,14 @@ export const monetizationToday = () => today();
 
 /**
  * Кнопка ролика показана (раз на окно и при переходе «загружается» → «готов») — для воронки в аналитике:
- * готов — ad_offer_show, не загружен — ad_unavailable (reason: loading). «Забрать» без ролика — без событий рекламы.
+ * готов — ad_offer_show, не загружен — ad_unavailable (error: loading), не загрузился за 5 с и кнопка пропала —
+ * ad_unavailable (error: timeout). «Забрать» без ролика — без событий рекламы.
  */
 export function logAdOffer(place: RewardedPlace, state: RewardedState, level?: string) {
   const extra = level ? { level } : {};
   if (state === 'ready') logOnly({ ev: 'ad_offer_show', place, ...extra });
   else if (state === 'loading') logOnly({ ev: 'ad_unavailable', place, error: 'loading', ...extra });
+  else if (state === 'hidden') logOnly({ ev: 'ad_unavailable', place, error: 'timeout', ...extra });
 }
 
 export type RewardedResult = 'rewarded' | 'dismissed' | 'failed';
@@ -113,7 +115,7 @@ export type RewardedResult = 'rewarded' | 'dismissed' | 'failed';
 /**
  * Показать ролик и, если досмотрен, засчитать (счётчики дня и места, время). Награду выдаёт вызывающий — только при
  * 'rewarded'. «Без рекламы+» — сразу 'rewarded' без ролика (те же лимиты, событие reward_claim). Ролик не загрузился или
- * не показался — 'failed', кнопка ~60 с «Ролик загружается» (награда не теряется: место можно открыть позже).
+ * не показался — 'failed', кнопки роликов прячутся на ~60 с (награда не теряется: место можно открыть позже).
  */
 export async function playRewarded(place: RewardedPlace, level?: string): Promise<RewardedResult> {
   const st = rewardedStateOf(place);

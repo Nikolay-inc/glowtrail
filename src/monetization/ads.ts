@@ -5,7 +5,7 @@
 // Игра и тесты работают без нативной части: SDK подгружается лениво и только в приложении.
 
 import { isNative, platform } from '../platform';
-import { AD_LOAD_TIMEOUT_MS, AD_REQUEST, adUnits, CONSENT_INFO_TIMEOUT_MS, TEST_MODE, type AdPlatform } from './config';
+import { AD_LOAD_TIMEOUT_MS, AD_RELOAD_MAX_MS, AD_RELOAD_MIN_MS, AD_REQUEST, adUnits, CONSENT_INFO_TIMEOUT_MS, TEST_MODE, type AdPlatform } from './config';
 import { analyticsFromTcf } from './rules';
 
 export type RewardedResult = 'rewarded' | 'dismissed' | 'failed';
@@ -52,8 +52,10 @@ export interface AdsProvider {
   showRewarded(): Promise<RewardedResult>;
   /** Показать межуровневую рекламу, если загружена; false — не показали. */
   showInterstitial(): Promise<boolean>;
-  /** Ролик загружен и его можно показать сразу (иначе кнопка — «Ролик загружается»). */
+  /** Ролик загружен и его можно показать сразу (иначе кнопка — «Ролик загружается» первые 5 с, потом её нет). */
   rewardedLoaded(): boolean;
+  /** Когда началась текущая загрузка ролика; null — ролик не грузится (загружен или ждём повтора в фоне). */
+  rewardedLoadingSince(): number | null;
   /** Начать загрузку ролика, если он ещё не грузится (кнопка ждёт ролик). */
   warmRewarded(): void;
   /** Подписка на доход от показов (paid event); одна подписка. */
@@ -75,19 +77,22 @@ export const noAds: AdsProvider = {
   showRewarded: async () => 'failed',
   showInterstitial: async () => false,
   rewardedLoaded: () => false,
+  rewardedLoadingSince: () => null,
   warmRewarded: () => undefined,
   onPaid: () => undefined,
 };
 
 /**
  * Тестовая реклама для браузера и тестов: «ролик» — затемнение с надписью на ~1,2 с.
- * loadMs — ролик «загружается» столько после создания и после каждого показа (?ads=loading — 6 с).
+ * loadMs — ролик «загружается» столько после создания и после каждого показа (?ads=loading — 6 с: первые 5 с кнопка
+ * «Ролик загружается», потом её нет, через 6 с — появляется). fail — ролик не загружается никогда.
  * Каждый показ — тестовый доход (paid event) 0,01 USD.
  */
 export function fakeAds(opts: { fail?: boolean; ms?: number; loadMs?: number; now?: () => number } = {}): AdsProvider & { shown: { rewarded: number; interstitial: number }; setLoaded(v: boolean): void } {
   const shown = { rewarded: 0, interstitial: 0 };
   const now = opts.now ?? (() => Date.now());
-  let loadedAt = now() + (opts.loadMs ?? 0);
+  let loadStart = now();
+  let loadedAt = loadStart + (opts.loadMs ?? 0);
   let forced: boolean | null = null;
   let paid: ((e: AdPaidEvent) => void) | null = null;
   const pay = (format: AdPaidEvent['format']) => paid?.({ value: 0.01, currency: 'USD', precision: 0, format, adUnitId: `fake-${format}`, adSource: 'fake' });
@@ -116,7 +121,8 @@ export function fakeAds(opts: { fail?: boolean; ms?: number; loadMs?: number; no
       shown.rewarded++;
       pay('rewarded');
       await overlay('rewarded', opts.ms ?? 1200);
-      loadedAt = now() + (opts.loadMs ?? 0);
+      loadStart = now();
+      loadedAt = loadStart + (opts.loadMs ?? 0);
       return 'rewarded';
     },
     showInterstitial: async () => {
@@ -127,6 +133,8 @@ export function fakeAds(opts: { fail?: boolean; ms?: number; loadMs?: number; no
       return true;
     },
     rewardedLoaded: () => !opts.fail && (forced ?? now() >= loadedAt),
+    // Грузится с создания или последнего показа; fail — грузится «вечно» (кнопка видна 5 с, потом её нет).
+    rewardedLoadingSince: () => (opts.fail || !(forced ?? now() >= loadedAt) ? loadStart : null),
     warmRewarded: () => undefined,
     onPaid: (cb) => void (paid = cb),
     setLoaded: (v) => void (forced = v),
@@ -153,6 +161,9 @@ function admobAds(os: AdPlatform): AdsProvider {
   let privacyRequired = false;
   let rewardedReady: Promise<boolean> | null = null;
   let rewardedIsLoaded = false;
+  /** Начало текущей загрузки ролика (null — не грузится) и таймер повторной загрузки в фоне после ошибки. */
+  let rewardedLoadingAt: number | null = null;
+  let rewardedRetry: ReturnType<typeof setTimeout> | null = null;
   let interstitialReady: Promise<boolean> | null = null;
   let paid: ((e: AdPaidEvent) => void) | null = null;
   let paidListening = false;
@@ -204,17 +215,27 @@ function admobAds(os: AdPlatform): AdsProvider {
     return info;
   };
 
-  const prepareRewarded = () =>
-    (rewardedReady ??= (async () => {
+  // Ролик не загрузился — кнопок роликов нет (rules: rewardedState → hidden), повтор в фоне через 30–60 с; загрузился —
+  // кнопки появляются сами (опрос в adButton) и в окнах, открытых после этого.
+  const prepareRewarded = (): Promise<boolean> => {
+    if (rewardedReady) return rewardedReady;
+    if (rewardedRetry) clearTimeout(rewardedRetry);
+    rewardedRetry = null;
+    rewardedLoadingAt = Date.now();
+    return (rewardedReady = (async () => {
       const { a } = await api();
       await a.prepareRewardVideoAd({ adId: units.rewarded });
       rewardedIsLoaded = true;
+      rewardedLoadingAt = null;
       return true;
     })().catch(() => {
       rewardedReady = null;
       rewardedIsLoaded = false;
+      rewardedLoadingAt = null;
+      rewardedRetry = setTimeout(() => void prepareRewarded(), AD_RELOAD_MIN_MS + Math.random() * (AD_RELOAD_MAX_MS - AD_RELOAD_MIN_MS));
       return false;
     }));
+  };
   const prepareInterstitial = () =>
     (interstitialReady ??= (async () => {
       const { a } = await api();
@@ -348,6 +369,7 @@ function admobAds(os: AdPlatform): AdsProvider {
       return shown;
     },
     rewardedLoaded: () => started && rewardedIsLoaded,
+    rewardedLoadingSince: () => (started ? rewardedLoadingAt : null),
     warmRewarded: () => {
       if (started) void prepareRewarded();
     },

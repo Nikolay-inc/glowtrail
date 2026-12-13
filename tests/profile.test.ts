@@ -158,16 +158,41 @@ describe('раскладка лотка', () => {
   // 375 px по ширине = 1080 виртуальных → 1 px ≈ 2,9 виртуальных.
   const minMargin = 30;
 
-  it('со слотом «отложить»: группа по центру и не касается краёв', () => {
-    const l = trayLayout(true);
-    expect(l.stashX).not.toBeNull();
-    // Резерв — справа от лотка, за разделителем, с отступом ≥ 16 px (на 390 pt ≈ 44 виртуальных) от третьей плитки.
-    expect(l.stashX!).toBeGreaterThan(l.slotX[2]);
-    expect(l.dividerX!).toBeGreaterThan(l.slotX[2] + 95);
-    expect(l.stashX! - 95 - (l.slotX[2] + 95)).toBeGreaterThanOrEqual(40);
-    expect(l.deckX).toBeGreaterThan(l.stashX!);
-    expect(l.left).toBeGreaterThanOrEqual(minMargin);
-    expect(W - l.right).toBeGreaterThanOrEqual(minMargin);
+  it('со слотом «отложить»: резерв слева за разделителем, группа по центру и не касается краёв', () => {
+    for (const slots of [1, 2]) {
+      const l = trayLayout(true, slots);
+      expect(l.stashX).not.toBeNull();
+      const half = l.stashSize / 2;
+      // Резерв — слева от лотка, за разделителем, с отступом ≥ 40 виртуальных от первой плитки.
+      expect(l.stashX!).toBeLessThan(l.slotX[0]);
+      expect(l.dividerX!).toBeGreaterThan(l.stashX! + half);
+      expect(l.dividerX!).toBeLessThan(l.slotX[0] - 95);
+      expect(l.slotX[0] - 95 - (l.stashX! + half)).toBeGreaterThanOrEqual(40);
+      expect(l.deckX).toBeGreaterThan(l.slotX[2]);
+      expect(l.left).toBeGreaterThanOrEqual(minMargin);
+      expect(W - l.right).toBeGreaterThanOrEqual(minMargin);
+      // Зона резерва — по нише: слева от неё край группы, без пустого поля.
+      expect(l.stashX! - half).toBeCloseTo(l.left, 5);
+    }
+  });
+
+  it('резерв крупнее прежнего: одна ниша ≥ 180, две — столбиком по ≥ 120, над полем и над кнопкой подсказки', () => {
+    const one = trayLayout(true, 1);
+    expect(one.stashSize).toBeGreaterThanOrEqual(180);
+    expect(one.stashDy).toEqual([0]);
+    const two = trayLayout(true, 2);
+    expect(two.stashSize).toBeGreaterThanOrEqual(120);
+    expect(two.stashDy).toHaveLength(2);
+    const [a, b] = two.stashDy;
+    // Ниши не касаются друг друга, верх — не выше превью колоды (поле кончается на 200 выше центра лотка).
+    expect(b - a).toBeGreaterThan(two.stashSize);
+    expect(a - two.stashSize / 2).toBeGreaterThanOrEqual(-190);
+    // Подпись «Резерв» — под нишами, до кнопки подсказки (её верх — ~140 ниже центра лотка).
+    for (const l of [one, two]) {
+      const bottom = Math.max(...l.stashDy) + l.stashSize / 2;
+      expect(l.labelDy - 23).toBeGreaterThanOrEqual(bottom);
+      expect(l.labelDy + 23).toBeLessThanOrEqual(145);
+    }
   });
 
   it('без слота «отложить»: лоток с колодой по центру', () => {

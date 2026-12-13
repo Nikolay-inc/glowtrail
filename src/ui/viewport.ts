@@ -68,9 +68,15 @@ export function stretchBounds(view: ViewRect, maxExtra: number): LayoutBounds {
 
 let probe: HTMLDivElement | null = null;
 
-/** Отступы безопасной зоны в CSS-пикселях (env(safe-area-inset-*)); вне телефона — нули. */
+/**
+ * Отступы безопасной зоны в CSS-пикселях (env(safe-area-inset-*)); вне телефона — нули. Проверка вёрстки
+ * (i18n-check, tap-check) подставляет отступы телефона с чёлкой через window.__glowSafeInsets — в браузере
+ * env(safe-area-inset-*) всегда 0.
+ */
 export function readSafeInsets(): Insets {
   if (typeof document === 'undefined') return { top: 0, right: 0, bottom: 0, left: 0 };
+  const forced = (window as unknown as { __glowSafeInsets?: Partial<Insets> }).__glowSafeInsets;
+  if (forced) return { top: forced.top ?? 0, right: forced.right ?? 0, bottom: forced.bottom ?? 0, left: forced.left ?? 0 };
   if (!probe) {
     probe = document.createElement('div');
     probe.style.cssText =

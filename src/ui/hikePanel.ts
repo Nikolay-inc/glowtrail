@@ -77,7 +77,7 @@ function chain(scene: Phaser.Scene, w: number, stage: number): Phaser.GameObject
 export function showHikePanel(scene: Phaser.Scene, o: HikePanelOpts): Modal {
   const h = hikeStatus();
   const st = h.state;
-  const m = new Modal(scene, { w: 960, accent: 0x9cc8ff, onClose: o.onClose });
+  const m = new Modal(scene, { w: 960, accent: 0x9cc8ff, onClose: o.onClose, id: 'hike' });
   m.title(t('hike_title'), 58, '#cfe6ff');
   m.text(h.window.open ? t('hike_ends_in', { time: timerText(h.msLeft) }) : t('hike_starts_in', { time: timerText(h.msLeft) }), 32, h.window.open ? '#c8ff7a' : C.textDim, 2, true);
   m.add(chain(scene, m.inner, st.stage), 150, 16);

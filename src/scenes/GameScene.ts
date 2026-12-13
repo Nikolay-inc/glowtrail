@@ -275,7 +275,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     const level = this.level;
-    this.L = trayLayout(level.allowStash);
+    this.L = trayLayout(level.allowStash, abilities().stashSlots);
     // Высокий экран: верхняя панель — к верху безопасной зоны, лоток и подсказка — к низу, поле крупнее.
     // Уровень не перестраиваем при смене размера (позиция игры): камера держит прежние границы.
     const bounds = stretchLayout(this, 320, { restart: false });
@@ -322,18 +322,20 @@ export class GameScene extends Phaser.Scene {
     }
     this.stashGlow = this.add.graphics().setDepth(9);
     if (level.allowStash && this.L.dividerX !== null) {
-      // Резерв — отдельная зона справа от лотка: тонкий бирюзовый разделитель и подпись «Резерв» под нишей.
+      // Резерв — отдельная зона слева от лотка: тонкий лавандовый разделитель и подпись «Резерв» под нишами.
       slotsG.lineStyle(4, C.reserve, 0.35);
       slotsG.lineBetween(this.L.dividerX, this.trayY - CARD * 0.42, this.L.dividerX, this.trayY + CARD * 0.42);
-      this.reserveLabel = text(this, this.stashX, this.trayY + RESERVE / 2 + 30, t('reserve_label'), 38, hex(C.reserve), true, { w: CARD + 30, h: 46, lines: 1 });
+      // Подпись не уже ниши и может заходить на поле слева (там пусто), но не за разделитель.
+      const lw = Math.max(this.L.stashSize + 20, 2 * (this.L.dividerX - 10 - this.stashX));
+      this.reserveLabel = text(this, this.stashX, this.trayY + this.L.labelDy, t('reserve_label'), 38, hex(C.reserve), true, { w: lw, h: 46, lines: 1 });
     }
-    // Слот «отложить» появляется с уровня, где его учат; после прокачки — два слота поменьше.
+    // Слот «отложить» появляется с уровня, где его учат; после прокачки — две ниши столбиком (RESERVE2).
     const two = level.allowStash && ab.stashSlots >= 2;
-    const half = CARD * 0.26 + 6;
-    this.stashCard = new TileCard(this, this.stashX, two ? this.trayY - half : this.trayY, 'stash');
-    this.stashCard2 = new TileCard(this, this.stashX, this.trayY + half, 'stash2');
+    const [dy1, dy2 = 0] = this.L.stashDy;
+    this.stashCard = new TileCard(this, this.stashX, this.trayY + dy1, 'stash');
+    this.stashCard2 = new TileCard(this, this.stashX, this.trayY + dy2, 'stash2');
     for (const c of [this.stashCard, this.stashCard2]) {
-      c.baseScale = two ? 0.5 : 1;
+      c.baseScale = this.L.stashSize / RESERVE;
       c.setScale(c.baseScale);
     }
     this.stashCard.setVisible(level.allowStash);
@@ -1226,7 +1228,8 @@ export class GameScene extends Phaser.Scene {
       if (this.stashCard2.isInside(x, y, 30)) return 1;
       return -1;
     }
-    return this.stashCard.visible && Math.abs(x - this.stashX) < CARD * 0.75 && Math.abs(y - this.trayY) < CARD * 0.9 ? 0 : -1;
+    // Зона сброса — ниша с запасом, но не на первой плитке лотка (она сразу за разделителем).
+    return this.stashCard.visible && Math.abs(x - this.stashX) < RESERVE / 2 + 30 && Math.abs(y - this.trayY) < CARD * 0.9 ? 0 : -1;
   }
 
   private traySlotAt(x: number, y: number): number {
@@ -1251,7 +1254,7 @@ export class GameScene extends Phaser.Scene {
       const si = typeof pr.slot === 'number' ? this.overStash(p.worldX, p.worldY) : -1;
       if (si >= 0) {
         const sc = si === 1 ? this.stashCard2 : this.stashCard;
-        const sz = CARD * sc.baseScale;
+        const sz = RESERVE * sc.baseScale;
         this.stashGlow.lineStyle(10, C.lanternOn, 0.9);
         this.stashGlow.strokeRoundedRect(sc.homeX - sz / 2 - 12, sc.homeY - sz / 2 - 12, sz + 24, sz + 24, sz * 0.25);
       }

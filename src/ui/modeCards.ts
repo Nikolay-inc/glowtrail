@@ -147,6 +147,9 @@ export function addModeCards(scene: Phaser.Scene, cx: number, y: number, depth: 
       else onHike();
     });
     card.add([bg, icon, title, sub, badge, zone]);
+    // Аудит (hudClashes): карточка шапки вместе с бейджем «!» (радиус с обводкой) — зазор до кнопок не меньше 12 pt.
+    card.setSize(cw, ch).setData('hud', kind);
+    badge.setData('hudBadge', 26);
     c.add(card);
     const update = () => {
       if (kind === 'trail') {

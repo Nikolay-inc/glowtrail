@@ -1,8 +1,9 @@
 // Кнопка «… за ролик» (иконка ролика) и обёртка показа рекламы: на время ролика музыка и звуки игры молчат.
 // Состояния (monetization/rules: rewardedState): кнопки нет — место выключено, лимит дня, веб без рекламы;
-// «Ролик загружается» — неактивная кнопка, сама включается, когда ролик загрузится (награда не теряется);
+// «Ролик загружается» — неактивная кнопка, только первые 5 с загрузки; не загрузился за 5 с — кнопки нет вовсе,
+// а как только SDK загрузит ролик (повтор в фоне раз в 30–60 с), она появляется на своём месте (награда не теряется);
 // «Смотреть» — иконка ролика и подпись; «Без рекламы+» — «Забрать» без ролика (те же лимиты).
-// Не загрузился при показе — сообщение, награды нет, кнопка снова «загружается»; закрыл раньше — «досмотри до конца».
+// Не показался — сообщение, награды нет, кнопка прячется до загрузки; закрыл раньше — «досмотри до конца».
 
 import Phaser from 'phaser';
 import { resumeAudio, suspendAudio } from '../audio';
@@ -47,6 +48,12 @@ export interface RewardedButtonOpts {
 /** Как часто кнопка «Ролик загружается» проверяет, не загрузился ли ролик. */
 const POLL_MS = 500;
 
+/**
+ * Видна ли кнопка ролика в этом состоянии. Кнопка, созданная видимой, прячется, когда ролик пропал (не загрузился за
+ * 5 с, не показался, лимит исчерпан в другом месте), и появляется снова, когда он загрузился.
+ */
+export const rewardedButtonVisible = (st: RewardedState) => st !== 'hidden';
+
 /** Подпись и вид кнопки по состоянию: loading — неактивна, без иконки ролика нет смысла менять. */
 interface Face {
   apply(st: RewardedState): void;
@@ -59,13 +66,21 @@ interface Face {
 function wireRewarded(scene: Phaser.Scene, btn: Button, o: RewardedButtonOpts, face: Face, initial: RewardedState) {
   let st = initial;
   let busy = false;
+  /** Награда получена и кнопка спрятана насовсем (опрос её не возвращает). */
+  let done = false;
   const set = (next: RewardedState) => {
-    if (next === st && next !== 'loading') return;
+    if (next === st) return;
     const was = st;
     st = next;
-    face.apply(st);
+    btn.setVisible(rewardedButtonVisible(st));
     btn.setEnabled(st === 'ready' || st === 'free');
-    if (was === 'loading' && st === 'ready') logAdOffer(o.place, 'ready', o.level);
+    if (st === 'hidden') {
+      // Ролик так и не загрузился за 5 с — для воронки: место было, ролика не было.
+      if (was === 'loading') logAdOffer(o.place, 'hidden', o.level);
+      return;
+    }
+    face.apply(st);
+    if (was !== 'ready' && st === 'ready') logAdOffer(o.place, 'ready', o.level);
   };
   face.apply(st);
   btn.setEnabled(st === 'ready' || st === 'free');
@@ -74,11 +89,8 @@ function wireRewarded(scene: Phaser.Scene, btn: Button, o: RewardedButtonOpts, f
     delay: POLL_MS,
     loop: true,
     callback: () => {
-      if (!btn.active || busy || !btn.visible) return;
-      const next = rewardedStateOf(o.place);
-      // Скрыто (лимит исчерпан в другом месте) — оставляем неактивной, а не прыгаем раскладкой.
-      if (next === 'hidden') btn.setEnabled(false);
-      else if (next !== st) set(next);
+      if (!btn.active || busy || done) return;
+      set(rewardedStateOf(o.place));
     },
   });
   btn.once(Phaser.GameObjects.Events.DESTROY, () => poll.remove());
@@ -91,11 +103,14 @@ function wireRewarded(scene: Phaser.Scene, btn: Button, o: RewardedButtonOpts, f
       busy = false;
       if (!btn.scene) return r === 'rewarded' && o.onReward();
       if (r === 'rewarded') {
-        if (!o.keepAfterReward) btn.setVisible(false);
+        if (!o.keepAfterReward) {
+          done = true;
+          btn.setVisible(false);
+        }
         o.onReward();
       } else if (r === 'failed') {
         toast(scene, t('ad_failed'), o.toastY);
-        set(rewardedStateOf(o.place) === 'hidden' ? 'loading' : rewardedStateOf(o.place));
+        set(rewardedStateOf(o.place));
       } else {
         btn.setEnabled(true);
         toast(scene, t('ad_not_finished'), o.toastY);

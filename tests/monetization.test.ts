@@ -32,6 +32,7 @@ import {
   rewardedAvailable,
   rewardedLeft,
   rewardedState,
+  AD_LOADING_VISIBLE_MS,
   starterOfferDue,
   starterVisible,
   type InterstitialCtx,
@@ -120,12 +121,23 @@ describe('ролики по выбору игрока: общий дневной
     expect(rewardedLeft(s, D, adSettings({ ...REMOTE_DEFAULTS, rewarded_daily_cap: 15 }).rewardedCap)).toBe(3);
   });
 
-  it('не загружен или ждём после ошибки — «Ролик загружается» (кнопка видна, неактивна); в вебе и при выключенной рекламе — нет', () => {
+  it('не загружен — «Ролик загружается» только первые 5 с загрузки, потом кнопки нет; загрузился — снова есть', () => {
+    expect(AD_LOADING_VISIBLE_MS).toBe(5000);
     expect(rewardedState(c())).toBe('ready');
-    expect(rewardedState(c({ loaded: false }))).toBe('loading');
-    expect(rewardedState(c({ now: 1000, retryAt: 61_000 }))).toBe('loading');
+    // Загрузка началась в 10 000: до 14 999 — «загружается», с 15 000 — кнопки нет вовсе (никакого вечного «загружается»).
+    expect(rewardedState(c({ loaded: false, loadingSince: 10_000, now: 10_000 }))).toBe('loading');
+    expect(rewardedState(c({ loaded: false, loadingSince: 10_000, now: 14_999 }))).toBe('loading');
+    expect(rewardedState(c({ loaded: false, loadingSince: 10_000, now: 15_000 }))).toBe('hidden');
+    expect(rewardedAvailable(c({ loaded: false, loadingSince: 10_000, now: 60_000 }))).toBe(false);
+    // Загрузка упала, ждём повтора в фоне (не грузится) — кнопки нет.
+    expect(rewardedState(c({ loaded: false, loadingSince: null }))).toBe('hidden');
+    // Ролик загрузился — кнопка есть.
+    expect(rewardedState(c({ loaded: true, loadingSince: null, now: 60_000 }))).toBe('ready');
+    // Не показался — кнопок нет до retryAt.
+    expect(rewardedState(c({ now: 1000, retryAt: 61_000 }))).toBe('hidden');
     expect(rewardedState(c({ now: 61_000, retryAt: 61_000 }))).toBe('ready');
-    expect(rewardedAvailable(c({ loaded: false }))).toBe(true);
+    // Лимиты и «Без рекламы+» — как раньше.
+    expect(rewardedState(c({ loaded: false, loadingSince: 0, now: 0 }))).toBe('loading');
     expect(rewardedState(c({ supported: false }))).toBe('hidden');
     expect(rewardedState(c({ settings: { ...S, enabled: false } }))).toBe('hidden');
   });
@@ -325,7 +337,7 @@ describe('веб-заглушки и связка с сохранением', ()
     expect(await M.maybeInterstitial({ levelNum: 40, tutorial: false, intro: false })).toBe(false);
   });
 
-  it('ролики: награда только за досмотренный, общий лимит 12, ошибка — «загружается» 60 с, события воронки', async () => {
+  it('ролики: награда только за досмотренный, общий лимит 12, ошибка — кнопки нет 60 с, события воронки', async () => {
     const ads = fakeAds({ ms: 0 });
     M.setMonetization({ ads, store: noStore, now: () => now });
     expect(M.rewardedStateOf('hint')).toBe('ready');
@@ -337,14 +349,19 @@ describe('веб-заглушки и связка с сохранением', ()
     const log = SaveService.load().log;
     expect(log.filter((e) => e.ev === 'ad_reward' && e.place === 'hint')).toHaveLength(12);
     expect(log.some((e) => e.ev === 'ad_offer_show' && e.place === 'hint')).toBe(true);
-    // Ошибка показа: награды нет, 60 с — «Ролик загружается», ad_unavailable.
+    // Не грузится: первые 5 с — «загружается», нажатие — ad_unavailable, награды нет; потом кнопки нет.
     SaveService.setBackend(memoryBackend());
-    M.setMonetization({ ads: fakeAds({ fail: true }), now: () => now });
+    M.setMonetization({ ads: fakeAds({ fail: true, now: () => now }), now: () => now });
     expect(M.rewardedStateOf('daily_double')).toBe('loading');
     expect(await M.playRewarded('daily_double')).toBe('failed');
     expect(SaveService.load().log.some((e) => e.ev === 'ad_unavailable' && e.place === 'daily_double')).toBe(true);
+    now += 5000;
+    expect(M.rewardedStateOf('daily_double')).toBe('hidden');
+    expect(M.rewardedReady('daily_double')).toBe(false);
+    M.logAdOffer('daily_double', 'hidden');
+    expect(SaveService.load().log.some((e) => e.ev === 'ad_unavailable' && e.error === 'timeout')).toBe(true);
     // Не загружен — кнопка неактивна, награда не теряется: счётчики не тронуты.
-    const slow = fakeAds({ ms: 0 });
+    const slow = fakeAds({ ms: 0, now: () => now });
     slow.setLoaded(false);
     M.setMonetization({ ads: slow, now: () => now });
     expect(M.rewardedStateOf('chest')).toBe('loading');

@@ -8,7 +8,10 @@
 //     попавшей в зону жеста (ширина зоны — как у повышенной чувствительности жеста, window.__glowGestureInsets),
 //     окно не открывает, а вне зоны — открывает; кнопка «Назад» в мастерской от тапа в 10 px от левого края
 //     (внутри зоны 24 dp) срабатывает.
-// Ширины: 360x780, 390x844 и moto g06 (412x915, DPR 2,625). Порт — TAP_PORT (по умолчанию 5197).
+//  5) шапка карты: тап у нижнего края сундука открывает окно сундука, тап по бейджу «!» карточки «Ночной поход» —
+//     окно похода (сундук не налезает на карточку, в том числе на iPhone с чёлкой).
+// Ширины: 360x780, 390x844, moto g06 (412x915, DPR 2,625) и iPhone с чёлкой (375x812, безопасная зона 44/34).
+// Порт — TAP_PORT (по умолчанию 5197).
 
 import { spawn } from 'node:child_process';
 import { chromium, type CDPSession, type Page } from 'playwright';
@@ -22,7 +25,10 @@ const SIZES: [string, number][] = process.env.TAP_ONE ? [['360x780', 2]] : [
   ['360x780', 2],
   ['390x844', 3],
   ['412x915', 2.625],
+  ['375x812', 3],
 ];
+/** Отступы безопасной зоны телефона с чёлкой (CSS px) — игра берёт их из window.__glowSafeInsets. */
+const SAFE: Record<string, { top: number; bottom: number }> = { '375x812': { top: 44, bottom: 34 } };
 const UA = 'Mozilla/5.0 (Linux; Android 15; moto g06) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
 type Pt = { x: number; y: number };
@@ -86,6 +92,7 @@ async function main() {
       const page = await ctx.newPage();
       page.on('pageerror', (e) => errors.push(`${size}: ошибка на странице: ${e.message}`));
       await page.addInitScript((s) => localStorage.getItem('glowtrail.save') || localStorage.setItem('glowtrail.save', s), JSON.stringify(save));
+      if (SAFE[size]) await page.addInitScript((i) => ((window as unknown as { __glowSafeInsets: object }).__glowSafeInsets = i), SAFE[size]);
       await page.goto(`http://localhost:${port}/?audit=1&lang=uk`);
       await page.waitForFunction(() => !!(window as unknown as { __audit?: unknown }).__audit, null, { timeout: 30000 });
       const cdp = await ctx.newCDPSession(page);
@@ -106,8 +113,10 @@ async function main() {
         await swipe(cdp, b, { x: b.x, y: b.y - 30 }, 8);
         // б) со списком вверху — вниз с цены верхнего ряда на цену под ней: список упёрся, палец отпущен над другой.
         await audit<Probe>(page, 'shopProbe', tab, part, 0);
-        const top = vis[0];
-        const below = vis.find((x) => Math.abs(x.x - top.x) < 2 && x.y > top.y + 20);
+        // Цена, под которой в том же столбце видна ещё одна (у наград и надетых вещей цены нет).
+        const pair = vis.map((t) => [t, vis.find((x) => Math.abs(x.x - t.x) < 2 && x.y > t.y + 20)] as const).find(([, d]) => d);
+        // Нет такой (низкий экран с чёлкой: видно два ряда) — цена в ряду ниже в другом столбце: тоже чужая карточка.
+        const [top, below] = pair ?? [vis[0], vis.find((x) => x.y > vis[0].y + 20)];
         if (below) await swipe(cdp, top, below, 12);
         else fail(`${tab}/${part}: нет цены под ценой для свайпа`);
         const after = await audit<number>(page, 'spendCount');
@@ -186,10 +195,36 @@ async function main() {
         else if (b.left > 10 || b.right < 10) fail(`мастерская: кнопка «Назад» не доходит до 10 px от края (${Math.round(b.left)}–${Math.round(b.right)} px)`);
         else {
           await tap(cdp, { x: 10, y: (b.top + b.bottom) / 2 });
-          await sleep(500);
-          const sc = await audit<string[]>(page, 'activeScene');
+          // Переход в деревню — со своей анимацией: ждём до 3 с, а не фиксированные 500 мс.
+          let sc: string[] = [];
+          for (let n = 0; n < 15 && !sc.includes('Village'); n++) {
+            await sleep(200);
+            sc = await audit<string[]>(page, 'activeScene');
+          }
           if (!sc.includes('Village')) fail(`тап по «Назад» в 10 px от края не сработал (сцены: ${sc.join(', ')})`);
         }
+      }
+      // 5) Шапка карты: край сундука — окно сундука, бейдж «!» похода — окно похода.
+      {
+        type R = { left: number; top: number; right: number; bottom: number; badge?: Pt };
+        const hud = await audit<Record<string, R>>(page, 'hudProbe');
+        const chest = hud.chest;
+        const hike = hud.hike;
+        if (!chest) fail('карта: нет сундука в шапке');
+        if (!hike) fail('карта: нет карточки «Ночной поход»');
+        if (chest) {
+          await tap(cdp, { x: (chest.left + chest.right) / 2, y: chest.bottom - 4 });
+          await sleep(400);
+          const p = await audit<string[]>(page, 'panels');
+          if (!p.includes('chest') || p.includes('hike')) fail(`карта: тап у нижнего края сундука открыл не окно сундука (окна: ${p.join(', ') || '—'})`);
+        }
+        if (hike?.badge) {
+          await audit(page, 'hudProbe');
+          await tap(cdp, hike.badge);
+          await sleep(400);
+          const p = await audit<string[]>(page, 'panels');
+          if (!p.includes('hike') || p.includes('chest')) fail(`карта: тап по бейджу «Ночного похода» открыл не окно похода (окна: ${p.join(', ') || '—'})`);
+        } else if (hike) fail('карта: у карточки «Ночной поход» нет бейджа «!» (проверка касания)');
       }
       process.stdout.write(`  ${size}: проверено\n`);
       await ctx.close();

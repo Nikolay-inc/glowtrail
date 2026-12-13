@@ -1,23 +1,21 @@
 // Карточка плитки в лотке (или в резерве — слоте «отложить»).
-// Резерв выглядит иначе, чем плитки лотка: утопленная ниша темнее фона, двойная бирюзовая рамка, значок-закладка
-// в углу, плитка в нём — на бирюзовой подложке и на 90 % меньше. Тап по нему ставит плитку, а не меняет местами.
+// Резерв выглядит иначе, чем плитки лотка: утопленная ниша темнее фона, двойная лавандовая рамка, значок-закладка
+// в углу, плитка в нём — на лавандово-индиговой подложке. Тап по нему ставит плитку, а не меняет местами.
+// Размер ниши — RESERVE (две ниши — тот же рисунок в масштабе RESERVE2 / RESERVE, baseScale).
 
 import Phaser from 'phaser';
 import type { Dir, TileKind } from '../core/types';
 import { drawTileIcon } from './draw';
 import { C } from './theme';
 
-import { CARD } from './layout';
+import { CARD, RESERVE } from './layout';
 
-export { CARD };
-
-/** Резерв — на 90 % от обычной плитки. */
-export const RESERVE = Math.round(CARD * 0.9);
+export { CARD, RESERVE };
 
 export class TileCard extends Phaser.GameObjects.Container {
   kind: TileKind | null = null;
   enabled = false;
-  /** Обычный масштаб карточки (два слота «отложить» — карточки поменьше). */
+  /** Обычный масштаб карточки (два слота «отложить» — ниши RESERVE2 / RESERVE). */
   baseScale = 1;
   readonly homeX: number;
   readonly homeY: number;
@@ -48,7 +46,7 @@ export class TileCard extends Phaser.GameObjects.Container {
     this.shine.strokeRoundedRect(-rs / 2, -rs / 2, rs, rs, rs * (this.reserve ? 0.26 : 0.2));
     this.shine.setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     this.add([this.bg, this.shine, this.iconWrap]);
-    this.setSize(CARD, CARD);
+    this.setSize(rs, rs);
     if (typeof slot === 'number') {
       scene.tweens.add({
         targets: this.shine,
@@ -114,7 +112,7 @@ export class TileCard extends Phaser.GameObjects.Container {
     drawTileIcon(this.icon, this.kind, s * 0.8, this.enabled ? C.icon : C.iconDisabled);
   }
 
-  /** Резерв: ниша (пустой) или плитка на бирюзовой подложке; двойная рамка и закладка в углу. */
+  /** Резерв: ниша (пустой) или плитка на лавандовой подложке; двойная рамка и закладка в углу. */
   private drawReserve() {
     const g = this.bg;
     const s = RESERVE;
@@ -125,7 +123,7 @@ export class TileCard extends Phaser.GameObjects.Container {
     g.fillStyle(C.reserveDeep, 0.92);
     g.fillRoundedRect(-half, -half, s, s, r);
     if (full) {
-      g.fillStyle(this.enabled ? C.reserveTile : 0x12303c, 1);
+      g.fillStyle(this.enabled ? C.reserveTile : C.reserveTileOff, 1);
       g.fillRoundedRect(-half + 8, -half + 8, s - 16, s - 16, r * 0.8);
     } else {
       g.fillStyle(0x000000, 0.35);
@@ -178,7 +176,7 @@ export class TileCard extends Phaser.GameObjects.Container {
   }
 
   isInside(x: number, y: number, slack = 0) {
-    const half = (CARD * this.baseScale) / 2;
+    const half = ((this.reserve ? RESERVE : CARD) * this.baseScale) / 2;
     return Math.abs(x - this.homeX) <= half + slack && Math.abs(y - this.homeY) <= half + slack;
   }
 }

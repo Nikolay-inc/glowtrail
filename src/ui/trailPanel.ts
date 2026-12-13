@@ -152,7 +152,7 @@ export interface TrailPanelOpts {
 
 export function showTrailPanel(scene: Phaser.Scene, o: TrailPanelOpts): Modal {
   const s = trailStatus();
-  const m = new Modal(scene, { w: 950, accent: 0xffb84d, onClose: o.onClose });
+  const m = new Modal(scene, { w: 950, accent: 0xffb84d, onClose: o.onClose, id: 'trail' });
   m.title(t('trail_title'), TYPE.title, '#ffd36b');
   // Крупно: «Зажжено 5 из 14» и полоса из 14 делений.
   m.text(t('trail_lit', { n: s.lit, total: s.days.length }), TYPE.number, C.text, 1, true);

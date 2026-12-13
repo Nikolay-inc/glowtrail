@@ -137,18 +137,24 @@ export interface RewardedCtx {
   settings: AdSettings;
   /** Реклама вообще есть на этой платформе (в веб-версии — нет). */
   supported: boolean;
-  /** До какого времени ролик считается «загружается» после неудачной загрузки или показа. */
+  /** До какого времени кнопки роликов спрятаны после неудачного показа. */
   retryAt: number;
   /** Ролик загружен SDK и готов к показу (по умолчанию — да). */
   loaded?: boolean;
+  /** Когда началась текущая загрузка ролика (null — не грузится: ошибка, ждём повтора в фоне). */
+  loadingSince?: number | null;
   /** Место (своё правило и лимит); без места — только общий лимит. */
   place?: RewardedPlace;
 }
 
+/** Сколько кнопка может быть «Ролик загружается»: не загрузился за 5 с — кнопки нет, пока ролик не загрузится. */
+export const AD_LOADING_VISIBLE_MS = 5000;
+
 /**
  * Что показать на месте ролика:
- * hidden — ничего (место выключено, лимит дня, реклама выключена или её нет на платформе);
- * loading — неактивная кнопка «Ролик загружается» (ролик не загружен или ждём после ошибки) — награда не теряется;
+ * hidden — ничего (место выключено, лимит дня, реклама выключена или её нет на платформе; ролик не загрузился за
+ * AD_LOADING_VISIBLE_MS или не показался — кнопка вернётся, когда SDK загрузит ролик, повтор в фоне раз в 30–60 с);
+ * loading — неактивная кнопка «Ролик загружается» — только первые AD_LOADING_VISIBLE_MS загрузки;
  * ready — кнопка «Смотреть»; free — «Без рекламы+»: кнопка «Забрать» без ролика (те же лимиты).
  */
 export type RewardedState = 'hidden' | 'loading' | 'ready' | 'free';
@@ -158,11 +164,12 @@ export function rewardedState(c: RewardedCtx): RewardedState {
   if (left <= 0) return 'hidden';
   if (freeRewards(c.shop)) return 'free';
   if (!c.supported || !c.settings.enabled) return 'hidden';
-  if (c.now < c.retryAt || c.loaded === false) return 'loading';
-  return 'ready';
+  if (c.now < c.retryAt) return 'hidden';
+  if (c.loaded !== false) return 'ready';
+  return c.loadingSince != null && c.now - c.loadingSince < AD_LOADING_VISIBLE_MS ? 'loading' : 'hidden';
 }
 
-/** Предложить ли «… за ролик» (кнопка видна: готова, загружается или «Забрать»). */
+/** Предложить ли «… за ролик» (кнопка видна: готова, загружается первые 5 с или «Забрать»). */
 export function rewardedAvailable(c: RewardedCtx): boolean {
   return rewardedState(c) !== 'hidden';
 }

@@ -12,7 +12,7 @@ import { applyAction, canPlace, lossReason, previewTile, signalsLit, type GameSt
 import { solutionOf } from '../core/solver';
 import { getEconomy, wallet } from '../meta';
 import { SaveService } from '../save/SaveService';
-import { ALL_RULES } from '../tutorial';
+import { ALL_RULES, resetModalGuard } from '../tutorial';
 import { showCurrencyIntro, showDailyDialog } from '../ui/meta';
 import { showNameDialog } from '../ui/NameDialog';
 import { showExitDialog } from '../ui/exitDialog';
@@ -28,7 +28,7 @@ import { mondayOf } from '../core/calendar';
 import { QUEST_KINDS, type Quest, type QuestKind } from '../core/questState';
 import { questText } from '../ui/questText';
 import { periodDays, periodStart } from '../core/trail';
-import { todayStr } from '../modes';
+import { HIKE_AFTER, todayStr } from '../modes';
 import { showTrailPanel } from '../ui/trailPanel';
 import { showHikePanel } from '../ui/hikePanel';
 import { showChestAd } from '../ui/chestAd';
@@ -41,8 +41,12 @@ export interface Violation {
   view: string;
   key: string;
   text: string;
-  /** icon — текст на значке; covered — текст на чужой кнопке; center — значок не по центру подложки; font — мельче 13 pt. */
-  reason: 'box' | 'button' | 'panel' | 'screen' | 'rawid' | 'overlap' | 'icon' | 'covered' | 'center' | 'font' | 'break';
+  /**
+   * icon — текст на значке; covered — текст на чужой кнопке; center — значок не по центру подложки; font — мельче 13 pt;
+   * hud — кнопки и карточки шапки карты (с бейджами и пульсацией) ближе 12 pt друг к другу; hudgap — облако и сундук
+   * дальше 16 pt.
+   */
+  reason: 'box' | 'button' | 'panel' | 'screen' | 'rawid' | 'overlap' | 'icon' | 'covered' | 'center' | 'font' | 'break' | 'hud' | 'hudgap';
   over: number;
 }
 
@@ -740,7 +744,7 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
   };
   v['map-chest-wait'] = async () => {
     chestSetup(1, 5 * 60_000);
-    await start('Menu');
+    await mapWithModes();
   };
   // «Почти!» после «+3 плитки»: +2 плитки за ролик (главная кнопка) и с «Отменить ход» (отдельный ряд).
   v['almost-ad-tiles'] = async () => {
@@ -784,9 +788,21 @@ function views(game: Phaser.Game): Record<string, () => Promise<void>> {
     showHikePanel(s, { onGo: () => undefined });
     await sleep(500);
   };
+  // Обе карточки режимов — «Тропа дня» и «Ночной поход» (поход — после уровня HIKE_AFTER): под правой карточкой —
+  // сундук и облако, их зазор с бейджем «!» проверяет hudClashes. Звезда уровня — только на время открытия карты.
+  const mapWithModes = async () => {
+    const hikeLevel = LEVELS[HIKE_AFTER - 1].id;
+    const had = SaveService.load().progress.stars[hikeLevel];
+    SaveService.update((d) => void (d.progress.stars[hikeLevel] = Math.max(1, had ?? 0)));
+    await start('Menu');
+    SaveService.update((d) => {
+      if (had === undefined) delete d.progress.stars[hikeLevel];
+      else d.progress.stars[hikeLevel] = had;
+    });
+  };
   v['map-modes'] = async () => {
     trailSetup(false);
-    await start('Menu');
+    await mapWithModes();
   };
   v['goal-card-forest'] = async () => void (await forestLevel(59));
   v['almost-shadow'] = async () => {
@@ -990,10 +1006,90 @@ export function layoutClashes(game: Phaser.Game, view: string): Violation[] {
   return out;
 }
 
+/** Минимальный зазор между кнопками и карточками шапки карты, pt (как между кнопками в игре — SPACE.gap). */
+const HUD_GAP_PT = 12;
+/** Облако и сундук под ним — не дальше (раньше между ними была почти высота кнопки). */
+const HUD_STACK_MAX_PT = 16;
+
+/**
+ * Шапка карты: кнопки (вход/облако, сундук, подарок) и карточки режимов (data 'hud') — прямоугольник в мире по
+ * размеру объекта и наибольшему масштабу пульсации (data 'hudScale'), у карточек — вместе с бейджем «!» (data
+ * 'hudBadge' — радиус с обводкой), даже если он сейчас скрыт (появится, когда режим доступен).
+ */
+function hudRect(o: Phaser.GameObjects.Container): Rect {
+  const m = o.getWorldTransformMatrix();
+  const k = Number(o.getData('hudScale') ?? 1);
+  const w = ((o as unknown as { buttonWidth?: number }).buttonWidth ?? o.width) * k;
+  const h = o.height * k;
+  let r: Rect = { x: m.tx - w / 2, y: m.ty - h / 2, w, h };
+  for (const ch of o.list) {
+    const br = ch.getData?.('hudBadge') as number | undefined;
+    if (!br) continue;
+    const bm = (ch as Phaser.GameObjects.Container).getWorldTransformMatrix();
+    const x0 = Math.min(r.x, bm.tx - br), y0 = Math.min(r.y, bm.ty - br);
+    const x1 = Math.max(r.x + r.w, bm.tx + br), y1 = Math.max(r.y + r.h, bm.ty + br);
+    r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  return r;
+}
+
+/** Шапка карты: кнопки и карточки (с бейджами) не ближе 12 pt друг к другу; облако → сундук — 12–16 pt. */
+export function hudClashes(game: Phaser.Game, view: string): Violation[] {
+  const out: Violation[] = [];
+  const css = game.canvas.getBoundingClientRect().width / game.scale.width;
+  for (const scene of game.scene.getScenes(true)) {
+    if (scene.scene.key !== 'Menu') continue;
+    const px = scene.cameras.main.zoom * css;
+    const items: { key: string; r: Rect }[] = [];
+    const visit = (o: Phaser.GameObjects.GameObject) => {
+      if (!shown(o)) return;
+      if (o instanceof Phaser.GameObjects.Container) {
+        const key = o.getData('hud') as string | undefined;
+        if (key) items.push({ key, r: hudRect(o) });
+        for (const ch of o.list) visit(ch);
+      }
+    };
+    for (const o of scene.children.list) visit(o);
+    // Карточки режимов между собой — их собственный ряд; правило — для кнопок шапки (с карточками и друг с другом).
+    const cards = new Set(['trail', 'hike']);
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        if (cards.has(items[i].key) && cards.has(items[j].key)) continue;
+        const a = items[i].r, b = items[j].r;
+        const gx = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w));
+        const gy = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
+        const gap = Math.max(gx, gy) * px;
+        if (gap < HUD_GAP_PT - 0.5) out.push({ view, key: `${items[i].key} × ${items[j].key}`, text: `${gap.toFixed(1)} pt`, reason: 'hud', over: Math.round((HUD_GAP_PT - gap) * 10) / 10 });
+      }
+    }
+    // Облако (вход) и сундук — столбиком, через 12 pt: не больше 16 pt (без пульсации сундука — по его кнопке).
+    const auth = items.find((x) => x.key === 'auth');
+    const chest = findHud(scene, 'chest');
+    if (auth && chest) {
+      const m = chest.getWorldTransformMatrix();
+      const gap = (m.ty - chest.height / 2 - (auth.r.y + auth.r.h)) * px;
+      if (gap > HUD_STACK_MAX_PT + 0.5) out.push({ view, key: 'auth → chest', text: `${gap.toFixed(1)} pt`, reason: 'hudgap', over: Math.round((gap - HUD_STACK_MAX_PT) * 10) / 10 });
+    }
+  }
+  return out;
+}
+
+function findHud(scene: Phaser.Scene, key: string): Phaser.GameObjects.Container | null {
+  let found: Phaser.GameObjects.Container | null = null;
+  const visit = (o: Phaser.GameObjects.GameObject) => {
+    if (found || !(o instanceof Phaser.GameObjects.Container) || !shown(o)) return;
+    if (o.getData('hud') === key) found = o;
+    else for (const ch of o.list) visit(ch);
+  };
+  for (const o of scene.children.list) visit(o);
+  return found;
+}
+
 /** Надписи активных сцен, которые вылезают за свой контейнер, кнопку, окно или экран, и надписи с id вместо названия. */
 export function check(game: Phaser.Game, view: string): Violation[] {
   const out: Violation[] = [];
   out.push(...layoutClashes(game, view));
+  out.push(...hudClashes(game, view));
   for (const scene of game.scene.getScenes(true)) {
     const boxes = (scene as unknown as { boxes?: LBox[]; modal?: unknown }).boxes;
     // Подписи в псевдо-языке искусственно длинные: их перекрытия проверяются на настоящих языках (второй проход i18n-check).
@@ -1178,6 +1274,51 @@ export function install(game: Phaser.Game) {
     },
     /** Какие сцены сейчас активны (без служебных). */
     activeScene: () => game.scene.getScenes(true).map((sc) => sc.scene.key),
+    /**
+     * Шапка карты (с карточками режимов и сундуком): экранные прямоугольники кнопок и карточек (data 'hud', CSS px,
+     * без пульсации) и бейджей «!» карточек — tap-check жмёт на край сундука и на бейдж и ждёт своё окно.
+     */
+    hudProbe: async () => {
+      await booted;
+      await v['map-modes']();
+      resetModalGuard();
+      const s = game.scene.getScene('Menu') as Phaser.Scene;
+      const cam = s.cameras.main;
+      const r = game.canvas.getBoundingClientRect();
+      const k = r.width / game.scale.width;
+      const scr = (x: number, y: number) => ({ x: r.left + (x - cam.worldView.x) * cam.zoom * k, y: r.top + (y - cam.worldView.y) * cam.zoom * k });
+      const out: Record<string, { left: number; top: number; right: number; bottom: number; badge?: { x: number; y: number } }> = {};
+      const visit = (o: Phaser.GameObjects.GameObject) => {
+        if (!(o instanceof Phaser.GameObjects.Container) || !shown(o)) return;
+        const key = o.getData('hud') as string | undefined;
+        if (key) {
+          const m = o.getWorldTransformMatrix();
+          const w = (o as unknown as { buttonWidth?: number }).buttonWidth ?? o.width;
+          const a = scr(m.tx - w / 2, m.ty - o.height / 2);
+          const b = scr(m.tx + w / 2, m.ty + o.height / 2);
+          const badge = o.list.find((ch) => ch.getData?.('hudBadge') && shown(ch)) as Phaser.GameObjects.Container | undefined;
+          const bm = badge?.getWorldTransformMatrix();
+          out[key] = { left: a.x, top: a.y, right: b.x, bottom: b.y, badge: bm ? scr(bm.tx, bm.ty) : undefined };
+        }
+        for (const ch of o.list) visit(ch);
+      };
+      for (const o of s.children.list) visit(o);
+      return out;
+    },
+    /** Открытые окна с id (Modal opts.id) во всех активных сценах; closePanels — убрать их сразу. */
+    panels: () => {
+      const ids: string[] = [];
+      for (const sc of game.scene.getScenes(true)) {
+        const visit = (o: Phaser.GameObjects.GameObject) => {
+          if (!shown(o)) return;
+          const p = o.getData?.('panel') as { id?: string } | undefined;
+          if (p?.id) ids.push(p.id);
+          if (o instanceof Phaser.GameObjects.Container) for (const ch of o.list) visit(ch);
+        };
+        for (const o of sc.children.list) visit(o);
+      }
+      return ids;
+    },
     /** Текущее состояние магазина без перезапуска (после касаний). */
     shopState: () => {
       const s = game.scene.getScene('Shop') as Phaser.Scene;

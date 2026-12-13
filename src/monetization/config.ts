@@ -78,8 +78,11 @@ export const CONSENT_INFO_TIMEOUT_MS = 10_000;
 
 /** Сколько ждём загрузки ролика по нажатию кнопки, прежде чем сказать «не загрузился». */
 export const AD_LOAD_TIMEOUT_MS = 8000;
-/** На сколько прячем кнопки роликов, если ролик не загрузился. */
+/** На сколько прячем кнопки роликов, если ролик не показался. */
 export const AD_RETRY_MS = 60_000;
+/** Ролик не загрузился — повторная загрузка в фоне через 30–60 с (случайно, чтобы не биться в SDK ровно по таймеру). */
+export const AD_RELOAD_MIN_MS = 30_000;
+export const AD_RELOAD_MAX_MS = 60_000;
 
 /**
  * Текст системного запроса ATT (NSUserTrackingUsageDescription) — ключ i18n; `npm run ios:strings` пишет его

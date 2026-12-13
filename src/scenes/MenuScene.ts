@@ -26,7 +26,8 @@ import { showNameDialog } from '../ui/NameDialog';
 import { canShowModal, currencyIntroDue, DAILY_GAP_MS, dailyPrompt, hasSeenTip, isTutorialDone, markCurrencyIntroSeen, modalClosed, modalOpened, TIP_TEXT } from '../tutorial';
 import { hikeBegin, hikeLevels, hikeUnlocked, trailLevel, trailSync, trailUnlocked } from '../modes';
 import { addModeCards } from '../ui/modeCards';
-import { addChestMapButton, showChestAd } from '../ui/chestAd';
+import { addChestMapButton, CHEST_MAP_H, MAP_PULSE, showChestAd } from '../ui/chestAd';
+import { SPACE } from '../ui/typo';
 import { showTrailPanel } from '../ui/trailPanel';
 import { showHikePanel } from '../ui/hikePanel';
 import { TipManager } from '../ui/LumoTip';
@@ -42,6 +43,8 @@ import { addSnowfall, AURORA_COLORS, drawAuroraBand, type SnowHandle } from '../
 export { mapLayout } from '../ui/mapLayout';
 
 const R = 66;
+/** Кнопка входа / облако в шапке карты. */
+const AUTH_H = 110;
 const R_CHALLENGE = 88;
 /** Высота участка декораций (отсечка невидимого) и запас над/под экраном, в котором участки ещё видны. */
 const CHUNK = 1000;
@@ -215,7 +218,7 @@ export class MenuScene extends Phaser.Scene {
     const loggedIn = !!Account.user;
     const authBtn = new Button(this, loggedIn ? W - 100 : W - 150, topY, {
       w: loggedIn ? 130 : 230,
-      h: 110,
+      h: AUTH_H,
       icon: loggedIn ? 'cloud' : 'user',
       label: loggedIn ? undefined : t('login'),
       fontSize: 40,
@@ -224,7 +227,12 @@ export class MenuScene extends Phaser.Scene {
         openAuthDialog(Account.user ? 'account' : 'login', { onClose: () => this.scene.isActive() && this.scene.restart() });
       },
     });
-    authBtn.setDepth(21);
+    authBtn.setDepth(21).setData('hud', 'auth');
+    // Под кнопкой входа (облаком) — сундук, через 12 pt, как между кнопками в игре; слева в том же ряду — подарок.
+    // Низ ряда с пульсацией — не ближе 12 pt к карточкам «Тропа дня» / «Ночной поход» и их бейджам «!» (аудит:
+    // hudClashes, в том числе на iPhone с чёлкой 375×812).
+    // Сундук «дышит» (MAP_PULSE) — зазор 12 pt и на пике пульсации.
+    const sideTop = topY + AUTH_H / 2 + SPACE.gap + (CHEST_MAP_H * (MAP_PULSE - 1)) / 2;
     const offAuth = Account.on((e) => e.type === 'changed' && this.scene.isActive() && this.scene.restart());
     this.events.once('shutdown', offAuth);
 
@@ -271,11 +279,14 @@ export class MenuScene extends Phaser.Scene {
           if (this.scene.isActive()) this.scene.restart();
         });
       };
-      const gift = new Button(this, 100, topY + 175, { w: 120, h: 100, icon: 'gift', onClick: () => (sfx.tap(), openDaily()) }).setDepth(22);
+      // Подарок — в одном ряду с сундуком справа (та же высота), отметка — в правом верхнем углу.
+      const giftY = sideTop + CHEST_MAP_H / 2;
+      const gift = new Button(this, 100, giftY, { w: 120, h: CHEST_MAP_H, icon: 'gift', onClick: () => (sfx.tap(), openDaily()) }).setDepth(22);
+      gift.setData('hud', 'gift').setData('hudScale', MAP_PULSE);
       const dot = this.add.graphics().setDepth(23);
       dot.fillStyle(0xff6b4a, 1);
-      dot.fillCircle(150, topY + 135, 14);
-      this.tweens.add({ targets: [gift], scale: 1.08, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      dot.fillCircle(150, giftY - 40, 14);
+      this.tweens.add({ targets: [gift], scale: MAP_PULSE, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       const tryShow = () => {
         if (dailyState() === 'show') openDaily();
         else retry = this.time.delayedCall(1500, tryShow);
@@ -294,7 +305,7 @@ export class MenuScene extends Phaser.Scene {
           if (this.scene.isActive()) this.scene.restart();
         });
       };
-      addChestMapButton(this, W - 40, topY + 175, 22, openChest);
+      addChestMapButton(this, W - 40, sideTop, 22, openChest);
     }
 
     // Обучение пройдено — сначала знакомство с валютами (монеты и свет, дальше — только значками),

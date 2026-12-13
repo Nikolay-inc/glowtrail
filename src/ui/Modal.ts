@@ -23,6 +23,8 @@ export interface ModalOpts {
   onClose?: () => void;
   /** Внутренние поля. */
   pad?: number;
+  /** Какое это окно — для проверок касаний (tap-check: тап по сундуку открыл окно сундука, а не похода). */
+  id?: string;
 }
 
 type Item = { obj: Phaser.GameObjects.GameObject & { setPosition: (x: number, y: number) => unknown }; h: number; gap: number; top?: boolean };
@@ -178,7 +180,7 @@ export class Modal {
     const k = Math.min(1, (view.safeBottom - view.safeTop - 40) / h, (Math.min(view.w, W) - 30) / this.w);
     this.body.setScale(k);
     this.body.setY((view.safeTop + view.safeBottom) / 2);
-    this.body.setData('panel', { w: this.w, h });
+    this.body.setData('panel', { w: this.w, h, id: this.opts.id });
     // Проверка вёрстки (?audit=1) меряет окно в финальном виде — без анимации появления.
     if ((globalThis as { __glowAudit?: boolean }).__glowAudit) return this;
     this.root.setAlpha(0);

@@ -251,6 +251,13 @@ const CLASH_VIEWS = [
  * --full (≈ 2 мин на проход в CI). По умолчанию (и в CI) — самая узкая ширина 360 pt: на ней налезания видны раньше всего.
  */
 const CLASH_SIZES = args.includes('--full') ? ['360x780', '390x844', '430x932', '412x915'] : ['360x780'];
+/**
+ * Шапка карты на iPhone с чёлкой (375×812, безопасная зона 44 сверху и 34 снизу) и на 390×844: кнопки, сундук и
+ * карточки режимов с бейджами не ближе 12 pt (hudClashes). Всегда (экранов мало), на псевдо-языке: у него самая
+ * длинная подпись «Войти» — кнопка входа шире всего.
+ */
+const HUD_VIEWS = ['map', 'map-modes', 'map-chest-wait'];
+const HUD_SIZES = ['375x812:44,34', '390x844'];
 
 /**
  * Особые проходы для --only (не экраны аудита): village-tap — Playwright жмёт на рисунок и подпись построек деревни
@@ -262,12 +269,23 @@ const PASSES = ['village-tap'];
 const MONEY_READY: Record<string, string[]> = { shop: ['tab:purchases', 'money:*', 'restore'], profile: ['restore'], 'not-enough': ['money:buy_more'] };
 
 let layoutRuns = 0;
+/**
+ * Размер экрана: «375x667» или с отступами безопасной зоны телефона с чёлкой — «375x812:44,34» (сверху, снизу, CSS px;
+ * в браузере env(safe-area-inset-*) всегда 0 — игра берёт их из window.__glowSafeInsets).
+ */
+function parseSize(size: string) {
+  const [wh, safe] = size.split(':');
+  const [vw, vh] = wh.split('x').map(Number);
+  const [top = 0, bottom = 0] = safe ? safe.split(',').map(Number) : [];
+  return { vw, vh, safe: safe ? { top, bottom } : null, tag: safe ? `${wh}-safe${top}` : wh };
+}
+
 async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split(','), size = flag('size') ?? '375x667') {
   layoutRuns++;
-  const [vw, vh] = size.split('x').map(Number);
+  const { vw, vh, safe, tag } = parseSize(size);
   // Порт можно сменить (I18N_PORT), если 5199 занят параллельной проверкой.
   const port = Number(process.env.I18N_PORT) || 5199;
-  const out = `artifacts/i18n${lang === 'qps' ? '' : `-${lang}`}${size === '375x667' ? '' : `-${size}`}`;
+  const out = `artifacts/i18n${lang === 'qps' ? '' : `-${lang}`}${size === '375x667' ? '' : `-${tag}`}`;
   mkdirSync(out, { recursive: true });
   // Своя группа процессов: npx запускает vite дочерним процессом, и kill одного npx оставлял vite
   // жить — открытые каналы не давали скрипту завершиться (в CI шаг висел часами).
@@ -318,6 +336,7 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     p.on('pageerror', (e) => errors.push(`ошибка на странице: ${e.message}`));
     p.on('console', (m) => m.text().startsWith('[audit]') && process.stdout.write(`  ${m.text()}\n`));
     await p.addInitScript((s) => localStorage.setItem('glowtrail.save', s), JSON.stringify(save));
+    if (safe) await p.addInitScript((i) => ((window as unknown as { __glowSafeInsets: object }).__glowSafeInsets = i), safe);
     await p.goto(`http://localhost:${port}/?audit=1&lang=${lang}`);
     // Изредка (Vite пересобирает зависимости, машина занята) страница не успевает за 30 с — одна перезагрузка.
     const ready = () => p.waitForFunction(() => !!(window as unknown as { __audit?: unknown }).__audit, null, { timeout: 30000 });
@@ -410,7 +429,7 @@ async function layout(lang = flag('lang') ?? 'qps', only = flag('only')?.split('
     const id = `${f.view}|${f.key}|${f.reason}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    const what: Record<string, string> = { icon: 'текст на значке', covered: 'текст на кнопке', center: 'значок не по центру подложки', font: 'шрифт мельче 13 pt', break: 'разрыв слова' };
+    const what: Record<string, string> = { icon: 'текст на значке', covered: 'текст на кнопке', center: 'значок не по центру подложки', font: 'шрифт мельче 13 pt', break: 'разрыв слова', hud: 'шапка карты: ближе 12 pt (с бейджами)', hudgap: 'шапка карты: облако и сундук дальше 16 pt' };
     errors.push(f.reason === 'overlap' ? `перекрытие на карте деревни: ${f.view} · ${f.key} (${f.text})` : f.reason === 'rawid' ? `id вместо названия: ${f.view} · ${f.key} «${f.text}»` : `${what[f.reason] ?? 'вёрстка'}: ${f.view} (${lang} ${size}) · ${f.key} · ${f.reason} +${f.over}px «${f.text}»`);
   }
   console.log(`Экранов: ${todo.length}${taps ? `, касаний: ${taps}` : ''}, скриншоты — ${out}/`);
@@ -435,6 +454,7 @@ if (!args.includes('--static')) {
     // Касания — и на высоком экране: там камера сдвигает раскладку, и экранные координаты касания расходятся с мировыми.
     if (!args.includes('--no-qps')) await layout('qps', ['village-tap'], '390x844');
     for (const l of LAYOUT_LANGS) for (const sz of CLASH_SIZES) await layout(l, CLASH_VIEWS, sz);
+    for (const sz of HUD_SIZES) await layout('qps', HUD_VIEWS, sz);
   } else if (flag('only') && !flag('lang') && (flag('langs') || args.includes('--all-langs'))) {
     // --only вместе с --langs/--all-langs: эти экраны на каждом языке и размере (--size или размеры пересечений).
     const only = flag('only')!.split(',');

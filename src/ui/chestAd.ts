@@ -142,7 +142,7 @@ function chestRow(scene: Phaser.Scene, st: ChestAdStatus, width: number) {
 export function showChestAd(scene: Phaser.Scene, onClose?: () => void): Modal {
   const st = chestStatus();
   const free = rewardedStateOf('chest') === 'free';
-  const m = new Modal(scene, { w: 920, accent: 0xffd36b, onClose });
+  const m = new Modal(scene, { w: 920, accent: 0xffd36b, onClose, id: 'chest' });
   m.title(t(free ? 'chest_free_title' : 'chest_ad_title'), TYPE.title, '#ffd36b');
   m.text(t('chest_ad_sub', { n: st.max || CHEST_AD_COINS.length }), TYPE.body, C.textDim, 2);
   const row = chestRow(scene, st, m.inner);
@@ -172,7 +172,13 @@ export function showChestAd(scene: Phaser.Scene, onClose?: () => void): Modal {
  * Кнопка сундука на карте: значок сундука (пульсирует, когда можно открыть); во время паузы — значок и таймер,
  * кнопка прижата к правому краю (x — правый край). Тап — окно сундука. null — сундука сегодня нет.
  */
-export function addChestMapButton(scene: Phaser.Scene, right: number, y: number, depth: number, onOpen: () => void): Phaser.GameObjects.Container | null {
+/** Кнопка сундука на карте: высота и насколько она «дышит» (масштаб пульсации) — для зазоров в шапке. */
+export const CHEST_MAP_H = 90;
+export const MAP_PULSE = 1.08;
+
+/** Сундук справа в шапке карты: right — правый край, top — верх кнопки (под кнопкой входа / облаком). */
+export function addChestMapButton(scene: Phaser.Scene, right: number, top: number, depth: number, onOpen: () => void): Phaser.GameObjects.Container | null {
+  const y = top + CHEST_MAP_H / 2;
   if (!chestVisible()) return null;
   const holder = scene.add.container(0, 0).setDepth(depth);
   let pulse: Phaser.Tweens.Tween | null = null;
@@ -183,10 +189,12 @@ export function addChestMapButton(scene: Phaser.Scene, right: number, y: number,
     const st = chestStatus();
     if (!st.next) return;
     const wait = st.waitMs > 0;
-    const btn = new Button(scene, 0, y, { w: 120, h: 100, icon: 'chest', label: wait ? mmss(st.waitMs) : undefined, fontSize: TYPE.caption + 4, onClick: () => (sfx.tap(), onOpen()) });
+    const btn = new Button(scene, 0, y, { w: 120, h: CHEST_MAP_H, icon: 'chest', label: wait ? mmss(st.waitMs) : undefined, fontSize: TYPE.caption + 4, onClick: () => (sfx.tap(), onOpen()) });
     btn.setX(right - btn.buttonWidth / 2);
+    // Аудит (hudClashes): кнопка шапки, «дышит» до MAP_PULSE.
+    btn.setData('hud', 'chest').setData('hudScale', wait ? 1 : MAP_PULSE);
     holder.add(btn);
-    if (!wait) pulse = scene.tweens.add({ targets: btn, scale: 1.08, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    if (!wait) pulse = scene.tweens.add({ targets: btn, scale: MAP_PULSE, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     else {
       const tick = scene.time.addEvent({
         delay: 1000,
