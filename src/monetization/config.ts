@@ -14,8 +14,15 @@ type Env = Record<string, string | boolean | undefined>;
 const env: Env = (import.meta as { env?: Env }).env ?? {};
 const s = (k: string, e: Env = env) => (typeof e[k] === 'string' ? (e[k] as string).trim() : '');
 
+/**
+ * Сборка для магазина (VITE_ADMOB_TEST=0). Читается напрямую из `import.meta.env.VITE_ADMOB_TEST`: Vite подставляет
+ * значение при сборке, ветки с тестовыми ID становятся мёртвым кодом, и таблица GOOGLE_TEST_IDS в бандл не попадает
+ * (ios:check проверяет, что ca-app-pub-3940256099942544 в бандле нет).
+ */
+const STORE_BUILD = import.meta.env.VITE_ADMOB_TEST === '0';
+
 /** Тестовый режим: тестовые рекламные блоки Google и тестовый запрос согласия. Выключается только явно. */
-export const TEST_MODE = s('VITE_ADMOB_TEST') !== '0';
+export const TEST_MODE = !STORE_BUILD;
 
 /** Bundle ID / applicationId — префикс идентификаторов товаров (`com.severgames.glowtrail.noads`). */
 export const APP_ID = 'com.severgames.glowtrail';
@@ -30,7 +37,8 @@ export type AdPlatform = 'ios' | 'android';
 
 /** ID рекламных блоков платформы: в тестовом режиме — тестовые Google, иначе — из переменных окружения. */
 export function adUnits(platform: AdPlatform, e: Env = env, test = TEST_MODE): { rewarded: string; interstitial: string } {
-  if (test) return { rewarded: GOOGLE_TEST_IDS[platform].rewarded, interstitial: GOOGLE_TEST_IDS[platform].interstitial };
+  // В сборке для магазина тестовых ID нет вовсе — только боевые блоки из окружения.
+  if (test && !STORE_BUILD) return { rewarded: GOOGLE_TEST_IDS[platform].rewarded, interstitial: GOOGLE_TEST_IDS[platform].interstitial };
   const P = platform.toUpperCase();
   return { rewarded: s(`VITE_ADMOB_${P}_REWARDED`, e), interstitial: s(`VITE_ADMOB_${P}_INTERSTITIAL`, e) };
 }

@@ -49,7 +49,9 @@
 ## Перед архивом
 
 - `npm run ios:check` — всё зелёное. Для TestFlight красные только «боевые блоки AdMob» (ожидаемо, пока не
-  `VITE_ADMOB_TEST=0`); для App Store — всё зелёное.
+  `VITE_ADMOB_TEST=0`); для App Store — всё зелёное, в том числе «бандл: только боевая реклама»: при
+  `VITE_ADMOB_TEST=0` тестовых ID Google (`ca-app-pub-3940256099942544`) в `ios/App/App/public` нет вовсе — Vite
+  вырезает их при сборке (`STORE_BUILD` в `src/monetization/config.ts`), а боевые блоки iOS на месте.
 - Номер сборки вырос (`npm run build:app` поднимает его сам; `npm run version:bump -- --build N` — задать вручную).
 - В `ios/App/App/public/index.html` пути вида `./assets/…` (сборка приложения, не сайта с `/glowtrail/…`).
 

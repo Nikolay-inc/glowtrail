@@ -71,6 +71,15 @@ ok(/^VITE_ADMOB_TEST=0/m.test(appEnv) && /^VITE_ADMOB_IOS_REWARDED=ca-app-pub-.+
 // RevenueCat: боевой appl_…; в сборке для App Store — без ключа Test Store (test_…) в окружении и в бандле.
 const assets = 'ios/App/App/public/assets';
 const bundle = existsSync(assets) ? readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => readFileSync(`${assets}/${f}`, 'utf8')).join('\n') : undefined;
+// Сборка для App Store: в бандле только боевые блоки AdMob, тестовых ID Google нет вовсе (сборка 48 их ещё несла).
+if (/^VITE_ADMOB_TEST=0/m.test(appEnv)) {
+  const units = ['REWARDED', 'INTERSTITIAL'].map((k) => new RegExp(`^VITE_ADMOB_IOS_${k}=(.+)$`, 'm').exec(appEnv)?.[1]?.trim() ?? '');
+  const adProblems = bundle === undefined ? ['ios/App/App/public не собран'] : [
+    ...(bundle.includes('ca-app-pub-3940256099942544') ? ['в бандле тестовые ID Google (ca-app-pub-3940256099942544)'] : []),
+    ...units.filter((u) => !u || !bundle.includes(u)).map(() => 'бандл собран без боевого блока iOS — npm run build:app && npx cap sync ios'),
+  ];
+  ok(adProblems.length === 0, `бандл: только боевая реклама (без тестовых ID Google)${adProblems.length ? `: ${[...new Set(adProblems)].join('; ')}` : ''}`);
+}
 const rc = revenueCatProblems({ ...loadEnv('app', process.cwd(), 'VITE_'), ...process.env }, bundle);
 ok(rc.length === 0, `ключ RevenueCat iOS (appl_…, без test_… в сборке для App Store)${rc.length ? `: ${rc.join('; ')}` : ''}`);
 
