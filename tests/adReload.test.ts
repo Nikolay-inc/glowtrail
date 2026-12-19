@@ -1,7 +1,7 @@
 // Ролик за награду не загрузился за 5 с — кнопки нет вовсе (никакого вечного «Ролик загружается»); SDK повторяет
 // загрузку в фоне раз в 30–60 с, и как только ролик загрузился — кнопка снова есть. Провайдер AdMob с моком плагина.
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { REMOTE_DEFAULTS } from '../src/analytics/remoteConfig';
 import { defaultShop } from '../src/core/shop';
 import { adSettings, rewardedState } from '../src/monetization/rules';
@@ -20,13 +20,34 @@ vi.mock('@capacitor-community/admob', () => ({
   MaxAdContentRating: { ParentalGuidance: 'PG' },
 }));
 
-/** Фальшивое время мелкими шагами: модуль плагина грузится асинхронно. */
+/** Несколько настоящих тиков (setImmediate не подделан): цепочки await провайдера успевают дойти до плагина. */
+async function settle(ticks = 5) {
+  for (let i = 0; i < ticks; i++) await new Promise((r) => setImmediate(r));
+}
+
+/** Фальшивое время мелкими шагами, после каждого — настоящие тики. */
 async function advance(ms: number) {
   for (let t = 0; t < ms; t += 500) {
     await vi.advanceTimersByTimeAsync(500);
-    await new Promise((r) => setImmediate(r));
+    await settle();
   }
 }
+
+/**
+ * Дождаться n-й попытки загрузки, не сдвигая фальшивое время. Раньше тест ждал один тик после advance(500), а
+ * провайдер грузит модуль плагина динамическим import() в настоящем времени (vite-node) — на холодном кэше или
+ * под нагрузкой он не успевал, и попытки не было (тест падал примерно 1 раз из 5).
+ */
+async function untilLoads(n: number) {
+  for (let i = 0; i < 2000 && loads.length < n; i++) await new Promise((r) => setImmediate(r));
+  expect(loads).toHaveLength(n);
+}
+
+beforeAll(async () => {
+  // Модули — заранее, в настоящем времени: внутри теста import() плагина и провайдера отвечает за пару тиков.
+  await import('@capacitor-community/admob');
+  await import('../src/monetization/ads');
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -45,8 +66,7 @@ describe('ролик за награду: не загрузился за 5 с �
       rewardedState({ shop: defaultShop(), today: '2026-12-13', now: Date.now(), settings: adSettings(REMOTE_DEFAULTS), supported: ads.supported, retryAt: 0, loaded: ads.rewardedLoaded(), loadingSince: ads.rewardedLoadingSince(), place: 'hint' });
 
     void ads.start();
-    await advance(500);
-    expect(loads).toHaveLength(1);
+    await untilLoads(1);
     expect(state()).toBe('loading');
     // Ролик грузится дольше 5 с — кнопки нет вовсе.
     await advance(5000);
@@ -85,7 +105,7 @@ describe('ролик за награду: не загрузился за 5 с �
       const ads = createAds();
       loads.length = 0;
       void ads.start();
-      for (let i = 0; i < 20 && !loads.length; i++) await advance(100);
+      await untilLoads(1);
       loads[0].reject(new Error('No fill'));
       await advance(29_500);
       expect(loads).toHaveLength(1);

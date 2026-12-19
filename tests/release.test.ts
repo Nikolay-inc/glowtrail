@@ -7,7 +7,7 @@ describe('подготовка к TestFlight', () => {
   it('версия из package.json, номер сборки, подпись и Bundle ID', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
     expect(APP_VERSION).toBe(pkg);
-    expect(pkg).toBe('1.0.0');
+    expect(pkg).toBe('1.1.0');
     expect(versionLabel()).toMatch(new RegExp(`^${pkg.replace(/\./g, '\\.')} \\(сборка \\d+\\)$`));
     const build = JSON.parse(readFileSync('app-build.json', 'utf8')).build as number;
     const pbx = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
